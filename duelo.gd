@@ -81,6 +81,62 @@ func setup(world):
  ring.visible=false
  w.add_child(ring)
 
+# The road beyond the north arch has a clear four-metre shoulder.
+const POST=Vector3(1.,0.,-26.)
+var field=false
+var patrol_phase=0.
+var rest=0.
+var patrol_pos=POST+Vector3.RIGHT
+
+func can_challenge():
+ return not active and rest<=0. and w.route<0 and w.lift==0. and w.dash_time<=0. and w.hero.position.distance_to(patrol_pos)<3.6 and Vector3(w.hero.position.x,0,w.hero.position.z).distance_to(POST)<4.25
+
+func patrol(dt):
+ var player=Vector3(w.hero.position.x,0,w.hero.position.z)
+ if rest>0.:
+  enemy.visible=false
+  if player.distance_to(POST)>10.:rest=maxf(0.,rest-dt)
+  return
+ enemy.visible=player.distance_to(POST)<w.dist+2.
+ if not enemy.visible:return
+ var flat=Vector3(patrol_pos.x,0,patrol_pos.z)
+ var watch=player.distance_to(flat)<2.6 and flat.distance_to(POST)<3.3
+ if not watch:patrol_phase+=dt*.64
+ var goal=POST+Vector3(cos(patrol_phase),0,2.*sin(patrol_phase))
+ var p=flat if watch else flat.move_toward(goal,dt*1.35)
+ var facing=player-p if watch else goal-flat
+ if facing.length_squared()>.000001:
+  enemy.rotation.y=lerp_angle(enemy.rotation.y,atan2(-facing.x,-facing.z),1.-exp(-7.*dt))
+ stride+=flat.distance_to(p)*5.8
+ p.y=w.sole_surface(p)
+ patrol_pos=p
+ enemy.position=p
+ enemy.rotation.x=0.
+ enemy.scale=Vector3.ONE
+ trim.albedo_color=Color("279c99")
+ pose(0. if watch else .62,0.)
+
+func challenge():
+ if not can_challenge():return
+ saved=[c.hp,c.respawn]
+ field=true
+ active=true
+ c.cancel()
+ c.target=enemy
+ c.hp=100
+ c.flash=0.
+ c.respawn=0.
+ c.result_time=0.
+ c.locked=true
+ life=100
+ count=0
+ heavy=false
+ hurt=0.
+ round_id=0
+ direction=1.
+ change("approach",.95)
+ message("¡En guardia!")
+
 func start():
  if active or w.route>=0 or w.lift>0.:return
  saved=[w.hero.position,w.hero.rotation.y,w.yaw,w.pitch,w.feet_y,c.hp,c.respawn]
@@ -121,6 +177,19 @@ func leave():
  enemy.visible=false
  ring.visible=false
  c.target=dummy
+ if field:
+  field=false
+  block(false)
+  c.cancel()
+  c.hp=saved[0]
+  c.respawn=saved[1]
+  c.flash=0.
+  c.result_time=0.
+  patrol_pos=enemy.position
+  if state=="won":rest=30.
+  state="idle"
+  patrol(0.)
+  return
  w.reset_motion()
  w.hero.position=saved[0]
  w.hero.rotation.y=saved[1]
@@ -186,18 +255,23 @@ func on_hit():
 func limit_position(p):
  var flat=Vector3(enemy.position.x,0,enemy.position.z)
  var d=p-flat
- if d.length()<.78:p=flat+.78*d.normalized()
- return p.limit_length(RADIUS)
+ if d.length()<.78:p=flat+.78*(d.normalized() if not d.is_zero_approx() else Vector3.RIGHT)
+ return p if field or not active else p.limit_length(RADIUS)
 
 func tick(dt):
- if not active:return
+ if not active:
+  patrol(dt)
+  return
+ if field and not over() and Vector3(w.hero.position.x,0,w.hero.position.z).distance_to(POST)>4.4:
+  leave()
+  return
  timer=maxf(0.,timer-dt)
  notice=maxf(0.,notice-dt)
  hurt=maxf(0.,hurt-dt)
  if over():
   if state=="won":enemy.rotation.x=-1.42*smoothstep(0.,.6,2.-timer)
   if timer<=0.:
-   if state=="won" and round_id==0:begin_round(1)
+   if not field and state=="won" and round_id==0:begin_round(1)
    else:leave()
   return
  if defending:
@@ -215,7 +289,8 @@ func tick(dt):
   var lateral=(.63 if round_id==0 else 1.18)*smoothstep(.0,.45,timer)
   if round_id==1 and timer>.20 and count>0 and d<1.6:advance=-1.85
   var p=enemy.position+(face*advance+tangent*lateral)*dt
-  var flat=Vector3(p.x,0,p.z).limit_length(RADIUS-.08)
+  var center=POST if field else Vector3.ZERO
+  var flat=center+(Vector3(p.x,0,p.z)-center).limit_length(RADIUS-.08)
   if flat.distance_to(Vector3(w.hero.position.x,0,w.hero.position.z))>=.78:
    enemy.position=w.floor_at(flat)
    enemy.position.y=w.sole_surface(flat)

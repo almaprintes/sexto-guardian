@@ -1043,7 +1043,7 @@ func locomotion(move:Vector3,dt:float):
     if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
    for c in columns:p=resolve_column(p,c,feet_y)
    p=wall_collision(p,feet_y).limit_length(64)
-  if duel.active:p=duel.limit_position(p)
+  if duel.active or (duel.enemy.visible and absf(feet_y-duel.enemy.position.y)<1.9):p=duel.limit_position(p)
   support_y=surface(p)
   if feet_y<=support_y or (not airborne and feet_y-support_y<.065):
    if vertical< -1.:impact=clampf(-vertical/6.5,0.,1.)
@@ -1219,7 +1219,7 @@ func _process(dt):
  if duel.active:
   torso.rotation.x+=.22*sin(PI*duel.hurt/.28)
   if duel.state=="lost":torso.rotation.x-=.72*smoothstep(0.,.4,2.-duel.timer)
- if duel.active:
+ if duel.active and not duel.field:
   for star in stars:star.visible=false
   if collected==FULL_PACT:update_ribbons(dt)
  else:update_pact(dt)

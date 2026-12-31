@@ -1,5 +1,6 @@
-# El sexto guardián 0.12.1
+# El sexto guardián 0.13.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
+Tras el primer arco del camino hacia el norte, el Centinela de ribetes turquesa patrulla la pradera. Acércate y pulsa «Desafiar patrulla» (R) para luchar allí mismo. Puedes retirarte con el botón o alejándote del puesto. Tras una victoria vuelve cuando lleves 30 segundos fuera de su zona.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
 Los pies se apoyan en las caras de las piedras y la sombra se dibuja sobre el escenario. Las bases cuadradas de las columnas bloquean también las esquinas. Puedes saltar por encima, aterrizar en la parte superior y volver a saltar desde ella. Los troncos y pilares siguen bloqueando el paso.
 Puedes subir andando por el lado bajo de una roca si el desnivel es pequeño o la pendiente es suave. Pulsa Salto y, en el aire, Impulso para ganar hasta 49 cm adicionales. El segundo impulso se recupera con el siguiente salto desde el suelo. El anillo turquesa muestra la recarga de la esquiva y se ilumina en dorado al estar lista. Solo se puede esquivar con apoyo.

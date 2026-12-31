@@ -173,6 +173,7 @@ func _input(e):
  if portrait():return
  if e is InputEventKey and e.keycode==KEY_B and not e.echo and not open:w.duel.block(e.pressed)
  if e is InputEventKey and e.pressed and not e.echo and not open:
+  if e.keycode==KEY_R:w.duel.challenge()
   if e.keycode==KEY_G:w.combat.attack(true)
   if e.keycode==KEY_F:w.combat.attack()
   if e.keycode==KEY_Q:w.combat.toggle_lock()
@@ -223,6 +224,9 @@ func _input(e):
   if p.y<106 and p.x>size.x-right_pad-330:
    reset()
    open=true
+  elif w.duel.can_challenge() and patrol_rect().has_point(p):
+   reset()
+   w.duel.challenge()
   elif w.route<0 and duel_rect().has_point(p):
    if w.duel.active:
     reset()
@@ -338,6 +342,9 @@ func draw_combat():
  draw_rect(Rect2(screen+Vector2(-84,10),Vector2(168,7)),Color("533248"))
  draw_rect(Rect2(screen+Vector2(-84,10),Vector2(c.hp*1.68,7)),Color("ff7963") if c.flash>0. else Color("54ead2"))
 
+func patrol_rect():
+ return Rect2(left_pad+227,100,206,54)
+
 func duel_rect():
  return Rect2(left_pad+44,100,172,54)
 
@@ -349,7 +356,11 @@ func draw_duel():
  var r=duel_rect()
  if not d.active and w.lift>0.:return
  box(r.position,r.size,dark)
- centered("Salir del duelo" if d.active else "Duelos",r.get_center(),20,gold)
+ if d.can_challenge():
+  var button=patrol_rect()
+  box(button.position,button.size,Color("155458"))
+  centered("Desafiar patrulla",button.get_center(),20,Color.WHITE)
+ centered("Retirarse" if d.field else "Salir del duelo" if d.active else "Duelos",r.get_center(),20,gold)
  if not d.active:return
  var pos=Vector2((size.x+left_pad-right_pad)*.5,53)
  box(pos-Vector2(218,32),Vector2(436,73),dark)
@@ -363,6 +374,7 @@ func draw_duel():
  var tone=gold
  if d.over():
   text=("¡Victoria!" if d.round_id==1 else "¡Victoria! Segundo duelo") if d.state=="won" else "Derrota · Fin del duelo"
+  if d.field:text="¡Camino despejado!" if d.state=="won" else "Derrota · Patrulla"
  elif d.state=="windup":
   text="¡Ataque fuerte!" if d.heavy else "¡Ataque!"
   tone=Color("ffab86")

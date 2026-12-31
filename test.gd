@@ -700,5 +700,41 @@ func run():
  assert(hits.is_empty())
  w.duel.leave()
  print("PASS floating damage")
+ var guard=w.duel
+ w.reset_motion()
+ w.hero.position=w.floor_at(guard.POST+Vector3.BACK*6.)
+ w.feet_y=w.hero.position.y
+ guard.tick(.02)
+ var post_start=guard.enemy.position
+ for i in 60:guard.tick(1./60)
+ assert(guard.enemy.visible and guard.enemy.position.distance_to(post_start)>.5 and not guard.can_challenge())
+ w.hero.position=w.floor_at(guard.enemy.position+Vector3.RIGHT*1.1)
+ w.feet_y=w.hero.position.y
+ w.combat.hp=73
+ var here=w.hero.position
+ var challenge_touch=InputEventScreenTouch.new()
+ challenge_touch.index=2
+ challenge_touch.pressed=true
+ challenge_touch.position=w.hud.patrol_rect().get_center()
+ w.hud._input(challenge_touch)
+ assert(guard.field and not guard.ring.visible and w.hero.position==here)
+ for i in 150:w._process(1./60)
+ assert(guard.life<100 and w.hero.position.distance_to(here)<.3)
+ w.hero.position=w.floor_at(guard.POST+Vector3.BACK*5.)
+ w.feet_y=w.hero.position.y
+ guard.tick(.02)
+ assert(not guard.active and w.combat.hp==73 and w.combat.target==guard.dummy)
+ w.hero.position=w.floor_at(guard.enemy.position+Vector3.RIGHT)
+ w.feet_y=w.hero.position.y
+ guard.challenge()
+ assert(guard.field)
+ w.combat.hp=12
+ w.combat.attack()
+ for i in 150:w._process(1./60)
+ assert(not guard.active and not guard.enemy.visible and guard.rest>0. and w.combat.hp==73)
+ w.hero.position=Vector3.ZERO
+ for i in 601:guard.tick(.05)
+ assert(guard.rest==0.)
+ print("PASS patrol")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()
