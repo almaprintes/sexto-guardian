@@ -37,12 +37,14 @@ jobs:
           timeout 90 godot --headless -s test.gd 2>&1 | tee /tmp/check.log
           grep -q 'PASS 8 checks' /tmp/check.log
           grep -q 'PASS locomotion' /tmp/check.log
+          grep -q 'PASS landscape' /tmp/check.log
           if grep -q 'ERROR:' /tmp/check.log; then exit 1; fi
           mkdir -p ../web
           build="guardian-${GITHUB_SHA:0:12}"
           godot --headless --export-release Web "../web/$build.html"
           test -s "../web/$build.wasm" && test -s "../web/$build.pck"
           grep -q "$build.js" "../web/$build.html"
+          python3 mobile.py "../web/$build.html"
           mv "../web/$build.html" ../web/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

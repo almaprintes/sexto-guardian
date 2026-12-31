@@ -1,14 +1,39 @@
 extends Control
 var open=false
 var last_orbit=Vector2.ZERO
+var touch_start=Vector2.ZERO
 var origin=Vector2.ZERO
 var slider=-1
 var gold=Color("ffd477")
 var dark=Color("14203de6")
 @onready var w=get_parent()
+var left_pad=0.
+var right_pad=0.
+var bottom_pad=0.
+var refresh_insets=0.
+func portrait():
+ return size.x<=size.y
+func update_layout():
+ reset()
+ refresh_insets=.9
+ read_insets()
+func read_insets():
+ if OS.has_feature("web"):
+  var values=JavaScriptBridge.eval("window.guardianInsets && window.guardianInsets.join(',')")
+  if values is String:
+   var parts=values.split_floats(",")
+   if parts.size()==3:
+    left_pad=parts[0]*size.x
+    right_pad=parts[1]*size.x
+    bottom_pad=parts[2]*size.y
 func _ready():
  set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ resized.connect(update_layout)
+ update_layout()
 func _process(_dt):
+ if refresh_insets>0:
+  refresh_insets-=_dt
+  read_insets()
  queue_redraw()
 func label(s,p,px=23,c=Color.WHITE):
  draw_string(ThemeDB.fallback_font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,c)
@@ -18,21 +43,21 @@ func box(p,sz,c):
  style.set_corner_radius_all(16)
  draw_style_box(style,Rect2(p,sz))
 func action_center(i):
- return size-(Vector2(123,142) if i==0 else Vector2(280,105))
+ return size-Vector2(right_pad,bottom_pad)-(Vector2(123,142) if i==0 else Vector2(280,105))
 func _draw():
- if size.x<size.y:
+ if portrait():
   box(Vector2(32,40),Vector2(620,72),dark)
   label("Gira el móvil para explorar Aetheria",Vector2(60,86),29,gold)
   return
  var m=size/2
- box(Vector2(44,23),Vector2(275,65),dark)
- label("AETHERIA",Vector2(65,51),21,gold)
- label("Pradera del Alba",Vector2(65,76),18)
- box(Vector2(size.x-325,24),Vector2(280,64),dark)
- label("%d FPS"%w.fps,Vector2(size.x-307,51),22)
- label(("Auto " if w.auto_mode else "")+str(w.dist)+" m",Vector2(size.x-307,76),17,gold)
- label("Gráficos",Vector2(size.x-182,65),25,gold)
- var center=origin if w.joystick!=-1 else Vector2(165,size.y-135)
+ box(Vector2(44+left_pad,23),Vector2(275,65),dark)
+ label("AETHERIA",Vector2(65+left_pad,51),21,gold)
+ label("Pradera del Alba",Vector2(65+left_pad,76),18)
+ box(Vector2(size.x-right_pad-325,24),Vector2(280,64),dark)
+ label("%d FPS"%w.fps,Vector2(size.x-right_pad-307,51),22)
+ label(("Auto " if w.auto_mode else "")+str(w.dist)+" m",Vector2(size.x-right_pad-307,76),17,gold)
+ label("Gráficos",Vector2(size.x-right_pad-182,65),25,gold)
+ var center=origin if w.joystick!=-1 else Vector2(left_pad+165,size.y-bottom_pad-135)
  draw_circle(center,86,Color("15254966"))
  draw_arc(center,86,0,TAU,64,Color("fff0bdbb"),3,true)
  draw_circle(center+w.stick*65,37,Color("ffefbca9"))
@@ -42,9 +67,9 @@ func _draw():
    draw_circle(at,64,dark)
    draw_arc(at,62,-PI/2,TAU*(1. if i==0 else 1.-w.cooldown)-PI/2,48,gold,3,true)
    label("Salto" if i==0 else "Esquiva",at+Vector2(-27 if i==0 else -39,7),21)
- if w.t<8 and not open and size.x>1170:
-  box(Vector2(m.x-229,size.y-76),Vector2(458,49),dark)
-  label("Izquierda para andar   /   Derecha para mirar",Vector2(m.x-208,size.y-44),19)
+ if w.t<8 and not open and size.x-left_pad-right_pad>1170:
+  box(Vector2(m.x-229,size.y-bottom_pad-76),Vector2(458,49),dark)
+  label("Izquierda para andar   /   Derecha para mirar",Vector2(m.x-208,size.y-bottom_pad-44),19)
  if not open:return
  draw_rect(Rect2(Vector2.ZERO,size),Color("0a122788"))
  var a=m-Vector2(319,245)
@@ -79,6 +104,7 @@ func reset():
 func _notification(what):
  if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():reset()
 func _input(e):
+ if portrait():return
  if e is InputEventKey and e.pressed and not e.echo and not open:
   if e.keycode==KEY_SPACE:w.jump_requested=true
   if e.keycode==KEY_SHIFT:w.dash_requested=true
@@ -119,7 +145,7 @@ func _input(e):
    w.update_tiles()
   return
  if not drag:
-  if p.y<106 and p.x>size.x-330:
+  if p.y<106 and p.x>size.x-right_pad-330:
    reset()
    open=true
   elif p.distance_to(action_center(0))<=68:w.jump_requested=true
@@ -127,10 +153,13 @@ func _input(e):
   elif p.x<size.x*.45 and w.joystick==-1:
    w.joystick=id
    origin=p
+   origin.x=clampf(p.x,left_pad+88,size.x*.45)
+   origin.y=clampf(p.y,88,size.y-bottom_pad-88)
+   touch_start=p
   elif p.x>=size.x*.45 and w.orbit==-1:
    w.orbit=id
    last_orbit=p
- elif id==w.joystick:w.stick=((p-origin)/73).limit_length()
+ elif id==w.joystick:w.stick=((p-touch_start)/73).limit_length()
  elif id==w.orbit:
   # Track only the captured finger, even across the screen midpoint.
   var motion=p-last_orbit

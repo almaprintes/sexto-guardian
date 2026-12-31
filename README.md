@@ -1,5 +1,7 @@
-# El sexto guardián 0.2.0
+# El sexto guardián 0.2.1
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Sin combate ni conexión multijugador.
+
+En vertical se pausa el juego. La web solicita orientación horizontal al instalarse y reserva los márgenes de seguridad para los controles.
 
 En horizontal, mantén pulsado y arrastra en la izquierda para caminar. Arrastra en la derecha para girar la cámara. El recorrido del joystick regula la marcha y la carrera. Pulsa Salto o Esquiva (recarga de un segundo, en la dirección del movimiento o hacia delante). En ordenador usa espacio para saltar, Mayús para esquivar, WASD y arrastra con el ratón. Toca Gráficos para cambiar la distancia. Volver al inicio te sitúa en el centro.
 
@@ -11,6 +13,7 @@ godot --headless --import
 godot --headless -s test.gd
 mkdir -p ../web
 godot --headless --export-release Web ../web/index.html
+python3 mobile.py ../web/index.html
 python3 -m http.server 8080 --directory ../web
 ```
 Abrir http://localhost:8080. Para publicar, GitHub Pages debe estar configurado con GitHub Actions en el repositorio de este proyecto. La rama de publicación es main.

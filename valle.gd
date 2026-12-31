@@ -406,6 +406,7 @@ func benchmark(rate):
   low=0
   update_tiles()
 func _process(dt):
+ if hud.portrait():return
  frames+=1
  timer+=dt
  if timer>=1:

@@ -4,6 +4,8 @@ func _initialize():
 func run():
  var w=preload("res://valle.tscn").instantiate()
  root.add_child(w)
+ w.hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+ w.hud.size=Vector2(1280,640)
  w.auto_mode=true
  w.dist=64
  for i in 3:w.benchmark(22)
@@ -129,6 +131,24 @@ func run():
  assert(w.lift>0 and w.joystick==0 and w.orbit==1)
  w.hud.reset()
  assert(w.velocity==Vector3.ZERO and w.orbit==-1)
+ var paused_at=w.hero.position
+ var prev_size=w.hud.size
+ w.hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+ w.hud.size=Vector2(440,956)
+ w.hud._input(e)
+ w._process(.05)
+ assert(w.hud.portrait() and w.hero.position==paused_at and w.joystick==-1 and w.orbit==-1)
+ for screen in [Vector2(1390,640),Vector2(1280,640),Vector2(1280,960)]:
+  w.hud.size=screen
+  w.hud.left_pad=90
+  w.hud.right_pad=90
+  w.hud.bottom_pad=35
+  assert(not w.hud.portrait())
+  for i in 2:
+   var center=w.hud.action_center(i)
+   assert(center.x+64<=screen.x-90 and center.y+64<=screen.y-35)
+ w.hud.size=prev_size
+ print("PASS landscape")
  print("PASS locomotion")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()
