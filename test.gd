@@ -583,5 +583,40 @@ func run():
    assert(w.hero.basis.z.dot(Vector3.BACK)>.999)
    opponent.hp=100
  print("PASS hooks and lateral kicks")
+ # In hero space a left heel crosses from -X to +X in front (-Z).
+ # Require the torso and support shoe to turn with it, including at contact.
+ for hz in [30,60,120]:
+  var dt=1./hz
+  var opponent=w.combat
+  w.reset_motion()
+  w.hero.rotation.y=.83
+  w.hero.position=opponent.target.position+w.hero.basis.z*1.04
+  for i in 3:opponent.attack(true)
+  var start=Vector3.ZERO
+  var previous_angle=0.
+  var previous_heel=-INF
+  var covered=0.
+  var samples=0
+  for tick in hz*2:
+   w.locomotion(Vector3.ZERO,dt)
+   if opponent.stage!=2:continue
+   var phase=opponent.elapsed/opponent.KICK_LENGTHS[2]
+   var heel=w.hero.to_local(w.limbs[0][4].global_position)
+   var plant=w.limbs[1][4].global_position
+   var angle=atan2(w.torso.basis.z.x,w.torso.basis.z.z)
+   var delta=angle_difference(previous_angle,angle)
+   if samples==0:start=plant
+   assert(start.distance_to(plant)<.012)
+   assert(delta<.003)
+   if phase>.43 and phase<.71:
+    assert(delta<-.025 and heel.x>previous_heel and heel.z<-.21)
+    assert(w.limbs[1][4].global_basis.z.dot(w.torso.global_basis.z)>.72)
+   previous_angle=angle
+   previous_heel=heel.x
+   covered+=delta
+   samples+=1
+  assert(samples>18 and absf(covered+TAU)<.09)
+  opponent.hp=100
+ print("PASS left spin")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()

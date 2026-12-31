@@ -1,4 +1,4 @@
-# El sexto guardián 0.11.0
+# El sexto guardián 0.11.1
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
 Los pies se apoyan en las caras de las piedras y la sombra se dibuja sobre el escenario. Las bases cuadradas de las columnas bloquean también las esquinas. Puedes saltar por encima, aterrizar en la parte superior y volver a saltar desde ella. Los troncos y pilares siguen bloqueando el paso.
@@ -43,6 +43,6 @@ Al reunir las cinco estrellas, cada esquiva despliega cinco cintas de luz desde 
 
 ## Animación de combate y primera revisión visual
 
-Los puños describen un gancho con el codo flexionado y la mano contraria junto a la cara. La patada se prepara por fuera y barre hacia el muñeco mientras pivota el pie de apoyo. El remate continúa el giro tras el impacto. El movimiento de la cámara es independiente. Se conservan el daño y el ritmo de los combos.
+Los puños describen un gancho con el codo flexionado y la mano contraria junto a la cara. La patada se prepara por fuera y barre hacia el muñeco mientras pivota el pie de apoyo. En el remate, el talón izquierdo barre de izquierda a derecha. Los hombros, la cadera y el pie derecho acompañan el giro sin detenerse en el impacto. El movimiento de la cámara es independiente. Se conservan el daño y el ritmo de los combos.
 
 El guardián lleva chaqueta entallada, hombreras y protecciones articuladas. La pradera incorpora variación de luz en la vegetación y estrellas doradas en la clave de los arcos.

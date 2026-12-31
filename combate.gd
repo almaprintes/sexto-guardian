@@ -162,10 +162,16 @@ func animate(dt):
   raised=smoothstep(.0,.32,phase)*(1.-smoothstep(.71,1.,phase))
   # Carry the turn through the strike rather than rewinding it.
   if heavy:
-   spin=PI*(smoothstep(.035,.55,phase)+smoothstep(.61,1.,phase))
+   # A left heel travelling from -X to +X in front of the hero needs negative yaw.
+   # Pass through half a turn at contact, with no pause or reversal.
+   var cycle=phase-.07*sin(PI*phase)/sin(.57*PI)
+   spin=leg_side*TAU*smoothstep(0.,1.,cycle)
+   raised=smoothstep(.08,.38,phase)*(1.-smoothstep(.76,1.,phase))
   hip_angle=spin if heavy else leg_side*(.84*drive-.27*load)
-  twist=spin if heavy else leg_side*(.51*drive-.35*load)
+  twist=spin+leg_side*.14*sin(phase*PI)*cos(phase*PI) if heavy else leg_side*(.51*drive-.35*load)
   shift=Vector3(-leg_side*.105*raised,-.048+.025*raised,-.042*strike)
+  if heavy:
+   shift=Vector3(-leg_side*.094*raised,-.048-.029*raised,-.044*strike)
  elif stage<0:
   twist=0.
   hip_angle=0.
@@ -174,7 +180,11 @@ func animate(dt):
  w.torso.rotation.y+=twist*guard
  w.torso.rotation.x+=(-.10+(.31*raised*cos(spin) if kick else -.05*drive))*guard
  w.torso.rotation.z+=(-leg_side*.26*raised if kick else side*.11*load)
- w.head.rotation.y=(-.94*sin(spin) if kick and heavy else -.82*twist)*guard
+ if kick and heavy:
+  w.torso.rotation.x-=.045*strike
+  w.head.rotation.y=leg_side*.85*sin(phase*PI)
+ else:
+  w.head.rotation.y=-.82*twist*guard
  var pelvis=Basis(Vector3.UP,hip_angle)
  for l in w.limbs:
   var s=l[3]
@@ -186,10 +196,10 @@ func animate(dt):
   l[0].position+=shift+pelvis*hip-hip
   var active=kick and s==leg_side
   if active:
-   round_kick(l,phase,heavy,foot,sole,raised)
+   round_kick(l,phase,heavy,foot,sole,raised,spin)
   else:
    var swivel=hip_angle*.65
-   if kick:swivel=1.95*raised if heavy else leg_side*1.25*raised
+   if kick:swivel=spin if heavy else leg_side*1.25*raised
    w.solve_pair(l[0],l[1],foot,w.hero.basis*Vector3(.37*s,0,-1).rotated(Vector3.UP,swivel),true)
    l[4].global_basis=Basis(Vector3.UP,swivel)*sole
   var punching=not kick and stage>=0 and s==side
@@ -221,7 +231,7 @@ func pose_arm(l,phase,punching,heavy,kick,raised):
   pole=w.torso.global_basis*Vector3(s*.25,-1.,.72)
  w.solve_pair(l[2],l[5],rest.lerp(fist,guard),pole,false)
 
-func round_kick(l,phase,heavy,foot,sole,raised):
+func round_kick(l,phase,heavy,foot,sole,raised,spin):
  var side=l[3]
  var contact=.57 if heavy else .47
  var open=smoothstep(.02,contact-.17,phase)
@@ -234,6 +244,20 @@ func round_kick(l,phase,heavy,foot,sole,raised):
  var ankle=Vector3(width,.085+lift,-.07-.09*open-(depth-.16)*extension)
  var aim=foot.lerp(w.hero.to_global(ankle),raised)
  var pole=Vector3(side*(.99-.67*extension),.35+.64*open,-.78)
- if heavy:pole.z+=1.36*extension
+ if heavy:
+  var chamber=smoothstep(.10,.40,phase)
+  var release=smoothstep(.365,.57,phase)
+  var through=smoothstep(.57,.775,phase)
+  var recover=smoothstep(.77,1.,phase)
+  var reach=release*(1.-through)
+  # Lift the bent knee outside first. Swing the heel through the pad and
+  # keep it moving across the front until the leg can fold under the hips.
+  var x=side*(.14+.31*chamber-.98*smoothstep(.376,.786,phase))
+  var z=-.08-.16*chamber-(depth-.18)*release+.53*through
+  var y=.12+.48*chamber+.48*release-.31*through
+  aim=foot.lerp(w.hero.to_global(Vector3(x,y,z)),raised)
+  pole=Vector3(side*(.76-.56*release-.85*through),.46+.64*chamber,-.85+1.35*release-.85*recover)
+  extension=reach
  w.solve_pair(l[0],l[1],aim,w.hero.basis*pole,true)
- l[4].global_basis=sole*Basis(Vector3.UP,-side*.74*raised)*Basis(Vector3.BACK,side*1.24*raised)*Basis(Vector3.RIGHT,-.31*extension)
+ var toe_angle=spin if heavy else -side*.74*raised
+ l[4].global_basis=sole*Basis(Vector3.UP,toe_angle)*Basis(Vector3.BACK,side*1.24*raised)*Basis(Vector3.RIGHT,-.31*extension)
