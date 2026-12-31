@@ -1,7 +1,7 @@
-# El sexto guardián 0.1.1
+# El sexto guardián 0.2.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Sin combate ni conexión multijugador.
 
-En horizontal, mantén pulsado y arrastra en la izquierda para caminar. Arrastra en la derecha para girar la cámara. En ordenador usa WASD y arrastra con el ratón. Toca Gráficos para cambiar la distancia. Volver al inicio te sitúa en el centro.
+En horizontal, mantén pulsado y arrastra en la izquierda para caminar. Arrastra en la derecha para girar la cámara. El recorrido del joystick regula la marcha y la carrera. Pulsa Salto o Esquiva (recarga de un segundo, en la dirección del movimiento o hacia delante). En ordenador usa espacio para saltar, Mayús para esquivar, WASD y arrastra con el ratón. Toca Gráficos para cambiar la distancia. Volver al inicio te sitúa en el centro.
 
 El modo automático arranca en 64 m y ajusta en pasos de 8 m entre 24 y 120 según los FPS observados. Tres muestras por debajo de 29 reducen la carga. Siete de 53 o más aumentan el detalle. El terreno y los hitos se conservan. Se activan grupos de objetos en celdas de 16 m con margen de 11 m, y la hierba usa el 42 % del radio. Los perfiles manuales son 32, 64 y 112 m. Se guarda la selección en user://vista.cfg.
 

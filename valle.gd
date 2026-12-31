@@ -191,41 +191,157 @@ func avatar():
  var gold="ffbf42"
  var skin="efaa79"
  var white="e2ecff"
- part(hero,1,Vector3(0,1.04,0),Vector3(.47,.52,.33),navy)
- part(hero,1,Vector3(0,.88,0),Vector3(.51,.095,.37),"275bd6")
- part(hero,0,Vector3(0,1.09,.178),Vector3(.139,.139,.014),gold,Vector3(0,0,.785))
- part(hero,0,Vector3(0,1.09,.187),Vector3(.038,.304,.014),gold)
- part(hero,1,Vector3(0,1.31,0),Vector3(.52,.129,.45),red)
+ torso=joint(hero,Vector3(0,.82,0))
+ var chest=joint(torso,Vector3(0,-.82,0))
+ part(chest,1,Vector3(0,1.04,0),Vector3(.47,.52,.33),navy)
+ part(chest,1,Vector3(0,.88,0),Vector3(.51,.095,.37),"275bd6")
+ part(chest,0,Vector3(0,1.09,.178),Vector3(.139,.139,.014),gold,Vector3(0,0,.785))
+ part(chest,0,Vector3(0,1.09,.187),Vector3(.038,.304,.014),gold)
+ part(chest,1,Vector3(0,1.31,0),Vector3(.52,.129,.45),red)
  for i in 6:
-  scarf.append(part(hero,0,Vector3.ZERO,Vector3(.16,.042,.192),red if i!=4 else gold))
- part(hero,2,Vector3(0,1.55,0),Vector3(.442,.481,.442),skin)
- part(hero,2,Vector3(0,1.67,.04),Vector3(.536,.42,.53),white)
+  scarf.append(part(chest,0,Vector3.ZERO,Vector3(.16,.042,.192),red if i!=4 else gold))
+ part(chest,2,Vector3(0,1.55,0),Vector3(.442,.481,.442),skin)
+ part(chest,2,Vector3(0,1.67,.04),Vector3(.536,.42,.53),white)
  for i in 17:
   var a=i*TAU/17
-  part(hero,3,Vector3(.209*sin(a),1.647+rnd(-.05,.05),.213*cos(a)+.045),Vector3(.175,rnd(.31,.44),.17),white if i%3 else "adbde4",Vector3(2.62,a,.45))
+  part(chest,3,Vector3(.209*sin(a),1.647+rnd(-.05,.05),.213*cos(a)+.045),Vector3(.175,rnd(.31,.44),.17),white if i%3 else "adbde4",Vector3(2.62,a,.45))
  for i in 8:
-  part(hero,3,Vector3(rnd(-.15,.15),1.82,rnd(-.09,.18)),Vector3(.21,.25,.19),white,Vector3(.64,.1,.56))
+  part(chest,3,Vector3(rnd(-.15,.15),1.82,rnd(-.09,.18)),Vector3(.21,.25,.19),white,Vector3(.64,.1,.56))
  for s in [-1,1]:
-  part(hero,0,Vector3(.089*s,1.55,-.202),Vector3(.055,.058,.019),navy)
-  part(hero,0,Vector3(.09*s,1.599,-.195),Vector3(.095,.015,.022),navy,Vector3(0,0,.18*s))
+  part(chest,0,Vector3(.089*s,1.55,-.202),Vector3(.055,.058,.019),navy)
+  part(chest,0,Vector3(.09*s,1.599,-.195),Vector3(.095,.015,.022),navy,Vector3(0,0,.18*s))
   var leg=joint(hero,Vector3(.124*s,.82,0))
   var knee=joint(leg,Vector3(0,-.37,0))
-  var arm=joint(hero,Vector3(.275*s,1.227,0))
+  var arm=joint(chest,Vector3(.275*s,1.227,0))
   arm.rotation.z=s*.15
   var elbow=joint(arm,Vector3(0,-.29,0))
   elbow.rotation.x=.44
-  limbs.append([leg,knee,arm,s])
+  var ankle=joint(knee,Vector3(0,-.37,0))
+  limbs.append([leg,knee,arm,s,ankle,elbow])
   part(leg,1,Vector3(0,-.155,0),Vector3(.225,.432,.245),navy)
   part(knee,1,Vector3(0,-.15,0),Vector3(.189,.345,.2),"313367")
   part(knee,1,Vector3(0,-.29,0),Vector3(.206,.246,.21),"543543")
   part(knee,1,Vector3(0,-.214,0),Vector3(.22,.045,.225),gold)
-  part(knee,0,Vector3(0,-.393,-.046),Vector3(.203,.115,.319),"382937")
+  part(ankle,0,Vector3(0,-.023,-.046),Vector3(.203,.115,.319),"382937")
   part(arm,1,Vector3(0,-.09,0),Vector3(.198,.23,.213),navy)
   part(arm,1,Vector3(0,-.18,0),Vector3(.205,.042,.225),gold)
   part(arm,1,Vector3(0,-.259,0),Vector3(.134,.155,.142),skin)
   part(elbow,1,Vector3(0,-.138,0),Vector3(.147,.226,.155),"432939")
   part(elbow,1,Vector3(0,-.219,0),Vector3(.164,.04,.16),"66f6ff")
   part(elbow,2,Vector3(0,-.295,0),Vector3(.175,.18,.18),navy)
+var torso:Node3D
+var velocity=Vector3.ZERO
+var bank=0.
+var lift=0.
+var vertical=0.
+var landing=0.
+var dash_time=0.
+var cooldown=0.
+var dash_dir=Vector3.ZERO
+var jump_requested=false
+var dash_requested=false
+
+func stop_motion():
+ velocity=Vector3.ZERO
+ speed=0.
+ dash_time=0.
+ jump_requested=false
+ dash_requested=false
+
+func reset_motion():
+ stop_motion()
+ bank=0.
+ lift=0.
+ vertical=0.
+ landing=0.
+ travel=0.
+ cooldown=0.
+
+func locomotion(move:Vector3,dt:float):
+ var step=minf(dt,.05)
+ if step<=0:return
+ if move.length()<.05:move=Vector3.ZERO
+ cooldown=maxf(0.,cooldown-step)
+ if jump_requested and lift==0 and dash_time<=0:
+  vertical=6.5
+ if dash_requested and cooldown<=0 and lift==0 and vertical==0:
+  dash_dir=move.normalized() if move!=Vector3.ZERO else -hero.basis.z
+  dash_time=.2
+  cooldown=1.
+ jump_requested=false
+ dash_requested=false
+ var prev=hero.position
+ var face=move
+ var displacement=Vector3.ZERO
+ if dash_time>0:
+  face=dash_dir
+  dash_time=maxf(0.,dash_time-step)
+  velocity=dash_dir*(5.+9.*sin(PI*dash_time/.2))
+  displacement=velocity*step
+ else:
+  var rate=52. if move==Vector3.ZERO or move.dot(velocity)<0 else 34.
+  var goal=move*5.
+  var ramp=minf(step,velocity.distance_to(goal)/rate)
+  var initial=velocity
+  velocity=velocity.move_toward(goal,rate*step)
+  displacement=(initial+velocity)*(.5*ramp)+velocity*(step-ramp)
+ var turn=0.
+ if face!=Vector3.ZERO:
+  turn=angle_difference(hero.rotation.y,atan2(-face.x,-face.z))
+  hero.rotation.y+=clampf(turn*(1.-exp(-18.*step)),-16.*step,16.*step)
+ bank=lerpf(bank,clampf(turn,-.9,.9)*.18,1.-exp(-11.*step))
+ # Short substeps keep fast dodges outside tree trunks.
+ var p=Vector3(prev.x,0,prev.z)
+ var count=maxi(1,ceili(displacement.length()/.20))
+ if displacement!=Vector3.ZERO:
+  for i in count:
+   p+=displacement/count
+   for row in blocks:
+    var off=p-Vector3(row[0].x,0,row[0].z)
+    if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
+   p=p.limit_length(64)
+ var distance=Vector2(p.x-prev.x,p.z-prev.z).length()
+ speed=lerpf(speed,minf(1.,distance/(step*5.)),1.-exp(-22.*step))
+ landing*=exp(-14.*step)
+ if lift>0 or vertical>0:
+  lift+=vertical*step-9.*step*step
+  vertical-=18.*step
+  if lift<=0:
+   lift=0.
+   vertical=0.
+   landing=1.
+ var air=smoothstep(0.,.32,lift)
+ var run=smoothstep(.35,.95,speed)
+ travel+=minf(distance,5.*step)*lerpf(4.7,2.88,run)*(1.-air)
+ var h=height(p.x,p.z)
+ var bob=.5+.5*cos(2.*travel)
+ hero.position=Vector3(p.x,h+.049+lift+speed*(bob*.049-.032)*(1.-air)-landing*.064,p.z)
+ shade.position=Vector3(p.x,h+.073,p.z)
+ torso.rotation=Vector3(-.14*run-.19*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),.09*sin(travel)*speed,bank+.024*cos(travel)*speed)
+ # Two-link legs, ankle targets sampled independently on the hillside.
+ for l in limbs:
+  var side=l[3]
+  var swing=sin(travel)*side
+  var up=maxf(0.,cos(travel)*side)
+  var stride=lerpf(.18,.32,run)*smoothstep(0.,.46,speed)
+  var forward=lerpf(stride*swing,side*.19,air)
+  var foot=p+hero.basis*Vector3(.124*side,0,-forward)
+  var rise=up*up*lerpf(.105,.235,run)*smoothstep(0.,.42,speed)
+  var ankle_y=lerpf(height(foot.x,foot.z)+.164+rise,h+lift+.31+.074*side,air)
+  var down=hero.position.y+.82-ankle_y
+  var bend=acos(clampf(Vector2(down,forward).length()/.74,0.,1.))
+  var hip=atan2(forward,down)+bend
+  l[0].rotation.x=hip
+  l[1].rotation.x=-2.*bend
+  l[4].rotation.x=2.*bend-hip-.22*up*speed-.28*air
+  l[2].rotation.x=-swing*speed*.80-.14-.35*air*side
+  l[5].rotation.x=.34+.65*run+.24*air
+ for i in 6:
+  var n=scarf[i]
+  var wave=sin(t*5-i)
+  n.position=Vector3(-i*.081-bank*i*.13,1.34-i*(.062-.046*speed)+wave*.04,.22+i*.129)
+  n.rotation=Vector3(.23+cos(t*5-i)*.27,-.55,.18)
+
 func _ready():
  seed(42)
  rng.seed=1234
@@ -301,29 +417,9 @@ func _process(dt):
  t+=dt
  var input=(stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))).limit_length()
  var move=Vector3(input.x,0,input.y).rotated(Vector3.UP,yaw)
- speed=move_toward(speed,move.length(),dt*6.)
- if move.length()>.02:
-  hero.rotation.y=lerp_angle(hero.rotation.y,atan2(-move.x,-move.z),minf(1,dt*13))
-  var p=hero.position+move.normalized()*speed*minf(dt,.05)*5.
-  p.y=0
-  for row in blocks:
-   var off=p-Vector3(row[0].x,0,row[0].z)
-   if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
-  hero.position=floor_at(p.limit_length(64))
- travel+=dt*speed*11
+ locomotion(move,dt)
  var h=height(hero.position.x,hero.position.z)
- hero.position.y=h+.10+abs(sin(travel))*.068*speed
- shade.position=Vector3(hero.position.x,h+.073,hero.position.z)
- for l in limbs:
-  var f=sin(travel)*l[3]
-  l[0].rotation.x=(f*.68+.2)*speed
-  l[1].rotation.x=-max(0.,cos(travel)*l[3])*speed*1.12
-  l[2].rotation.x=(-f*.76-.21)*speed-.1
- for i in 6:
-  var n=scarf[i]
-  n.position=Vector3(-i*.081,1.34-i*.034+sin(t*5-i)*.045,.22+i*.129)
-  n.rotation=Vector3(.23+cos(t*5-i)*.27,-.55,.18)
- var focus=Vector3(hero.position.x,h+1.36,hero.position.z)
+ var focus=Vector3(hero.position.x,h+1.36+lift*.54,hero.position.z)
  var back=Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)
  # Ease into the obstacle margin before the view is blocked.
  var target=4.35

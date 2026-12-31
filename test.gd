@@ -71,5 +71,64 @@ func run():
   nearest=minf(nearest,w.reach)
  print("Camera peak step (m): ",peak," nearest: ",nearest)
  assert(peak<.30 and nearest<2.)
+ for hz in [30,60,120]:
+  var dt=1./hz
+  w.reset_motion()
+  w.yaw=0.
+  w.hero.position=Vector3.ZERO
+  w.stick=Vector2.UP
+  w._process(dt)
+  assert(w.hero.position.z<0)
+  for i in hz/2:w._process(dt)
+  assert(w.velocity.length()>4.99)
+  w.stick=Vector2.RIGHT
+  w._process(dt)
+  assert(w.velocity.x>0 and w.velocity.z<0)
+  for i in hz/2:w._process(dt)
+  var start=w.hero.position.x
+  w.stick=Vector2.ZERO
+  for i in hz/4:w._process(dt)
+  var brake=w.hero.position.x-start
+  assert(brake>.239 and brake<.242 and w.velocity==Vector3.ZERO)
+  w.jump_requested=true
+  var top=0.
+  for i in hz:
+   if i==hz/3:w.jump_requested=true
+   w._process(dt)
+   top=maxf(top,w.lift)
+  assert(top>1.16 and top<1.18 and w.lift==0.)
+  print(hz," Hz brake (m) ",brake," jump (m) ",top)
+ w.reset_motion()
+ w.hero.position=Vector3.ZERO
+ e.index=0
+ e.position=Vector2(120,500)
+ w.hud._input(e)
+ drag.index=0
+ drag.position=Vector2(120,420)
+ w.hud._input(drag)
+ e.index=1
+ e.position=Vector2(850,220)
+ w.hud._input(e)
+ e.index=2
+ e.position=w.hud.action_center(1)
+ w.hud._input(e)
+ for i in 12:w._process(1./60)
+ assert(w.hero.position.z < -2. and w.cooldown>0)
+ e.pressed=false
+ w.hud._input(e)
+ e.pressed=true
+ w.hud._input(e)
+ w._process(1./60)
+ assert(w.dash_time==0.)
+ e.pressed=false
+ w.hud._input(e)
+ e.position=w.hud.action_center(0)
+ e.pressed=true
+ w.hud._input(e)
+ w._process(1./60)
+ assert(w.lift>0 and w.joystick==0 and w.orbit==1)
+ w.hud.reset()
+ assert(w.velocity==Vector3.ZERO and w.orbit==-1)
+ print("PASS locomotion")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()

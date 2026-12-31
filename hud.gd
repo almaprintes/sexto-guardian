@@ -17,6 +17,8 @@ func box(p,sz,c):
  style.bg_color=c
  style.set_corner_radius_all(16)
  draw_style_box(style,Rect2(p,sz))
+func action_center(i):
+ return size-(Vector2(123,142) if i==0 else Vector2(280,105))
 func _draw():
  if size.x<size.y:
   box(Vector2(32,40),Vector2(620,72),dark)
@@ -34,7 +36,13 @@ func _draw():
  draw_circle(center,86,Color("15254966"))
  draw_arc(center,86,0,TAU,64,Color("fff0bdbb"),3,true)
  draw_circle(center+w.stick*65,37,Color("ffefbca9"))
- if w.t<8 and not open:
+ if not open:
+  for i in 2:
+   var at=action_center(i)
+   draw_circle(at,64,dark)
+   draw_arc(at,62,-PI/2,TAU*(1. if i==0 else 1.-w.cooldown)-PI/2,48,gold,3,true)
+   label("Salto" if i==0 else "Esquiva",at+Vector2(-27 if i==0 else -39,7),21)
+ if w.t<8 and not open and size.x>1170:
   box(Vector2(m.x-229,size.y-76),Vector2(458,49),dark)
   label("Izquierda para andar   /   Derecha para mirar",Vector2(m.x-208,size.y-44),19)
  if not open:return
@@ -42,7 +50,7 @@ func _draw():
  var a=m-Vector2(319,245)
  box(a,Vector2(638,490),dark)
  label("Gráficos",a+Vector2(38,59),34,gold)
- label("v0.1.1",a+Vector2(517,54),19)
+ label("v"+str(ProjectSettings.get_setting("application/config/version")),a+Vector2(517,54),19)
  for i in 4:
   var active=w.auto_mode if i==0 else not w.auto_mode and w.dist==[0,32,64,112][i]
   var p=a+Vector2(32+145*i,92)
@@ -63,6 +71,7 @@ func _draw():
  box(a+Vector2(291,392),Vector2(310,68),gold)
  label("Guardar y volver",a+Vector2(345,436),23,dark)
 func reset():
+ w.stop_motion()
  w.joystick=-1
  w.orbit=-1
  w.stick=Vector2.ZERO
@@ -70,6 +79,9 @@ func reset():
 func _notification(what):
  if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():reset()
 func _input(e):
+ if e is InputEventKey and e.pressed and not e.echo and not open:
+  if e.keycode==KEY_SPACE:w.jump_requested=true
+  if e.keycode==KEY_SHIFT:w.dash_requested=true
  if not (e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion):return
  var p=e.position
  var id=e.index if e is InputEventScreenTouch or e is InputEventScreenDrag else 100
@@ -92,7 +104,7 @@ func _input(e):
    if abs(q.y-266)<38:slider=id
    if q.y>=392 and q.y<=462:
     if q.x<271:
-     w.speed=0.
+     w.reset_motion()
      w.hero.position=Vector3.ZERO
      w.yaw=0.
      w.pitch=.118
@@ -110,6 +122,8 @@ func _input(e):
   if p.y<106 and p.x>size.x-330:
    reset()
    open=true
+  elif p.distance_to(action_center(0))<=68:w.jump_requested=true
+  elif p.distance_to(action_center(1))<=68:w.dash_requested=true
   elif p.x<size.x*.45 and w.joystick==-1:
    w.joystick=id
    origin=p
