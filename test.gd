@@ -354,6 +354,46 @@ func run():
  print("Contact error ",reach_error," transfers ",moves," knee difference ",compression)
  assert(reach_error<.012 and moves.min()>50 and compression>.5)
  print("PASS climbing")
+ var corner_error=0.
+ for idx in range(1,7):
+  var center=w.columns[idx-1]
+  for face in 8:
+   w.reset_motion()
+   w.hero.position=center+w.rim(face)*1.25
+   w.locomotion(Vector3.ZERO,1./60)
+   assert(w.available_grip()==idx)
+   w.grab(idx)
+   for tick in 20:w.climb(Vector2.ZERO,1./60)
+   assert(w.hero.basis.z.dot(w.rim(face).normalized())>.999)
+  for direction in [-1,1]:
+   w.reset_motion()
+   w.yaw=0.
+   w.hero.position=center+Vector3.BACK*1.1
+   w.feet_y=w.routes[idx][0][5].y-w.HANG
+   w.grab(idx)
+   for tick in 20:w.climb(Vector2.ZERO,1./60)
+   var last=w.targets.duplicate()
+   var fixed=w.planted.duplicate()
+   for tick in 500:
+    var prev=w.hero.position
+    w.locomotion(Vector3(direction,0,0).rotated(Vector3.UP,w.yaw),1./60)
+    assert(w.route==idx and w.planted.count(true)>=3)
+    assert(prev.distance_to(w.hero.position)<.105)
+    for k in 4:
+     if w.planted[k]:
+      if fixed[k]:assert(last[k].distance_to(w.targets[k])<.001)
+      var limb=w.limbs[k/2]
+      var pos=limb[4].global_position-w.hero.basis*Vector3(0,.081,.203) if k%2 else limb[5].to_global(Vector3(0,-.295,0))-w.hero.basis*Vector3(0.,-.012,.048)
+      corner_error=maxf(corner_error,pos.distance_to(w.targets[k]))
+     last[k]=w.targets[k]
+     fixed[k]=w.planted[k]
+   assert(direction*w.yaw>=TAU and direction*w.ring>=8.)
+   for tick in 24:w.climb(Vector2.ZERO,1./60)
+   assert(w.planted.count(true)==4)
+ print("PASS perimeter: 48 entries, 12 circuits. Max contact error ",corner_error)
+ assert(corner_error<.012)
+ w.reset_motion()
+ w.yaw=0.
 
  print("PASS locomotion")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)

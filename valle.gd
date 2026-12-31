@@ -69,6 +69,7 @@ func batch():
   var node=MultiMeshInstance3D.new()
   node.multimesh=mm
   node.material_override=mat(.31 if key.y==2 else .045 if key.y==3 else 0.,key.y!=2)
+  if key.y==4:node.material_override.set_shader_parameter("cliff",true)
   add_child(node)
   if key.y>0:tiles.append([node,Vector3(key.z*16+8,0,key.w*16+8),key.y])
  groups.clear()
@@ -276,8 +277,8 @@ func landscape():
     var width=2. if bed[j]<.5 or bed[j]>=4.5 else 1.44
     var center=p+Vector3.UP*(bed[j]+bed[j+1])*.5
     piece(0,center,Vector3(width,bed[j+1]-bed[j]-.018,width),"c3b4ab" if j%2 else "b7afad",Vector3.ZERO,1)
-   piece(0,p+Vector3(0,3.8,-.78),Vector3(1.12,2.9,.09),"57378c",Vector3.ZERO,1)
-   piece(0,p+Vector3(0,4,-.86),Vector3(.47,.47,.07),"ffdd54",Vector3(0,0,.785),1)
+   piece(0,p+Vector3(0,3.8,-.721),Vector3(1.12,2.9,.008),"57378c",Vector3.ZERO,1)
+   piece(0,p+Vector3(0,4,-.729),Vector3(.47,.47,.008),"ffdd54",Vector3(0,0,.785),1)
   for j in 17:
    var a=j*PI/16.
    piece(0,base+Vector3(3.75*cos(a),5.65+3.75*sin(a),0),Vector3(1.08,.75,1.6),"e3d4c3" if j%2 else "c5b5b3",Vector3(0,0,a),1)
@@ -522,6 +523,7 @@ func finish_faces(st,transparent):
   mat3.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
   mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  mesh.material_override=mat3 if transparent else mat(0.,true)
+ if not transparent:mesh.material_override.set_shader_parameter("cliff",true)
  add_child(mesh)
 
 func chalk(point:Vector3,angle:float):
@@ -553,7 +555,7 @@ func fissure(p:Vector3,x0:float,x1:float,low:float,high:float,tone:Color):
    for k in [0,2]:quad(stone,prior[k],col[k],col[k+1],prior[k+1],tone)
    if j>=2 and j<=7:
     for k in [1,2]:
-     quad(stone,prior[k],col[k],col[k]+Vector3.FORWARD*.04,prior[k]+Vector3.FORWARD*.04,Color("524958"))
+     quad(stone,prior[k],col[k],col[k]+Vector3.FORWARD*.04,prior[k]+Vector3.FORWARD*.04,Color("74677b"))
   prior=col
  chalk(p,slope)
 
@@ -563,7 +565,7 @@ func add_route(origin:Vector3,is_wall:bool):
  var start=height(origin.x,origin.z+1.32)
  var levels=[]
  if is_wall:
-  for y in [.27,.86,1.46,1.91,2.44,2.87,3.42,3.86,4.39,4.91]:
+  for y in [.55,1.02,1.46,1.83,2.24,2.63,3.04,3.43,3.78,4.19,4.6]:
    levels.append(start+y)
   levels.append(origin.y+5.)
  else:
@@ -574,34 +576,32 @@ func add_route(origin:Vector3,is_wall:bool):
  for i in levels.size():
   var pair=[]
   var last=i==levels.size()-1
-  var drift=.112*sin(i*1.72) if is_wall else .045*sin(i*1.51)
+  var drift=[-.22,-.13,.02,.26,.43,.31,.05,-.21,-.34,-.16,.09,.21][i] if is_wall else .026*sin(i*1.51)
   for s in [-1,1]:
    var y=levels[i]
-   var x=origin.x+drift+s*marks.randf_range(.214,.325)
+   var x=origin.x+drift+s*(marks.randf_range(.18,.32) if is_wall else marks.randf_range(.205,.26))
    var z=face
    if is_wall:
-    if not last:y+=s*.077*sin(i*2.15+.9)
+    if not last:y+=marks.randf_range(-.115,.115)
    elif y>origin.y+.51 and y<origin.y+4.49:z=origin.z+.72
    var pt=Vector3(x,y,z)
    pair.append(pt)
    if is_wall and not last:
-    var left=origin.x-2.40 if s<0 else origin.x
+    var left=origin.x-2.40 if s<0 else origin.x+drift
+    var right=origin.x+drift if s<0 else origin.x+2.4
     var low=origin.y-1. if i==0 else (levels[i-1]+levels[i])*.5
     var high=levels[-1] if i==levels.size()-2 else (levels[i]+levels[i+1])*.5
-    fissure(pt,left,left+2.4,low,high,Color("978da1"))
+    fissure(pt,left,right,low,high,Color("978da1"))
    elif y>start-.05:chalk(pt,0.)
   pairs.append(pair)
-  if i>=2 and (is_wall or levels[i]>=start+1.03):
-   rows.append(Vector3(origin.x,levels[i],face))
+  if i>=2:
+   rows.append(Vector3(origin.x+(drift if is_wall else 0.),levels[i],face))
  var poses=[]
  for i in range(levels.size()-rows.size(),levels.size()):
   var pose=[]
   for j in 2:
-   var entry=i-(levels.size()-rows.size())
-   var long_leg=i>=3 and j==entry%2 and levels[i]-levels[i-3]<1.58
-   var toe:Vector3=pairs[i-3 if long_leg else i-2][j]
-   if not is_wall and toe.y<start:
-    toe=Vector3(toe.x,height(toe.x,face+.08),face)
+   var toe:Vector3=pairs[maxi(0,i-3)][j]
+   if i==2:toe=Vector3(toe.x, start if is_wall else origin.y-1.,face)
    pose.append(pairs[i][j])
    pose.append(toe)
   poses.append(pose)
@@ -613,8 +613,8 @@ func build_wall():
  stone.begin(Mesh.PRIMITIVE_TRIANGLES)
  dust.begin(Mesh.PRIMITIVE_TRIANGLES)
  wall=Vector3(-3.3,height(-3.3,-9.),-9.)
- piece(0,wall+Vector3(0,2.,-.02),Vector3(4.8,6.,1.76),"564f63",Vector3.ZERO,1)
- piece(0,wall+Vector3(0,4.977,0),Vector3(4.8,.046,1.8),"978da1",Vector3.ZERO,1)
+ piece(0,wall+Vector3(0,2.,-.02),Vector3(4.8,6.,1.76),"796f82",Vector3.ZERO,4)
+ piece(0,wall+Vector3(0,4.977,0),Vector3(4.8,.046,1.8),"978da1",Vector3.ZERO,4)
  add_route(wall,true)
  for c in columns:add_route(c,false)
  finish_faces(stone,false)
@@ -635,14 +635,35 @@ func wall_collision(p:Vector3,feet:float):
   else:p.z=wall.z+signf(d.z)*1.18
  return p
 
+# Perimeter coordinate, two units per face. Keep it continuous through corners.
+var ring=0.
+var traverse=0.
+func rim(u:float):
+ var face=floorf((u+1.)*.5)
+ return Vector3(u-face*2.,0,1).rotated(Vector3.UP,face*PI*.5)
+
+func heading(u:float):
+ var sector=floorf(u*.5)
+ return (sector+smoothstep(.59,1.41,u-sector*2.))*PI*.5
+
+func perimeter(d:Vector3):
+ var face=roundf(atan2(d.x,d.z)/(PI*.5))
+ var local=d.rotated(Vector3.UP,-face*PI*.5)
+ return face*2.+clampf(local.x/maxf(.01,local.z),-1.,1.)
+
 func available_grip():
  if route>=0 or departure>0. or dash_time>0.:return -1
  for i in routes.size():
   var rows=routes[i][0]
+  if i>0:
+   var d=hero.position-columns[i-1]
+   var radius=maxf(absf(d.x),absf(d.z))
+   if radius>=.715 and radius<=1.64 and d.y<4.49 and d.y> -1.45:return i
+   continue
   var dz=hero.position.z-rows[0].z
   if dz<-.025 or dz>.64 or feet_y>=rows[-1].y-1.:continue
   for rung in rows:
-   if absf(hero.position.x-rung.x)<=routes[i][1]+.12 and absf(feet_y+HANG-rung.y)<.46:
+   if absf(hero.position.x-rung.x)<=routes[i][1]+.34 and absf(feet_y+HANG-rung.y)<.46:
     return i
  return -1
 
@@ -654,11 +675,13 @@ func grab(i):
  boost_time=0.
  grab_start=hero.position
  grab_yaw=hero.rotation.y
+ traverse=0.
+ ring=perimeter(hero.position-columns[i-1]) if i else 0.
  var best=INF
  for j in routes[i][0].size():
   var hold=routes[i][0][j]
   var error=absf(hold.y-feet_y-HANG)
-  if absf(hold.x-hero.position.x)<=routes[i][1]+.12 and error<best:
+  if (i>0 or absf(hold.x-hero.position.x)<=routes[i][1]+.34) and error<best:
    best=error
    grip_row=j
  next_row=grip_row
@@ -673,7 +696,7 @@ func release_grip(push):
  jump_requested=false
  dash_requested=false
  vertical=4.7 if push else -.35
- velocity=Vector3.BACK*(4. if push else .5)
+ velocity=hero.basis.z*(4. if push else .5)
  air_jump=false
  lift=maxf(.01,feet_y-support_y)
  for limb in limbs:
@@ -708,23 +731,30 @@ func climb(axis:Vector2,step:float):
  dash_requested=false
  if progress>=1.:
   grip_row=next_row
-  crossing=clampf(crossing+axis.x*step*1.14,-limit,limit)
-  if absf(axis.y)>.36:
+  ring+=traverse
+  traverse=0.
+  if route==0:crossing=clampf(crossing+axis.x*step*1.14,-limit,limit)
+  if route and absf(axis.x)>maxf(.36,absf(axis.y)):
+   traverse=signf(axis.x)*(.28 if rows[grip_row].y-columns[route-1].y>4.4 else .36)
+   progress=0.
+  elif absf(axis.y)>.36:
    next_row=grip_row-int(signf(axis.y))
-   if next_row<0:
+   if next_row<0 or (route and axis.y>0. and rows[next_row].y-HANG<height(prev.x,prev.z)-.23):
     release_grip(false)
     return
    mantle=next_row==rows.size()
    if mantle:next_row=grip_row
    progress=0.
- var mounting=grip_row==next_row and not mantle
+ var lateral=traverse!=0.
+ var mounting=grip_row==next_row and not mantle and not lateral
  if not mounting and not mantle and axis.y*(next_row-grip_row)>.36:
   var swap=next_row
   next_row=grip_row
   grip_row=swap
   progress=1.-progress
  if not mounting:crossing=move_toward(crossing,0.,step*.56)
- var duration=.30 if mounting else .78 if mantle else .82
+ var prior_phase=progress
+ var duration=.326 if lateral else .30 if mounting else .78 if mantle else .82
  progress=minf(1.,progress+step/duration)
  if progress>.99999:progress=1.
  var low=mini(grip_row,next_row)
@@ -732,16 +762,26 @@ func climb(axis:Vector2,step:float):
  var phase=progress if next_row>=grip_row else 1.-progress
  var sign_side=1. if low%2==0 else -1.
  var lead=2 if sign_side>0 else 0
- var order=[3-lead,lead,lead+1,2-lead]
- var shift=0. if mounting or mantle else sin(phase*PI)
- var transfer=smoothstep(.35,.86,phase)
+ var order=[3-lead,lead+1,lead,2-lead]
+ if lateral:order=[2,3,0,1] if traverse>0. else [0,1,2,3]
+ var shift=0. if mounting or mantle or lateral else sin(phase*PI)
+ var transfer=smoothstep(.18,.82,phase)
  var a:Vector3=rows[low]
  var b:Vector3=rows[high]
  var top:Vector3=rows[-1]
  var mid=a.lerp(b,transfer)
  var stretch=smoothstep(.23,.48,phase)-smoothstep(.55,.79,phase)
  var tuck=sin(PI*smoothstep(.0,.42,phase))
- var effort=(.025*stretch-.060*tuck)*shift+.09*smoothstep(.22,.6,phase)*(1.-smoothstep(.76,1.,phase))
+ var effort=(.025*stretch-.060*tuck)*shift+.036*smoothstep(.22,.6,phase)*(1.-smoothstep(.76,1.,phase))
+ if lateral:
+  effort=-.026*sin(phase*PI)
+  tuck=0.
+  stretch=0.
+ var travel=ring+traverse*phase
+ var angle=heading(travel)
+ var frame=Basis(Vector3.UP,angle)
+ var center=columns[route-1] if route else wall
+ var foot_arc=[0.,0.]
  var drift=0.
  targets.clear()
  planted.clear()
@@ -750,29 +790,43 @@ func climb(axis:Vector2,step:float):
   var u=clampf(phase*4.-slot,0.,1.)
   var contact:Vector3=contacts[route][low][k].lerp(contacts[route][high][k],smoothstep(0.,1.,u))
   var changed=contacts[route][low][k]!=contacts[route][high][k]
-  var arc=sin(PI*u) if changed else 0.
-  contact+=Vector3(0.,0.,arc*(.105 if k%2 else .075))
+  var arc=sin(PI*u) if changed or lateral else 0.
+  drift+=contact.x*.25
+  if route:
+   var radius=contact.z-center.z
+   var along=ring+traverse*smoothstep(0.,1.,u)+(contact.x-center.x)/radius
+   contact=center+rim(along)*radius+Vector3.UP*(contact.y-center.y)
+   if k%2:contact.y=maxf(contact.y,height(contact.x,contact.z))
+  if k%2:foot_arc[k/2]=arc
+  contact+=frame*Vector3(signf(k-1.5)*.032*arc,0.,arc*(.069 if k%2 else .06))
   targets.append(contact)
   planted.append(arc<.0001)
-  drift+=contact.x*.25
  var side_push=-sign_side*sin(phase*TAU)*.082*shift
  var hip_x=drift+side_push+crossing
  var front=mid.z
  if not routes[route][2]:
   var c=columns[route-1]
-  var lip=minf(targets[0].z,targets[2].z)-c.z
-  front-=.25*smoothstep(.85,1.38,mid.y-c.y)*(1.-smoothstep(.74,.98,lip))
- var body=Vector3(hip_x,mid.y-HANG+effort,front+GAP+.055*tuck-.044*stretch)
+  var lip=smoothstep(3.95,4.48,mid.y-c.y)
+  front-=.27*smoothstep(.6,1.4,mid.y-c.y)*(1.-lip)+.09*lip*(1.-smoothstep(4.6,5.49,mid.y-c.y))
+ var body=Vector3(hip_x,mid.y-HANG+effort,front+GAP+.015*tuck-.044*stretch)
  var stand=0.
  if mantle:
   stand=smoothstep(.36,1.,progress)
   body.y=top.y-HANG*(1.-smoothstep(0.,.78,progress))
   body.z=top.z+lerpf(GAP,-.13 if route!=0 else -.41,smoothstep(.57,1.,progress))
   body.x=lerpf(hip_x,top.x,stand)
- elif mounting:
+ if route:
+  var offset=body.z-front
+  var corner=1.-absf(fposmod(travel,2.)-1.)
+  body=center+rim(travel)*(front-center.z)+frame*Vector3(body.x-center.x,body.y-center.y,offset-.09*smoothstep(.6,1.,corner)*(1.-stand))
+  if mantle:
+   var side_z=1. if body.z>=center.z else -1.
+   body.z=lerpf(body.z,center.z+side_z*.87,stand)
+  if lateral:yaw+=angle-heading(ring+traverse*prior_phase)
+ if mounting:
   body=grab_start.lerp(body,smoothstep(0.,1.,progress))
  hero.position=body
- hero.rotation.y=lerp_angle(grab_yaw,0.,smoothstep(0.,1.,progress)) if mounting else 0.
+ hero.rotation.y=lerp_angle(grab_yaw,angle,smoothstep(0.,1.,progress)) if mounting else angle
  feet_y=body.y
  local_rocks(body)
  support_y=surface(body)
@@ -783,19 +837,22 @@ func climb(axis:Vector2,step:float):
  head.rotation=Vector3(.32-.09*tuck,.24*twist,.06*twist)*(1.-stand)
  # Fit the hips to the overlapping reach of both arms and both legs.
  if not mantle:
-  var lower=-INF
-  var upper=INF
+  # Each fixed point limits the pelvis to a sphere. Project back into
+  # their intersection, including the depth change across a corner.
+  var centers=[]
   for j in 2:
-   var shoulder=limbs[j][2].global_position
-   var hand=targets[2*j]+Vector3(0.,-.012,.048)
-   var ankle=targets[2*j+1]+Vector3(0.,.081,.203)
-   var hip=body+Vector3(limbs[j][3]*.124,.82,0.)
-   var arm_span=sqrt(maxf(0.,.582**2-Vector2(shoulder.x-hand.x,shoulder.z-hand.z).length_squared()))
-   var leg_span=sqrt(maxf(0.,.737**2-Vector2(hip.x-ankle.x,hip.z-ankle.z).length_squared()))
-   lower=maxf(lower,hand.y-shoulder.y+body.y-arm_span)
-   upper=minf(upper,ankle.y-.82+leg_span)
-  var fit=clampf(body.y,lower,upper) if lower<=upper else (lower+upper)*.5
-  body.y=lerpf(body.y,fit,smoothstep(0.,1.,progress) if mounting else 1.)
+   centers.append(targets[2*j]+frame*Vector3(0.,-.012,.048)-(limbs[j][2].global_position-body))
+   centers.append(targets[2*j+1]+frame*Vector3(-limbs[j][3]*.124,-.739,.203))
+  var fit=body
+  for iteration in 24:
+   var before=fit
+   for k in 4:
+    var delta:Vector3=fit-centers[k]
+    var reach=.738 if k%2 else .583
+    if delta.length_squared()>reach*reach:
+     fit=centers[k]+delta.normalized()*reach
+   if before.distance_squared_to(fit)<.00000001:break
+  body=body.lerp(fit,smoothstep(0.,1.,progress) if mounting else 1.)
   hero.position=body
   feet_y=body.y
   lift=maxf(0.,feet_y-support_y)
@@ -805,20 +862,20 @@ func climb(axis:Vector2,step:float):
   var arm=limb[2]
   var leg=limb[0]
   leg.position=Vector3(.124*side,.82,0.)
-  var palm=targets[2*j]+Vector3(0.,-.012,.048)
-  var ankle=targets[2*j+1]+Vector3(0.,.081,.203)
+  var palm=targets[2*j]+frame*Vector3(0.,-.012,.048)
+  var ankle=targets[2*j+1]+frame*Vector3(0.,.081,.203)
   if mantle:
    var knee_up=smoothstep(.08 if j==0 else .30,.58 if j==0 else .84,progress)
-   ankle=ankle.lerp(Vector3(body.x+.19*side,top.y+.1,top.z+.22),knee_up)
-  solve_pair(arm,limb[5],palm,Vector3(side*.58,-1.34,.85),false)
-  solve_pair(leg,limb[1],ankle,Vector3(side*1.35,.45,-.54),true)
-  limb[4].global_basis=Basis.IDENTITY
+   ankle=ankle.lerp(body+frame*Vector3(.19*side,top.y+.1-body.y,.22),knee_up)
+  solve_pair(arm,limb[5],palm,frame*Vector3(side*.58,-1.34,.85),false)
+  solve_pair(leg,limb[1],ankle,frame*Vector3(side*.99,-.16,-.71),true)
+  limb[4].global_basis=frame*Basis(Vector3.RIGHT,-.31*foot_arc[j])
   if mantle:
    arm.quaternion=arm.quaternion.slerp(Quaternion.from_euler(Vector3(-.14,0.,side*.15)),stand)
    limb[5].rotation.x=lerpf(limb[5].rotation.x,.34,stand)
    leg.quaternion=leg.quaternion.slerp(Quaternion(Vector3.RIGHT,.14),stand)
    limb[1].rotation.x=lerpf(limb[1].rotation.x,-.28,stand)
-   limb[4].global_basis=Basis.IDENTITY
+   limb[4].global_basis=frame*Basis(Vector3.RIGHT,-.31*foot_arc[j])
  secondary(step,(body-prev)/step,0.)
  RenderingServer.global_shader_parameter_set("contact_center",Vector4(body.x,support_y,body.z,0.))
  if mantle and progress>=1.:

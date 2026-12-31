@@ -4,6 +4,19 @@ global uniform vec4 contact_center;
 uniform float wind = 0.0;
 uniform float cutoff = 1000.0;
 uniform bool grain = false;
+uniform bool cliff = false;
+float fleck(vec2 uv){
+ vec3 v=fract(uv.xyx*vec3(.1031,.1030,.0973));
+ v+=dot(v,v.yzx+33.33);
+ return fract((v.x+v.y)*v.z);
+}
+float strata(vec2 uv){
+ vec2 cell=floor(uv);
+ vec2 f=fract(uv);
+ f=f*f*(3.-2.*f);
+ return mix(mix(fleck(cell),fleck(cell+vec2(1,0)),f.x),
+            mix(fleck(cell+vec2(0,1)),fleck(cell+vec2(1,1)),f.x),f.y);
+}
 varying vec3 wp;
 varying vec3 n;
 void vertex(){
@@ -17,7 +30,18 @@ void fragment(){
  vec3 l=normalize(vec3(-0.65,0.82,-0.35));
  float a=dot(n,l);
  vec3 c=COLOR.rgb*(a>0.42?vec3(1.09,1.04,0.94):a>0.?vec3(0.94,0.91,0.95):vec3(0.67,0.69,0.84));
- if(grain){
+ if(cliff && d<24.){
+  vec2 q=floor(vec2(wp.x+wp.z,wp.y)*90.)/90.;
+  float chip=fleck(q*90.);
+  float warp=strata(q*2.7)+.21*strata(q*10.);
+  vec2 uv=vec2(q.x,q.y+.24*q.x+.31*warp);
+  float band=strata(uv*vec2(2.4,8.));
+  float grit=strata(uv*vec2(15.,31.));
+  float seam=abs(band-.46+.12*(grit-.5));
+  float split=(1.-smoothstep(.012,.049,seam))*smoothstep(.39,.66,grit);
+  float value=.75+.21*warp+.17*band+.16*grit+.08*chip-.31*split;
+  c*=mix(floor(value*16.)/16.,1.,smoothstep(6.,24.,d));
+ }else if(grain){
   vec3 p=floor(wp*8.);
   float noise=fract(sin(dot(mod(p,vec3(119.)),vec3(12.9898,78.233,33.23)))*4375.5);
   c*=0.91+floor(noise*4.)*0.055;
