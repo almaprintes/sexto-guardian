@@ -170,7 +170,7 @@ func surface(p:Vector3):
  var y=rock_surface(p,height(p.x,p.z))
  for c in columns:
   if maxf(absf(p.x-c.x),absf(p.z-c.z))<=1.:y=maxf(y,c.y+.49)
- return y
+ return deck(p,y)
 
 func sole_surface(p:Vector3):
  # Same diagonal and two-metre grid as ground().
@@ -192,9 +192,12 @@ func sole_surface(p:Vector3):
     if absf(q.x)<=.34 and absf(q.z)<=.255:y=maxf(y,tile[0].y+d.y)
  for c in columns:
   if maxf(absf(p.x-c.x),absf(p.z-c.z))<=1.:y=maxf(y,c.y+.49)
- return rock_surface(p,y)
+ return deck(p,rock_surface(p,y))
 
 func resolve_column(p:Vector3,c:Vector3,feet:float):
+ if feet>=c.y+5.489:
+  if absf(p.x-c.x)<1.52 and absf(p.z-c.z)<.82:p.z=c.z+(.82 if p.z>=c.z else -.82)
+  return p
  var half_width=1. if feet<c.y+.49-.001 or feet+1.9>c.y+4.51 else .72
  var d=Vector2(p.x-c.x,p.z-c.z)
  var limit=Vector2.ONE*half_width
@@ -271,11 +274,12 @@ func landscape():
    for j in 7:
     var w=2. if j in [0,1,6] else 1.44
     piece(0,p+Vector3(0,j-1.,0),Vector3(w,.98,w),"d1c0b3" if j%2 else "b7afad",Vector3.ZERO,1)
-   piece(0,p+Vector3(0,3.8,.78),Vector3(1.12,2.9,.09),"57378c",Vector3.ZERO,1)
-   piece(0,p+Vector3(0,4,.86),Vector3(.47,.47,.07),"ffdd54",Vector3(0,0,.785),1)
+   piece(0,p+Vector3(0,3.8,-.78),Vector3(1.12,2.9,.09),"57378c",Vector3.ZERO,1)
+   piece(0,p+Vector3(0,4,-.86),Vector3(.47,.47,.07),"ffdd54",Vector3(0,0,.785),1)
   for j in 17:
    var a=j*PI/16.
    piece(0,base+Vector3(3.75*cos(a),5.65+3.75*sin(a),0),Vector3(1.08,.75,1.6),"e3d4c3" if j%2 else "c5b5b3",Vector3(0,0,a),1)
+ build_wall()
  batch()
 func joint(parent,p):
  var n=Node3D.new()
@@ -468,7 +472,184 @@ func draw_cloth(right:Vector3):
   last_edge=edge
  cloth.surface_end()
 
+# The +Z faces carry real, finite ledges. Other faces remain solid.
+var routes=[]
+var wall=Vector3.ZERO
+var route=-1
+var grip_requested=false
+var grip_row=0
+var next_row=0
+var progress=1.
+var grab_start=Vector3.ZERO
+var grab_yaw=0.
+var crossing=0.
+var mantle=false
+var follow_height=0.
+var departure=0.
+const HANG=1.40
+const GAP=.365
+
+func add_route(origin:Vector3,face:float,top:float,width:float,is_wall:bool):
+ var first=height(origin.x,origin.z+face+.35)+1.55
+ var count=ceili((top-first)/.36)
+ var ledges=[]
+ for i in count+1:
+  var y=lerpf(first,top,float(i)/count)
+  var x=.42*sin(i*.88) if is_wall else 0.
+  var p=Vector3(origin.x+x,y,origin.z+face)
+  ledges.append(p)
+  if i==count:continue
+  if is_wall:
+   # Jagged dark seams with projecting, pale lower lips.
+   for j in 5:
+    var angle=.075 if (i+j)%2==0 else -.075
+    var q=p+Vector3((j-2)*width*.4,0,.002)
+    piece(0,q,Vector3(width*.43,.08,.032),"363651",Vector3(0,0,angle),1)
+    piece(0,q+Vector3(0,-.071,.035),Vector3(width*.41,.065,.13),"c5ab95",Vector3(0,0,angle),1)
+  elif y<origin.y+4.51:
+   piece(0,p-Vector3(0,.045,.12),Vector3(width*2.,.09,.34),"e1c4a0",Vector3.ZERO,1)
+  for side in [-1,1]:
+   piece(0,p+Vector3(side*(width-.065),-.047,.068 if is_wall else .058),Vector3(.09,.09,.068),"74fbe9",Vector3(0,0,.785),1)
+ routes.append([ledges,width-.32,is_wall])
+
+func build_wall():
+ wall=Vector3(-3.3,height(-3.3,-9.),-9.)
+ for j in 6:
+  for i in 4:
+   piece(0,wall+Vector3((i-1.5)*1.2,j-.5,0),Vector3(1.194,.994,1.8),"8c8396" if (i+j)%2 else "a99caa",Vector3.ZERO,1)
+ add_route(wall,.90,5.+wall.y,1.56,true)
+ for c in columns:add_route(c,1.,c.y+5.49,.71,false)
+
+func deck(p:Vector3,y:float):
+ if feet_y>=wall.y+4.99 and absf(p.x-wall.x)<=2.4 and absf(p.z-wall.z)<=.90:
+  y=maxf(y,wall.y+5.)
+ for c in columns:
+  if feet_y>=c.y+5.48 and maxf(absf(p.x-c.x),absf(p.z-c.z))<=1.:y=maxf(y,c.y+5.49)
+ return y
+
+func wall_collision(p:Vector3,feet:float):
+ if feet>=wall.y+4.999:return p
+ var d=p-wall
+ if absf(d.x)<2.68 and absf(d.z)<1.18:
+  if 2.68-absf(d.x)<1.18-absf(d.z):p.x=wall.x+signf(d.x)*2.68
+  else:p.z=wall.z+signf(d.z)*1.18
+ return p
+
+func available_grip():
+ if route>=0 or departure>0. or dash_time>0.:return -1
+ for i in routes.size():
+  var rows=routes[i][0]
+  var dz=hero.position.z-rows[0].z
+  if dz<-.025 or dz>.64 or feet_y>=rows[-1].y-1.:continue
+  for rung in rows:
+   if absf(hero.position.x-rung.x)<=routes[i][1]+.12 and absf(feet_y+HANG-rung.y)<.45:
+    return i
+ return -1
+
+func grab(i):
+ route=i
+ stop_motion()
+ vertical=0.
+ air_jump=false
+ boost_time=0.
+ grab_start=hero.position
+ grab_yaw=hero.rotation.y
+ var best=INF
+ for j in routes[i][0].size():
+  var hold=routes[i][0][j]
+  var error=absf(hold.y-feet_y-HANG)
+  if absf(hold.x-hero.position.x)<=routes[i][1]+.12 and error<best:
+   best=error
+   grip_row=j
+ next_row=grip_row
+ crossing=clampf(hero.position.x-routes[i][0][grip_row].x,-routes[i][1],routes[i][1])
+ progress=0.
+ mantle=false
+
+func release_grip(push):
+ route=-1
+ mantle=false
+ departure=.35
+ jump_requested=false
+ dash_requested=false
+ vertical=4.7 if push else -.35
+ velocity=Vector3.BACK*(4. if push else .5)
+ air_jump=false
+ lift=maxf(.01,feet_y-support_y)
+ for limb in limbs:limb[2].rotation=Vector3(limb[2].rotation.x,0.,limb[3]*.15)
+
+func climb(axis:Vector2,step:float):
+ var rows=routes[route][0]
+ var limit=routes[route][1]
+ var prev=hero.position
+ if not mantle and (jump_requested or dash_requested):
+  release_grip(jump_requested)
+  return
+ jump_requested=false
+ dash_requested=false
+ if progress>=1.:
+  grip_row=next_row
+  crossing=clampf(crossing+axis.x*step*1.25,-limit,limit)
+  if absf(axis.y)>.36:
+   next_row=grip_row-int(signf(axis.y))
+   if next_row<0:
+    release_grip(false)
+    return
+   mantle=next_row==rows.size()
+   if mantle:next_row=grip_row
+   progress=0.
+ progress=minf(1.,progress+step/(.65 if mantle else .30))
+ var blend=smoothstep(0.,1.,progress)
+ var a:Vector3=rows[grip_row]
+ var b:Vector3=rows[next_row]
+ var body=a.lerp(b,blend)+Vector3(crossing,-HANG,GAP)
+ if mantle:
+  body.y=a.y-HANG*(1.-smoothstep(0.,.78,progress))
+  body.z=a.z+lerpf(GAP,-.13 if not routes[route][2] else -.41,smoothstep(.57,1.,progress))
+ elif grip_row==next_row:
+  body=grab_start.lerp(body,blend)
+ hero.position=body
+ hero.rotation.y=lerp_angle(grab_yaw,0.,blend) if grip_row==next_row and not mantle else 0.
+ feet_y=body.y
+ local_rocks(body)
+ support_y=surface(body)
+ lift=maxf(0.,feet_y-support_y)
+ var pull=sin(progress*PI)
+ torso.position.x=0.
+ torso.rotation=Vector3(-.07-.14*pull,.035*sin(t*3.),0.)
+ head.rotation=Vector3(.25,0,0)
+ for limb in limbs:
+  var side=limb[3]
+  var lead=side==(1 if grip_row%2 else -1)
+  var reach_phase=smoothstep(0.,.5,progress) if lead else smoothstep(.5,1.,progress)
+  # Solve shoulder and elbow to keep the supporting hand on the previous lip.
+  var grip=a.lerp(b,reach_phase)+Vector3(crossing+side*.275,.012,.05)
+  var arm=limb[2]
+  var hand:Vector3=arm.get_parent().to_local(grip)-arm.position
+  var span=clampf(hand.length(),.06,.5849)
+  var elbow=acos(clampf((span*span-.29*.29-.295*.295)/(2.*.29*.295),-1.,1.))
+  var offset=atan2(.295*sin(elbow),.29+.295*cos(elbow))
+  var azimuth=atan2(-hand.x,maxf(.06,-hand.z))
+  var angle=atan2(Vector2(hand.x,hand.z).length(),-hand.y)-offset
+  var stand=smoothstep(.35,1.,progress) if mantle else 0.
+  arm.rotation=Vector3(lerpf(angle,-.14,stand),azimuth*(1.-stand),side*.15*stand)
+  limb[5].rotation.x=lerpf(elbow,.34,stand)
+  var knee=.82+side*.21+pull*(.46 if lead else -.22)
+  limb[0].rotation.x=lerpf(knee,.14,stand)
+  limb[1].rotation.x=lerpf(-1.24*knee,-.28,stand)
+  limb[4].rotation.x=lerpf(.24*knee,.14,stand)
+ secondary(step,(body-prev)/step,0.)
+ RenderingServer.global_shader_parameter_set("contact_center",Vector4(body.x,support_y,body.z,0.))
+ if mantle and progress>=1.:
+  release_grip(false)
+  lift=0.
+  vertical=0.
+  velocity=Vector3.ZERO
+  landing=.5
+  impact=.5
+
 func stop_motion():
+ grip_requested=false
  velocity=Vector3.ZERO
  speed=0.
  dash_time=0.
@@ -476,6 +657,9 @@ func stop_motion():
  dash_requested=false
 
 func reset_motion():
+ if route>=0:release_grip(false)
+ departure=0.
+ follow_height=0.
  stop_motion()
  scarf.clear()
  last_velocity=Vector3.ZERO
@@ -509,6 +693,14 @@ func locomotion(move:Vector3,dt:float):
   if cooldown<.00001:
    cooldown=0.
    dash_flash=.24
+ departure=maxf(0.,departure-step)
+ if grip_requested:
+  grip_requested=false
+  var candidate=available_grip()
+  if candidate>=0:grab(candidate)
+ if route>=0:
+  climb(Vector2(move.x,move.z).rotated(yaw),step)
+  return
  if jump_requested and dash_time<=0:
   if lift==0.:
    vertical=6.5
@@ -536,6 +728,7 @@ func locomotion(move:Vector3,dt:float):
   displacement=velocity*step
  else:
   var rate=52. if move==Vector3.ZERO or move.dot(velocity)<0 else 34.
+  if departure>.12 and vertical>0.:rate=7.
   var goal=move*5.
   var ramp=minf(step,velocity.distance_to(goal)/rate)
   var initial=velocity
@@ -566,7 +759,7 @@ func locomotion(move:Vector3,dt:float):
     var off=p-Vector3(row[0].x,0,row[0].z)
     if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
    for c in columns:p=resolve_column(p,c,feet_y)
-   p=p.limit_length(64)
+   p=wall_collision(p,feet_y).limit_length(64)
   support_y=surface(p)
   if feet_y<=support_y or (not airborne and feet_y-support_y<.065):
    if vertical< -1.:impact=clampf(-vertical/6.5,0.,1.)
@@ -728,7 +921,8 @@ func _process(dt):
  var h=height(hero.position.x,hero.position.z)
  # Do not let a rock passing under an airborne player jolt the camera.
  camera_rise=lerpf(camera_rise,feet_y-h,1.-exp(-12.*minf(dt,.05)))
- var focus=Vector3(hero.position.x,h+1.36+camera_rise*.62,hero.position.z)
+ follow_height=lerpf(follow_height,maxf(0.,feet_y-h-1.25)*.46,1.-exp(-14.*minf(dt,.05)))
+ var focus=Vector3(hero.position.x,h+1.36+camera_rise*.62+follow_height,hero.position.z)
  var back=Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)
  # Ease into the obstacle margin before the view is blocked.
  var target=4.35
@@ -745,6 +939,11 @@ func _process(dt):
   target=minf(target,lerpf(4.35,clampf(entry,.72,4.35),weight))
  # Follow inward faster than outward, with a speed cap even on a long frame.
  var step=minf(dt,.05)
+ if absf(back.z)>.001:
+  var face=wall.z-signf(back.z)*1.04
+  var hit=(face-focus.z)/back.z
+  if hit>0 and hit<target and absf(focus.x+back.x*hit-wall.x)<2.54 and focus.y+back.y*hit<wall.y+5.:
+   target=maxf(.72,hit)
  var inward=target<reach
  var eased=lerpf(reach,target,1.-exp(-step*(22. if inward else 7.)))
  reach=move_toward(reach,eased,step*(10. if inward else 5.))

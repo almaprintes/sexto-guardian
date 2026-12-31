@@ -83,6 +83,13 @@ func draw_jump(at):
   var lit=enabled and (not second or i==1)
   draw_circle(at+Vector2(i*20-10,23),5,rim if lit else Color("566481"))
 
+func grip_center():
+ return action_center(0)-Vector2(12,150)
+func grip_button(p,caption):
+ draw_circle(p,65,Color("07152af5"))
+ draw_circle(p,58,Color("145264"))
+ draw_arc(p,61,0,TAU,80,Color("74fbe9"),6,true)
+ centered(caption,p,21,Color.WHITE)
 func _draw():
  if portrait():
   box(Vector2(32,40),Vector2(620,72),dark)
@@ -101,9 +108,16 @@ func _draw():
  draw_arc(center,86,0,TAU,64,Color("fff0bdbb"),3,true)
  draw_circle(center+w.stick*65,37,Color("ffefbca9"))
  if not open:
-  draw_jump(action_center(0))
-  draw_dash(action_center(1))
- if w.t<8 and not open and size.x-left_pad-right_pad>1170:
+  if w.route>=0:
+   grip_button(action_center(0),"Saltar")
+   grip_button(action_center(1),"Soltar")
+   box(Vector2(m.x-184,22),Vector2(368,56),dark)
+   centered("Escala con el joystick",Vector2(m.x,50),21,gold)
+  else:
+   draw_jump(action_center(0))
+   draw_dash(action_center(1))
+   if w.available_grip()>=0:grip_button(grip_center(),"Agarrar")
+ if w.t<8 and w.route<0 and not open and size.x-left_pad-right_pad>1170:
   box(Vector2(m.x-229,size.y-bottom_pad-76),Vector2(458,49),dark)
   label("Izquierda para andar   /   Derecha para mirar",Vector2(m.x-208,size.y-bottom_pad-44),19)
  if not open:return
@@ -142,6 +156,7 @@ func _notification(what):
 func _input(e):
  if portrait():return
  if e is InputEventKey and e.pressed and not e.echo and not open:
+  if e.keycode==KEY_E:w.grip_requested=true
   if e.keycode==KEY_SPACE:w.jump_requested=true
   if e.keycode==KEY_SHIFT:w.dash_requested=true
  if not (e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion):return
@@ -184,6 +199,7 @@ func _input(e):
   if p.y<106 and p.x>size.x-right_pad-330:
    reset()
    open=true
+  elif p.distance_to(grip_center())<=68 and w.available_grip()>=0:w.grip_requested=true
   elif p.distance_to(action_center(0))<=68:w.jump_requested=true
   elif p.distance_to(action_center(1))<=68:w.dash_requested=true
   elif p.x<size.x*.45 and w.joystick==-1:

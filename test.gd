@@ -292,6 +292,53 @@ func run():
   assert(w.resolve_column(corner,pillar,pillar.y+.50).is_equal_approx(corner))
   assert(w.surface(corner)>=pillar.y+.489)
  print("PASS sole and pillar contacts: ",checked," boots, max gap ",max_gap)
+ assert(w.routes.size()==7)
+ for idx in w.routes.size():
+  var rows=w.routes[idx][0]
+  w.reset_motion()
+  w.hero.position=rows[0]+Vector3(0,0,1.4)
+  for i in 35:w.locomotion(Vector3.FORWARD,1./60)
+  assert(w.available_grip()==idx)
+  w.grip_requested=true
+  for i in 22:w.locomotion(Vector3.ZERO,1./60)
+  assert(w.route==idx)
+  var anchor=w.hero.position
+  for i in 8:w.locomotion(Vector3.RIGHT,1./60)
+  assert(w.hero.position.x>anchor.x+.1)
+  for i in 50:w.locomotion(Vector3.FORWARD,1./60)
+  var high=w.hero.position.y
+  for i in 23:w.locomotion(Vector3.BACK,1./60)
+  assert(w.route==idx and w.hero.position.y<high)
+  for i in 430:
+   w.locomotion(Vector3.FORWARD,1./60)
+   if w.route<0:break
+  for i in 20:w.locomotion(Vector3.ZERO,1./60)
+  assert(w.route==-1 and absf(w.feet_y-rows[-1].y)<.01 and w.lift==0.)
+ for hz in [30,60,120]:
+  var dt=1./hz
+  for leap in [false,true]:
+   w.reset_motion()
+   w.hero.position=w.wall+Vector3.BACK*1.25
+   w.jump_requested=true
+   for i in hz/4:w.locomotion(Vector3.ZERO,dt)
+   w.grip_requested=true
+   for i in hz/2:w.locomotion(Vector3.ZERO,dt)
+   assert(w.route==0)
+   var hold=w.hero.position
+   for i in hz/2:w.locomotion(Vector3.ZERO,dt)
+   assert(w.hero.position.is_equal_approx(hold))
+   w.jump_requested=leap
+   w.dash_requested=not leap
+   w.locomotion(Vector3.ZERO,dt)
+   assert(w.route==-1 and (w.vertical>0.)==leap)
+   for i in hz*2:w.locomotion(Vector3.ZERO,dt)
+   assert(w.lift==0. and w.hero.position.z>w.wall.z+1.)
+ w.reset_motion()
+ w.hero.position=w.wall+Vector3.FORWARD*1.20
+ w.locomotion(Vector3.ZERO,.016)
+ assert(w.available_grip()==-1)
+ print("PASS climbing")
+
  print("PASS locomotion")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()
