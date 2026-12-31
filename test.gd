@@ -675,5 +675,30 @@ func run():
    if not duel.active:break
   assert(not duel.active and duel.life==0)
  print("PASS duels and defense")
+ w.hud.numbers.clear()
+ w.duel.start()
+ w.hero.position=w.duel.enemy.position+Vector3.BACK*1.04
+ w.combat.hp=60
+ for i in 3:w.combat.attack()
+ for tick in 75:
+  w._process(1./60)
+  if w.duel.state=="won":break
+ var hits=w.hud.numbers
+ assert(w.duel.state=="won" and hits.size()==3)
+ assert(hits[0].caption=="−12" and hits[1].caption=="−16" and hits[2].caption=="−32")
+ assert(hits[0].px>=54 and hits[2].px>=72)
+ for i in hits.size():
+  var a=hits[i].at+Vector2.UP*w.hud.RISE*(w.t-hits[i].start)
+  for j in i:
+   var b=hits[j].at+Vector2.UP*w.hud.RISE*(w.t-hits[j].start)
+   assert(absf(a.x-b.x)>=194. or absf(a.y-b.y)>=98.)
+ for tick in 50:w._process(1./60)
+ w.hud.expire_damage()
+ assert(hits.size()==1 and hits[0].heavy)
+ for tick in 30:w._process(1./60)
+ w.hud.expire_damage()
+ assert(hits.is_empty())
+ w.duel.leave()
+ print("PASS floating damage")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()

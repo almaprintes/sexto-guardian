@@ -15,6 +15,7 @@ var refresh_insets=0.
 func portrait():
  return size.x<=size.y
 func update_layout():
+ numbers.clear()
  reset()
  refresh_insets=.9
  read_insets()
@@ -28,6 +29,8 @@ func read_insets():
     right_pad=parts[1]*size.x
     bottom_pad=parts[2]*size.y
 func _ready():
+ damage_font.base_font=ThemeDB.fallback_font
+ damage_font.variation_embolden=.7
  set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  resized.connect(update_layout)
  update_layout()
@@ -131,6 +134,7 @@ func _draw():
   box(Vector2(m.x-229,size.y-bottom_pad-76),Vector2(458,49),dark)
   label("Izquierda para andar   /   Derecha para mirar",Vector2(m.x-208,size.y-bottom_pad-44),19)
  if not open and w.combat.nearby():draw_combat()
+ if not open:draw_damage()
  if not open:return
  draw_rect(Rect2(Vector2.ZERO,size),Color("0a122788"))
  var a=m-Vector2(319,245)
@@ -306,7 +310,6 @@ func impact_burst(c):
  for i in (12 if c.finisher else 6):
   var d=Vector2.from_angle(i*2.4)
   draw_line(point+d*radius*.55,point+d*radius*(1.+.38*(i%2)),tint,5. if c.finisher else 3.,true)
- centered("−%d"%c.last_hit,point+Vector2(73,-34.-age*55.),32 if c.finisher else 23,tint)
 
 
 func draw_combat():
@@ -378,3 +381,50 @@ func draw_duel():
  draw_circle(at,57,Color("176f89") if d.defending else dark)
  draw_arc(at,54,0,TAU,56,Color("68ffe4") if d.defending else gold,5,true)
  centered("Guardia",at,18,Color.WHITE)
+
+# Screen-space numbers survive the hit flash, camera rotation and a knockout.
+var damage_font=FontVariation.new()
+var numbers=[]
+const RISE=144.
+
+func expire_damage():
+ while not numbers.is_empty() and w.t>=numbers[0].start+numbers[0].life:
+  numbers.pop_front()
+
+func show_damage(point,amount,kick,heavy):
+ expire_damage()
+ if numbers.size()>=4:numbers.pop_front()
+ var anchor=size*.5
+ if not w.cam.is_position_behind(point):anchor=w.cam.unproject_position(point)
+ var middle=clampf(anchor.x,left_pad+250.,maxf(left_pad+250.,size.x-right_pad-545.))
+ var side=1 if numbers.is_empty() else -numbers.back().side
+ var at=Vector2(middle+side*123.,clampf(anchor.y-28.,349.,maxf(349.,size.y-bottom_pad-220.)))
+ # Reserve space for earlier hits even when the target moves across the view.
+ for old in numbers:
+  var prev=old.at+Vector2.UP*RISE*(w.t-old.start)
+  if absf(prev.x-at.x)<194. and absf(prev.y-at.y)<99.:
+   at.y=prev.y+99.
+ var px=72 if heavy else 54
+ var caption="−%d"%amount
+ var width=damage_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+ numbers.append({"at":at,"side":side,"start":w.t,"life":1.25 if heavy else 1.,
+  "caption":caption,"px":px,"kick":kick,"heavy":heavy,"width":width})
+
+func draw_damage():
+ expire_damage()
+ for hit in numbers:
+  var age=w.t-hit.start
+  if age>=hit.life:continue
+  var opacity=1.-smoothstep(hit.life-.22,hit.life,age)
+  var pop=1.+(.23 if hit.heavy else .16)*(1.-smoothstep(0.,.17,age))
+  var at=hit.at+Vector2.UP*RISE*age
+  var ink=Color("69fff6") if hit.kick else Color("ffdb42")
+  ink=ink.lerp(Color.WHITE,.8*(1.-smoothstep(.0,.13,age)))
+  ink.a=opacity
+  var origin=Vector2(-hit.width*.5,hit.px*.34)
+  var outline=10 if hit.heavy else 8
+  draw_set_transform(at,0.,Vector2.ONE*pop)
+  draw_string_outline(damage_font,origin+Vector2(1,5),hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,outline+2,Color(.02,.015,.07,.72*opacity))
+  draw_string_outline(damage_font,origin,hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,outline,Color(.055,.042,.14,opacity))
+  draw_string(damage_font,origin,hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,ink)
+  draw_set_transform(Vector2.ZERO)
