@@ -183,6 +183,39 @@ func run():
   for i in hz/2:w.locomotion(Vector3.FORWARD,dt)
   assert(w.hero.position.z>c.z+.9)
  print("PASS rock contacts")
+ for hz in [30,60,120]:
+  var dt=1./hz
+  w.reset_motion()
+  w.hero.position=Vector3.ZERO
+  w.hero.rotation.y=0.
+  var slip=0.
+  var contacts=0
+  for pace in [0.,.30,1.,0.]:
+   for i in hz:
+    var ankle=w.limbs[1][4]
+    var before=ankle.global_position
+    var prev=w.travel
+    w.t+=dt
+    w.locomotion(Vector3.FORWARD*pace,dt)
+    assert(w.scarf[0].is_equal_approx(w.collar.global_position))
+    for j in w.LINKS:
+     assert(absf(w.scarf[j].distance_to(w.scarf[j+1])-w.LENGTH)<.001)
+    if i>hz*.4 and prev<w.travel and w.travel<(.265 if pace==1. else .60) and pace>0:
+     slip+=absf(ankle.global_position.z-before.z)
+     contacts+=1
+   var tail=w.scarf[-1]-w.scarf[0]
+   if pace==0.:assert(tail.y<-.50)
+   if pace==1.:
+    assert(tail.z>.45 and w.hair_bend.x<-.08)
+    assert(w.locks.size()==25 and not w.locks[0].rotation.is_equal_approx(w.locks[1].rotation))
+  assert(contacts>0 and slip/contacts<.005)
+  print(hz," Hz mean stance drift per sample: ",slip/contacts)
+  w.jump_requested=true
+  for i in hz:
+   w.t+=dt
+   w.locomotion(Vector3.RIGHT if i<hz*.5 else Vector3.LEFT,dt)
+   assert(w.scarf[-1].is_finite() and w.hair_bend.length()<.6)
+ print("PASS gait and cloth")
  print("PASS locomotion")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()

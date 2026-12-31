@@ -240,18 +240,19 @@ func avatar():
  part(chest,0,Vector3(0,1.09,.178),Vector3(.139,.139,.014),gold,Vector3(0,0,.785))
  part(chest,0,Vector3(0,1.09,.187),Vector3(.038,.304,.014),gold)
  part(chest,1,Vector3(0,1.31,0),Vector3(.52,.129,.45),red)
- for i in 6:
-  scarf.append(part(chest,0,Vector3.ZERO,Vector3(.16,.042,.192),red if i!=4 else gold))
- part(chest,2,Vector3(0,1.55,0),Vector3(.442,.481,.442),skin)
- part(chest,2,Vector3(0,1.67,.04),Vector3(.536,.42,.53),white)
+ setup_cloth(chest)
+ head=joint(chest,Vector3(0,1.36,0))
+ var face_root=joint(head,Vector3(0,-1.36,0))
+ part(face_root,2,Vector3(0,1.55,0),Vector3(.442,.481,.442),skin)
+ part(face_root,2,Vector3(0,1.67,.04),Vector3(.536,.42,.53),white)
  for i in 17:
   var a=i*TAU/17
-  part(chest,3,Vector3(.209*sin(a),1.647+rnd(-.05,.05),.213*cos(a)+.045),Vector3(.175,rnd(.31,.44),.17),white if i%3 else "adbde4",Vector3(2.62,a,.45))
+  add_lock(face_root,Vector3(.209*sin(a),1.647+rnd(-.05,.05),.213*cos(a)+.045),Vector3(.175,rnd(.31,.44),.17),white if i%3 else "adbde4",Vector3(2.62,a,.45))
  for i in 8:
-  part(chest,3,Vector3(rnd(-.15,.15),1.82,rnd(-.09,.18)),Vector3(.21,.25,.19),white,Vector3(.64,.1,.56))
+  add_lock(face_root,Vector3(rnd(-.15,.15),1.82,rnd(-.09,.18)),Vector3(.21,.25,.19),white,Vector3(.64,.1,.56))
  for s in [-1,1]:
-  part(chest,0,Vector3(.089*s,1.55,-.202),Vector3(.055,.058,.019),navy)
-  part(chest,0,Vector3(.09*s,1.599,-.195),Vector3(.095,.015,.022),navy,Vector3(0,0,.18*s))
+  part(face_root,0,Vector3(.089*s,1.55,-.202),Vector3(.055,.058,.019),navy)
+  part(face_root,0,Vector3(.09*s,1.599,-.195),Vector3(.095,.015,.022),navy,Vector3(0,0,.18*s))
   var leg=joint(hero,Vector3(.124*s,.82,0))
   var knee=joint(leg,Vector3(0,-.37,0))
   var arm=joint(chest,Vector3(.275*s,1.227,0))
@@ -285,6 +286,113 @@ var dash_dir=Vector3.ZERO
 var jump_requested=false
 var dash_requested=false
 
+var head:Node3D
+var locks=[]
+var hair_bend=Vector2.ZERO
+var hair_rate=Vector2.ZERO
+var last_velocity=Vector3.ZERO
+var acceleration=Vector3.ZERO
+var cloth=ImmediateMesh.new()
+var fabric=StandardMaterial3D.new()
+var previous=[]
+var collar:Node3D
+const LINKS=10
+const LENGTH=.083
+
+func setup_cloth(chest):
+ collar=joint(chest,Vector3(-.084,1.32,.206))
+ var ribbon=MeshInstance3D.new()
+ ribbon.mesh=cloth
+ fabric.vertex_color_use_as_albedo=true
+ fabric.cull_mode=BaseMaterial3D.CULL_DISABLED
+ fabric.roughness=1.
+ fabric.specular_mode=BaseMaterial3D.SPECULAR_DISABLED
+ add_child(ribbon)
+
+func add_lock(parent,pos,scale3,color,angles):
+ # Pivot each tuft at its root instead of spinning around its centre.
+ var axis=Basis.from_euler(angles).y
+ var arm=axis*scale3.y*.34
+ var pivot=joint(parent,pos-arm)
+ part(pivot,3,arm,scale3,color,angles)
+ locks.append(pivot)
+
+func secondary(step,motion,turn):
+ var a=(motion-last_velocity)/step
+ acceleration=acceleration.lerp(a.limit_length(55.),1.-exp(-16.*step))
+ last_velocity=motion
+ var local=hero.basis.transposed()*acceleration
+ var target=Vector2(-local.z*.006-speed*.13,local.x*.006+turn*.12).limit_length(.38)
+ var count=ceili(step*90.)
+ var dt=step/count
+ for j in count:
+  hair_rate+=((target-hair_bend)*235.-hair_rate*19.)*dt
+  hair_bend+=hair_rate*dt
+ var breeze=.023+.048*speed
+ for i in locks.size():
+  var phase=t*(4.1+(i%5)*.37)+i*2.4
+  var response=.68+(i%7)*.078
+  locks[i].rotation=Vector3(hair_bend.x*response+sin(phase)*breeze,0,hair_bend.y*response+cos(phase*.93)*breeze)
+ var anchor=collar.global_position
+ var rear=hero.basis.z
+ var right=hero.basis.x
+ if scarf.is_empty() or scarf[0].distance_to(anchor)>1.3:
+  scarf.clear()
+  previous.clear()
+  for i in LINKS+1:
+   var point=anchor+(Vector3.DOWN*.94+rear*.34)*i*LENGTH
+   scarf.append(point)
+   previous.append(point)
+ # World-space Verlet chain. Interpolate the moving attachment between substeps.
+ var start:Vector3=scarf[0]
+ var wind=right*(sin(t*2.4)*.52-.44)+rear*(.48+speed*speed*1.8)
+ for j in count:
+  scarf[0]=start.lerp(anchor,float(j+1)/count)
+  for i in range(1,LINKS+1):
+   var point:Vector3=scarf[i]
+   var drift=(point-previous[i])/maxf(.001,cloth_dt)
+   previous[i]=point
+   var force=Vector3.DOWN*9.81+wind*3.4+right*sin(t*7.-i*.63)*speed*2.7
+   scarf[i]=point+drift.limit_length(17.)*exp(-4.6*dt)*dt+force*dt*dt
+  cloth_dt=dt
+  for pass_id in 5:
+   for i in range(1,LINKS+1):
+    var gap:Vector3=scarf[i]-scarf[i-1]
+    var correction=gap-gap.normalized()*LENGTH
+    if i>1:
+     scarf[i-1]+=correction*.5
+     correction*=.5
+    scarf[i]-=correction
+    # Keep the cloth clear of the back and the hair.
+    var offset:Vector3=scarf[i]-scarf[0]
+    var clearance=minf(.064,i*.023)+maxf(0.,offset.y)*.65
+    scarf[i]+=rear*maxf(0.,clearance-offset.dot(rear))
+  for i in range(1,LINKS+1):
+   scarf[i]=scarf[i-1]+(scarf[i]-scarf[i-1]).normalized()*LENGTH
+ draw_cloth(right)
+
+var cloth_dt=1./90.
+func draw_cloth(right:Vector3):
+ cloth.clear_surfaces()
+ cloth.surface_begin(Mesh.PRIMITIVE_TRIANGLES,fabric)
+ var last_edge=right
+ var prev_normal=Vector3.BACK
+ for i in LINKS+1:
+  var tangent:Vector3=(scarf[mini(i+1,LINKS)]-scarf[maxi(i-1,0)]).normalized()
+  var edge=right.slide(tangent).normalized()
+  if edge.length_squared()<.5:edge=last_edge
+  edge=edge.rotated(tangent,.16*sin(i*.49-t*3.)*i/LINKS)
+  var normal=edge.cross(tangent).normalized()
+  if i>0:
+   cloth.surface_set_color(Color("ffbf42") if i==LINKS-1 else Color("e32821"))
+   for k in [0,1,2,2,1,3]:
+    var width=last_edge if k<2 else edge
+    cloth.surface_set_normal(prev_normal if k<2 else normal)
+    cloth.surface_add_vertex(scarf[i-1 if k<2 else i]+width*(.082 if k%2 else -.082))
+  prev_normal=normal
+  last_edge=edge
+ cloth.surface_end()
+
 func stop_motion():
  velocity=Vector3.ZERO
  speed=0.
@@ -294,6 +402,11 @@ func stop_motion():
 
 func reset_motion():
  stop_motion()
+ scarf.clear()
+ last_velocity=Vector3.ZERO
+ acceleration=Vector3.ZERO
+ hair_bend=Vector2.ZERO
+ hair_rate=Vector2.ZERO
  camera_rise=0.
  bank=0.
  lift=0.
@@ -368,40 +481,55 @@ func locomotion(move:Vector3,dt:float):
  landing=lerpf(landing,impact,1.-exp(-30.*step))
  air_pose=lerpf(air_pose,smoothstep(0.,.32,lift),1.-exp(-26.*step))
  var air=air_pose
- var run=smoothstep(.35,.95,speed)
- travel+=minf(distance,5.*step)*lerpf(4.7,2.88,run)*(1.-air)
+ var run=smoothstep(.34,.78,speed)
+ var moving=smoothstep(0.,.21,speed)
+ # One cycle spans two steps. The loaded foot travels backwards at ground speed.
+ var cycle=lerpf(lerpf(.52,1.22,smoothstep(0.,.36,speed)),2.65,run)
+ var stance=lerpf(.60,.265,run)
+ travel=fposmod(travel+minf(distance,5.*step)/cycle*(1.-air),1.)
  var h=support_y
- var bob=.5+.5*cos(2.*travel)
- hero.position=Vector3(p.x,h+.049+lift+speed*(bob*.049-.032)*(1.-air)-landing*.105,p.z)
+ var shift=cos(TAU*(travel-stance*.5))
+ var weight=moving*(1.-air)
+ var bounce=cos(2.*TAU*(travel-stance*.5))
+ var bob=lerpf(.015*bounce,-.045*bounce,run)
+ hero.position=Vector3(p.x,h+.049+lift+.029*(1.-moving)*(1.-air)+weight*(bob-.029-.022*run)-landing*.105,p.z)
  shade.position=Vector3(p.x,h+.073,p.z)
- torso.rotation=Vector3(-.14*run-.28*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),.09*sin(travel)*speed,bank+.024*cos(travel)*speed)
- # Two-link legs, ankle targets sampled independently on the hillside.
+ var swing_wave=-sin(TAU*(travel-stance*.5-.028))*weight
+ var drive=clampf(-acceleration.dot(hero.basis.z)*.0028,-.095,.095)
+ var sway=shift*weight*lerpf(.028,.012,run)
+ torso.position.x=sway
+ torso.rotation=Vector3(-.16*run-drive-.28*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),-.14*swing_wave,bank-sway*.85)
+ head.rotation=Vector3(-torso.rotation.x*.64,-torso.rotation.y*.74+clampf(turn*.12,-.19,.19),-torso.rotation.z*.48)
  for l in limbs:
   var side=l[3]
-  var swing=sin(travel)*side
-  var up=maxf(0.,cos(travel)*side)
-  var stride=lerpf(.18,.32,run)*smoothstep(0.,.46,speed)
-  var forward=lerpf(stride*swing,side*.19,air)
+  var phase=fposmod(travel+(.5 if side<0 else 0.),1.)
+  var u=clampf((phase-stance)/(1.-stance),0.,1.)
+  var arc=sin(PI*u)
+  var extent=cycle*stance*.5
+  var reach_foot=extent-phase*cycle
+  if phase>stance:
+   # Match the velocity at toe-off and heel strike.
+   reach_foot=lerpf(-extent,extent,smoothstep(0.,1.,u))-cycle*(1.-stance)*u*(1.-u)*(1.-2.*u)*exp(-9.*u*(1.-u))
+  var forward=lerpf(reach_foot*moving,side*.19,air)
   var foot=p+hero.basis*Vector3(.124*side,0,-forward)
-  var rise=up*up*lerpf(.105,.235,run)*smoothstep(0.,.42,speed)
+  var rise=arc*arc*lerpf(.115,.30,run)*(1.+.38*cos(PI*u))*moving
   var ankle_y=lerpf(clampf(surface(foot),h-.10,h+.18)+.164+rise,h+lift+.31+.074*side,air)
-  var down=hero.position.y+.82-ankle_y
+  l[0].position.x=.124*side+sway*.5
+  l[0].position.y=.82+side*sway*.38
+  var down=hero.position.y+l[0].position.y-ankle_y
   var bend=acos(clampf(Vector2(down,forward).length()/.74,0.,1.))
   var hip=atan2(forward,down)+bend
   l[0].rotation.x=hip
   l[1].rotation.x=-2.*bend
   var toe=foot-hero.basis.z*.12
   var slope=clampf(atan2(surface(toe)-surface(foot),.12),-.42,.42)
-  var tilt=slope*(1.-air)*(1.-up*speed)
+  var tilt=slope*(1.-air)*(1.-arc*moving)
   l[6]=lerpf(l[6],tilt,1.-exp(-22.*step))
-  l[4].rotation.x=2.*bend-hip-.22*up*speed-.28*air+l[6]
-  l[2].rotation.x=-swing*speed*.80-.14-.35*air*side-.20*landing
-  l[5].rotation.x=.34+.65*run+.24*air
- for i in 6:
-  var n=scarf[i]
-  var wave=sin(t*5-i)
-  n.position=Vector3(-i*.081-bank*i*.13,1.34-i*(.062-.046*speed)+wave*.04,.22+i*.129)
-  n.rotation=Vector3(.23+cos(t*5-i)*.27,-.55,.18)
+  var roll=arc*(.26*cos(PI*(1.-u))-.17)*weight
+  l[4].rotation.x=2.*bend-hip+roll-.28*air+l[6]
+  l[2].rotation.x=-side*swing_wave*lerpf(.32,.77,run)-.14-.35*air*side-.20*landing
+  l[5].rotation.x=.34+.65*run+.24*air-.13*side*swing_wave
+ secondary(step,Vector3(p.x-prev.x,0,p.z-prev.z)/step+Vector3.UP*vertical,turn)
 
 func _ready():
  seed(42)
