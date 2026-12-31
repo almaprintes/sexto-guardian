@@ -271,9 +271,11 @@ func landscape():
    var p=base+Vector3(3.75*side,0,0)
    columns.append(p)
    blocks.append([p,1.,true])
-   for j in 7:
-    var w=2. if j in [0,1,6] else 1.44
-    piece(0,p+Vector3(0,j-1.,0),Vector3(w,.98,w),"d1c0b3" if j%2 else "b7afad",Vector3.ZERO,1)
+   var bed=[-1.5,-.5,0.,.5,.96,1.5,2.03,2.5,2.94,3.5,4.02,4.5,4.97,5.5]
+   for j in bed.size()-1:
+    var width=2. if bed[j]<.5 or bed[j]>=4.5 else 1.44
+    var center=p+Vector3.UP*(bed[j]+bed[j+1])*.5
+    piece(0,center,Vector3(width,bed[j+1]-bed[j]-.018,width),"c3b4ab" if j%2 else "b7afad",Vector3.ZERO,1)
    piece(0,p+Vector3(0,3.8,-.78),Vector3(1.12,2.9,.09),"57378c",Vector3.ZERO,1)
    piece(0,p+Vector3(0,4,-.86),Vector3(.47,.47,.07),"ffdd54",Vector3(0,0,.785),1)
   for j in 17:
@@ -486,39 +488,137 @@ var crossing=0.
 var mantle=false
 var follow_height=0.
 var departure=0.
-const HANG=1.40
+const HANG=1.49
 const GAP=.365
 
-func add_route(origin:Vector3,face:float,top:float,width:float,is_wall:bool):
- var first=height(origin.x,origin.z+face+.35)+1.55
- var count=ceili((top-first)/.36)
- var ledges=[]
- for i in count+1:
-  var y=lerpf(first,top,float(i)/count)
-  var x=.42*sin(i*.88) if is_wall else 0.
-  var p=Vector3(origin.x+x,y,origin.z+face)
-  ledges.append(p)
-  if i==count:continue
-  if is_wall:
-   # Jagged dark seams with projecting, pale lower lips.
-   for j in 5:
-    var angle=.075 if (i+j)%2==0 else -.075
-    var q=p+Vector3((j-2)*width*.4,0,.002)
-    piece(0,q,Vector3(width*.43,.08,.032),"363651",Vector3(0,0,angle),1)
-    piece(0,q+Vector3(0,-.071,.035),Vector3(width*.41,.065,.13),"c5ab95",Vector3(0,0,angle),1)
-  elif y<origin.y+4.51:
-   piece(0,p-Vector3(0,.045,.12),Vector3(width*2.,.09,.34),"e1c4a0",Vector3.ZERO,1)
-  for side in [-1,1]:
-   piece(0,p+Vector3(side*(width-.065),-.047,.068 if is_wall else .058),Vector3(.09,.09,.068),"74fbe9",Vector3(0,0,.785),1)
- routes.append([ledges,width-.32,is_wall])
+var contacts=[]
+var dust=SurfaceTool.new()
+var stone=SurfaceTool.new()
+var marks=RandomNumberGenerator.new()
+var targets=[]
+var planted=[]
+
+
+func triangle(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,color:Color):
+ st.set_color(color)
+ st.set_normal(Vector3.BACK)
+ st.add_vertex(a)
+ st.add_vertex(b)
+ st.add_vertex(c)
+
+func quad(st,a,b,c,d,color):
+ triangle(st,a,b,c,color)
+ triangle(st,a,c,d,color)
+
+func finish_faces(st,transparent):
+ var mesh=MeshInstance3D.new()
+ mesh.mesh=st.commit()
+ var mat3=StandardMaterial3D.new()
+ mat3.vertex_color_use_as_albedo=true
+ mat3.cull_mode=BaseMaterial3D.CULL_DISABLED
+ mat3.roughness=1.
+ if transparent:
+  mat3.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+  mat3.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+  mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ mesh.material_override=mat3 if transparent else mat(0.,true)
+ add_child(mesh)
+
+func chalk(point:Vector3,angle:float):
+ # Feathered, broken fingertip prints on the face immediately below the lip.
+ for i in 12:
+  var cx=marks.randf_range(-.047,.047)
+  var at=point+Vector3(cx,angle*cx-marks.randf_range(.017,.046),.003)
+  var rx=marks.randf_range(.005,.016)
+  var ry=marks.randf_range(.005,.021)
+  var opacity=marks.randf_range(.045,.15)
+  for k in 6:
+   for j in [k,k+1,-1]:
+    var a=j*TAU/6.
+    dust.set_color(Color(1.,.99,.96,opacity if j<0 else 0.))
+    dust.add_vertex(at if j<0 else at+Vector3(rx*cos(a),ry*sin(a),0))
+
+func fissure(p:Vector3,x0:float,x1:float,low:float,high:float,tone:Color):
+ # Cut a tapered recess through the front face. The backing is 4 cm deeper.
+ var slope=marks.randf_range(-.25,.25)
+ var radius=marks.randf_range(.044,.059)
+ var prior=[]
+ for j in 9:
+  var t=(j-1)/6.
+  var x=x0 if j==0 else x1 if j==8 else p.x+radius*(2*t-1)
+  var y=p.y if j==0 or j==8 else p.y+(x-p.x)*slope+marks.randf_range(-.004,.004)
+  var depth=0. if j<=1 or j>=7 else marks.randf_range(.013,.025)
+  var col=[Vector3(x,low,p.z),Vector3(x,y-depth,p.z),Vector3(x,y,p.z),Vector3(x,high,p.z)]
+  if j>0:
+   for k in [0,2]:quad(stone,prior[k],col[k],col[k+1],prior[k+1],tone)
+   if j>=2 and j<=7:
+    for k in [1,2]:
+     quad(stone,prior[k],col[k],col[k]+Vector3.FORWARD*.04,prior[k]+Vector3.FORWARD*.04,Color("524958"))
+  prior=col
+ chalk(p,slope)
+
+func add_route(origin:Vector3,is_wall:bool):
+ var pairs=[]
+ var rows=[]
+ var start=height(origin.x,origin.z+1.32)
+ var levels=[]
+ if is_wall:
+  for y in [.27,.86,1.46,1.91,2.44,2.87,3.42,3.86,4.39,4.91]:
+   levels.append(start+y)
+  levels.append(origin.y+5.)
+ else:
+  # Only actual bed joints, including the narrower courses of the shaft.
+  for y in [-.5,0.,.5,.96,1.5,2.03,2.5,2.94,3.5,4.02,4.5,4.97,5.49]:
+   levels.append(origin.y+y)
+ var face=origin.z+(.90 if is_wall else 1.)
+ for i in levels.size():
+  var pair=[]
+  var last=i==levels.size()-1
+  var drift=.112*sin(i*1.72) if is_wall else .045*sin(i*1.51)
+  for s in [-1,1]:
+   var y=levels[i]
+   var x=origin.x+drift+s*marks.randf_range(.214,.325)
+   var z=face
+   if is_wall:
+    if not last:y+=s*.077*sin(i*2.15+.9)
+   elif y>origin.y+.51 and y<origin.y+4.49:z=origin.z+.72
+   var pt=Vector3(x,y,z)
+   pair.append(pt)
+   if is_wall and not last:
+    var left=origin.x-2.40 if s<0 else origin.x
+    var low=origin.y-1. if i==0 else (levels[i-1]+levels[i])*.5
+    var high=levels[-1] if i==levels.size()-2 else (levels[i]+levels[i+1])*.5
+    fissure(pt,left,left+2.4,low,high,Color("978da1"))
+   elif y>start-.05:chalk(pt,0.)
+  pairs.append(pair)
+  if i>=2 and (is_wall or levels[i]>=start+1.03):
+   rows.append(Vector3(origin.x,levels[i],face))
+ var poses=[]
+ for i in range(levels.size()-rows.size(),levels.size()):
+  var pose=[]
+  for j in 2:
+   var entry=i-(levels.size()-rows.size())
+   var long_leg=i>=3 and j==entry%2 and levels[i]-levels[i-3]<1.58
+   var toe:Vector3=pairs[i-3 if long_leg else i-2][j]
+   if not is_wall and toe.y<start:
+    toe=Vector3(toe.x,height(toe.x,face+.08),face)
+   pose.append(pairs[i][j])
+   pose.append(toe)
+  poses.append(pose)
+ contacts.append(poses)
+ routes.append([rows,.17,is_wall])
 
 func build_wall():
+ marks.seed=8602
+ stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+ dust.begin(Mesh.PRIMITIVE_TRIANGLES)
  wall=Vector3(-3.3,height(-3.3,-9.),-9.)
- for j in 6:
-  for i in 4:
-   piece(0,wall+Vector3((i-1.5)*1.2,j-.5,0),Vector3(1.194,.994,1.8),"8c8396" if (i+j)%2 else "a99caa",Vector3.ZERO,1)
- add_route(wall,.90,5.+wall.y,1.56,true)
- for c in columns:add_route(c,1.,c.y+5.49,.71,false)
+ piece(0,wall+Vector3(0,2.,-.02),Vector3(4.8,6.,1.76),"564f63",Vector3.ZERO,1)
+ piece(0,wall+Vector3(0,4.977,0),Vector3(4.8,.046,1.8),"978da1",Vector3.ZERO,1)
+ add_route(wall,true)
+ for c in columns:add_route(c,false)
+ finish_faces(stone,false)
+ finish_faces(dust,true)
 
 func deck(p:Vector3,y:float):
  if feet_y>=wall.y+4.99 and absf(p.x-wall.x)<=2.4 and absf(p.z-wall.z)<=.90:
@@ -542,7 +642,7 @@ func available_grip():
   var dz=hero.position.z-rows[0].z
   if dz<-.025 or dz>.64 or feet_y>=rows[-1].y-1.:continue
   for rung in rows:
-   if absf(hero.position.x-rung.x)<=routes[i][1]+.12 and absf(feet_y+HANG-rung.y)<.45:
+   if absf(hero.position.x-rung.x)<=routes[i][1]+.12 and absf(feet_y+HANG-rung.y)<.46:
     return i
  return -1
 
@@ -562,7 +662,7 @@ func grab(i):
    best=error
    grip_row=j
  next_row=grip_row
- crossing=clampf(hero.position.x-routes[i][0][grip_row].x,-routes[i][1],routes[i][1])
+ crossing=0.
  progress=0.
  mantle=false
 
@@ -576,7 +676,26 @@ func release_grip(push):
  velocity=Vector3.BACK*(4. if push else .5)
  air_jump=false
  lift=maxf(.01,feet_y-support_y)
- for limb in limbs:limb[2].rotation=Vector3(limb[2].rotation.x,0.,limb[3]*.15)
+ for limb in limbs:
+  limb[0].rotation=Vector3.ZERO
+  limb[2].rotation=Vector3(0.,0.,limb[3]*.15)
+  limb[4].rotation=Vector3.ZERO
+
+# Place the end of a two-bone chain on the contact, with the joint bending
+# towards a pole outside the torso. Legs and arms hinge in opposite directions.
+func solve_pair(root:Node3D,hinge:Node3D,end:Vector3,pole:Vector3,leg:bool):
+ var delta=end-root.global_position
+ var axis=delta.normalized()
+ var first=.37 if leg else .29
+ var second=.37 if leg else .295
+ var span=clampf(delta.length(),.02,first+second-.00001)
+ var cosine=clampf((span*span+first*first-second*second)/(2.*first*span),-1.,1.)
+ var bend_dir=pole.slide(axis).normalized()
+ var upper=axis*cosine+bend_dir*sqrt(maxf(0.,1.-cosine*cosine))
+ var normal=axis.cross(bend_dir).normalized()*(1. if leg else -1.)
+ var local_y=-upper
+ root.global_basis=Basis(normal,local_y,normal.cross(local_y)).orthonormalized()
+ hinge.rotation.x=(-1. if leg else 1.)*acos(clampf((span*span-first*first-second*second)/(2.*first*second),-1.,1.))
 
 func climb(axis:Vector2,step:float):
  var rows=routes[route][0]
@@ -589,7 +708,7 @@ func climb(axis:Vector2,step:float):
  dash_requested=false
  if progress>=1.:
   grip_row=next_row
-  crossing=clampf(crossing+axis.x*step*1.25,-limit,limit)
+  crossing=clampf(crossing+axis.x*step*1.14,-limit,limit)
   if absf(axis.y)>.36:
    next_row=grip_row-int(signf(axis.y))
    if next_row<0:
@@ -598,46 +717,108 @@ func climb(axis:Vector2,step:float):
    mantle=next_row==rows.size()
    if mantle:next_row=grip_row
    progress=0.
- progress=minf(1.,progress+step/(.65 if mantle else .30))
- var blend=smoothstep(0.,1.,progress)
- var a:Vector3=rows[grip_row]
- var b:Vector3=rows[next_row]
- var body=a.lerp(b,blend)+Vector3(crossing,-HANG,GAP)
+ var mounting=grip_row==next_row and not mantle
+ if not mounting and not mantle and axis.y*(next_row-grip_row)>.36:
+  var swap=next_row
+  next_row=grip_row
+  grip_row=swap
+  progress=1.-progress
+ if not mounting:crossing=move_toward(crossing,0.,step*.56)
+ var duration=.30 if mounting else .78 if mantle else .82
+ progress=minf(1.,progress+step/duration)
+ if progress>.99999:progress=1.
+ var low=mini(grip_row,next_row)
+ var high=maxi(grip_row,next_row)
+ var phase=progress if next_row>=grip_row else 1.-progress
+ var sign_side=1. if low%2==0 else -1.
+ var lead=2 if sign_side>0 else 0
+ var order=[3-lead,lead,lead+1,2-lead]
+ var shift=0. if mounting or mantle else sin(phase*PI)
+ var transfer=smoothstep(.35,.86,phase)
+ var a:Vector3=rows[low]
+ var b:Vector3=rows[high]
+ var top:Vector3=rows[-1]
+ var mid=a.lerp(b,transfer)
+ var stretch=smoothstep(.23,.48,phase)-smoothstep(.55,.79,phase)
+ var tuck=sin(PI*smoothstep(.0,.42,phase))
+ var effort=(.025*stretch-.060*tuck)*shift+.09*smoothstep(.22,.6,phase)*(1.-smoothstep(.76,1.,phase))
+ var drift=0.
+ targets.clear()
+ planted.clear()
+ for k in 4:
+  var slot=order.find(k)
+  var u=clampf(phase*4.-slot,0.,1.)
+  var contact:Vector3=contacts[route][low][k].lerp(contacts[route][high][k],smoothstep(0.,1.,u))
+  var changed=contacts[route][low][k]!=contacts[route][high][k]
+  var arc=sin(PI*u) if changed else 0.
+  contact+=Vector3(0.,0.,arc*(.105 if k%2 else .075))
+  targets.append(contact)
+  planted.append(arc<.0001)
+  drift+=contact.x*.25
+ var side_push=-sign_side*sin(phase*TAU)*.082*shift
+ var hip_x=drift+side_push+crossing
+ var front=mid.z
+ if not routes[route][2]:
+  var c=columns[route-1]
+  var lip=minf(targets[0].z,targets[2].z)-c.z
+  front-=.25*smoothstep(.85,1.38,mid.y-c.y)*(1.-smoothstep(.74,.98,lip))
+ var body=Vector3(hip_x,mid.y-HANG+effort,front+GAP+.055*tuck-.044*stretch)
+ var stand=0.
  if mantle:
-  body.y=a.y-HANG*(1.-smoothstep(0.,.78,progress))
-  body.z=a.z+lerpf(GAP,-.13 if not routes[route][2] else -.41,smoothstep(.57,1.,progress))
- elif grip_row==next_row:
-  body=grab_start.lerp(body,blend)
+  stand=smoothstep(.36,1.,progress)
+  body.y=top.y-HANG*(1.-smoothstep(0.,.78,progress))
+  body.z=top.z+lerpf(GAP,-.13 if route!=0 else -.41,smoothstep(.57,1.,progress))
+  body.x=lerpf(hip_x,top.x,stand)
+ elif mounting:
+  body=grab_start.lerp(body,smoothstep(0.,1.,progress))
  hero.position=body
- hero.rotation.y=lerp_angle(grab_yaw,0.,blend) if grip_row==next_row and not mantle else 0.
+ hero.rotation.y=lerp_angle(grab_yaw,0.,smoothstep(0.,1.,progress)) if mounting else 0.
  feet_y=body.y
  local_rocks(body)
  support_y=surface(body)
  lift=maxf(0.,feet_y-support_y)
- var pull=sin(progress*PI)
+ var twist=sign_side*sin(phase*TAU)*shift
  torso.position.x=0.
- torso.rotation=Vector3(-.07-.14*pull,.035*sin(t*3.),0.)
- head.rotation=Vector3(.25,0,0)
- for limb in limbs:
+ torso.rotation=Vector3(-.12-.12*tuck-.21*sin(PI*progress)*float(mantle),-.24*twist,-.12*twist)*(1.-stand)
+ head.rotation=Vector3(.32-.09*tuck,.24*twist,.06*twist)*(1.-stand)
+ # Fit the hips to the overlapping reach of both arms and both legs.
+ if not mantle:
+  var lower=-INF
+  var upper=INF
+  for j in 2:
+   var shoulder=limbs[j][2].global_position
+   var hand=targets[2*j]+Vector3(0.,-.012,.048)
+   var ankle=targets[2*j+1]+Vector3(0.,.081,.203)
+   var hip=body+Vector3(limbs[j][3]*.124,.82,0.)
+   var arm_span=sqrt(maxf(0.,.582**2-Vector2(shoulder.x-hand.x,shoulder.z-hand.z).length_squared()))
+   var leg_span=sqrt(maxf(0.,.737**2-Vector2(hip.x-ankle.x,hip.z-ankle.z).length_squared()))
+   lower=maxf(lower,hand.y-shoulder.y+body.y-arm_span)
+   upper=minf(upper,ankle.y-.82+leg_span)
+  var fit=clampf(body.y,lower,upper) if lower<=upper else (lower+upper)*.5
+  body.y=lerpf(body.y,fit,smoothstep(0.,1.,progress) if mounting else 1.)
+  hero.position=body
+  feet_y=body.y
+  lift=maxf(0.,feet_y-support_y)
+ for j in 2:
+  var limb=limbs[j]
   var side=limb[3]
-  var lead=side==(1 if grip_row%2 else -1)
-  var reach_phase=smoothstep(0.,.5,progress) if lead else smoothstep(.5,1.,progress)
-  # Solve shoulder and elbow to keep the supporting hand on the previous lip.
-  var grip=a.lerp(b,reach_phase)+Vector3(crossing+side*.275,.012,.05)
   var arm=limb[2]
-  var hand:Vector3=arm.get_parent().to_local(grip)-arm.position
-  var span=clampf(hand.length(),.06,.5849)
-  var elbow=acos(clampf((span*span-.29*.29-.295*.295)/(2.*.29*.295),-1.,1.))
-  var offset=atan2(.295*sin(elbow),.29+.295*cos(elbow))
-  var azimuth=atan2(-hand.x,maxf(.06,-hand.z))
-  var angle=atan2(Vector2(hand.x,hand.z).length(),-hand.y)-offset
-  var stand=smoothstep(.35,1.,progress) if mantle else 0.
-  arm.rotation=Vector3(lerpf(angle,-.14,stand),azimuth*(1.-stand),side*.15*stand)
-  limb[5].rotation.x=lerpf(elbow,.34,stand)
-  var knee=.82+side*.21+pull*(.46 if lead else -.22)
-  limb[0].rotation.x=lerpf(knee,.14,stand)
-  limb[1].rotation.x=lerpf(-1.24*knee,-.28,stand)
-  limb[4].rotation.x=lerpf(.24*knee,.14,stand)
+  var leg=limb[0]
+  leg.position=Vector3(.124*side,.82,0.)
+  var palm=targets[2*j]+Vector3(0.,-.012,.048)
+  var ankle=targets[2*j+1]+Vector3(0.,.081,.203)
+  if mantle:
+   var knee_up=smoothstep(.08 if j==0 else .30,.58 if j==0 else .84,progress)
+   ankle=ankle.lerp(Vector3(body.x+.19*side,top.y+.1,top.z+.22),knee_up)
+  solve_pair(arm,limb[5],palm,Vector3(side*.58,-1.34,.85),false)
+  solve_pair(leg,limb[1],ankle,Vector3(side*1.35,.45,-.54),true)
+  limb[4].global_basis=Basis.IDENTITY
+  if mantle:
+   arm.quaternion=arm.quaternion.slerp(Quaternion.from_euler(Vector3(-.14,0.,side*.15)),stand)
+   limb[5].rotation.x=lerpf(limb[5].rotation.x,.34,stand)
+   leg.quaternion=leg.quaternion.slerp(Quaternion(Vector3.RIGHT,.14),stand)
+   limb[1].rotation.x=lerpf(limb[1].rotation.x,-.28,stand)
+   limb[4].global_basis=Basis.IDENTITY
  secondary(step,(body-prev)/step,0.)
  RenderingServer.global_shader_parameter_set("contact_center",Vector4(body.x,support_y,body.z,0.))
  if mantle and progress>=1.:

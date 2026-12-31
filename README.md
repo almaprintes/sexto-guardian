@@ -1,4 +1,4 @@
-# El sexto guardián 0.5.0
+# El sexto guardián 0.6.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Sin combate ni conexión multijugador.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
 Los pies se apoyan en las caras de las piedras y la sombra se dibuja sobre el escenario. Las bases cuadradas de las columnas bloquean también las esquinas. Puedes saltar por encima, aterrizar en la parte superior y volver a saltar desde ella. Los troncos y pilares siguen bloqueando el paso.
@@ -25,4 +25,4 @@ El cielo es una ilustración panorámica original. El entorno, la ciudad y el av
 
 ## Escalada
 
-Desde el inicio, avanza hacia el muro a la izquierda del camino. Las grietas y las cornisas de las seis columnas se reconocen por los extremos turquesa. Solo se puede escalar la cara marcada de cada estructura. Acércate desde el suelo o durante un salto y pulsa Agarrar (E). Sube o baja con el joystick, desplázate a los lados dentro de cada presa y suelta el joystick para quedarte colgado. Mantén arriba para superar el borde. Saltar (espacio) impulsa hacia atrás y Soltar (Mayús) deja caer al personaje. Al llegar arriba vuelven los controles normales.
+Desde el inicio, avanza hacia el muro a la izquierda del camino. Busca pequeñas grietas en el muro y las juntas entre los bloques de las seis columnas. Un rastro tenue de magnesio señala los apoyos. El personaje alterna las extremidades y ajusta la cadera al alcance de las manos y los pies. Solo se puede escalar la cara marcada de cada estructura. Acércate desde el suelo o durante un salto y pulsa Agarrar (E). Sube o baja con el joystick, desplaza el peso a los lados sin resbalar sobre la presa y suelta el joystick para quedarte colgado. Mantén arriba para superar el borde. Saltar (espacio) impulsa hacia atrás y Soltar (Mayús) deja caer al personaje. Al llegar arriba vuelven los controles normales.

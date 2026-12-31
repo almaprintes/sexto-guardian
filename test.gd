@@ -293,6 +293,9 @@ func run():
   assert(w.surface(corner)>=pillar.y+.489)
  print("PASS sole and pillar contacts: ",checked," boots, max gap ",max_gap)
  assert(w.routes.size()==7)
+ var reach_error=0.
+ var moves=[0,0,0,0]
+ var compression=0.
  for idx in w.routes.size():
   var rows=w.routes[idx][0]
   w.reset_motion()
@@ -309,9 +312,20 @@ func run():
   var high=w.hero.position.y
   for i in 23:w.locomotion(Vector3.BACK,1./60)
   assert(w.route==idx and w.hero.position.y<high)
-  for i in 430:
+  # Four sequential placements per pitch, plus the final mantle.
+  for i in range(60*(rows.size()+1)):
    w.locomotion(Vector3.FORWARD,1./60)
    if w.route<0:break
+   if w.mantle:continue
+   assert(w.planted.count(true)>=3)
+   for k in 4:
+    if not w.planted[k]:
+     moves[k]+=1
+     continue
+    var limb=w.limbs[k/2]
+    var pt=limb[4].global_position-Vector3(0,.081,.203) if k%2 else limb[5].to_global(Vector3(0,-.295,0))-Vector3(0.,-.012,.048)
+    reach_error=maxf(reach_error,pt.distance_to(w.targets[k]))
+   compression=maxf(compression,absf(w.limbs[0][1].rotation.x-w.limbs[1][1].rotation.x))
   for i in 20:w.locomotion(Vector3.ZERO,1./60)
   assert(w.route==-1 and absf(w.feet_y-rows[-1].y)<.01 and w.lift==0.)
  for hz in [30,60,120]:
@@ -337,6 +351,8 @@ func run():
  w.hero.position=w.wall+Vector3.FORWARD*1.20
  w.locomotion(Vector3.ZERO,.016)
  assert(w.available_grip()==-1)
+ print("Contact error ",reach_error," transfers ",moves," knee difference ",compression)
+ assert(reach_error<.012 and moves.min()>50 and compression>.5)
  print("PASS climbing")
 
  print("PASS locomotion")
