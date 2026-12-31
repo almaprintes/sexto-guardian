@@ -1,7 +1,8 @@
-# El sexto guardián 0.3.0
+# El sexto guardián 0.4.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Sin combate ni conexión multijugador.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
 Las piedras tienen colisión elipsoidal. Puedes saltar por encima, aterrizar en la parte superior y volver a saltar desde ella. Los troncos y pilares siguen bloqueando el paso.
+Puedes subir andando por el lado bajo de una roca si el desnivel es pequeño o la pendiente es suave. Pulsa Salto y, en el aire, Impulso para ganar hasta 49 cm adicionales. El segundo impulso se recupera con el siguiente salto desde el suelo. El anillo turquesa muestra la recarga de la esquiva y se ilumina en dorado al estar lista. Solo se puede esquivar con apoyo.
 
 En vertical se pausa el juego. La web solicita orientación horizontal al instalarse y reserva los márgenes de seguridad para los controles.
 

@@ -158,7 +158,17 @@ func resolve_rocks(p:Vector3,feet:float):
   var r=q.length()
   if r<.0001:continue
   var delta=Vector3(p.x-c.x,0,p.z-c.z)
-  var edge=sqrt(1.-maxf(0.,level)**2)*delta.length()/r
+  var reach=delta.length()/r
+  # Compare the summit with the terrain on THIS side, including the first
+  # boot-length of the curved lip. The same stone can have a steep far side.
+  if lift==0. and vertical==0.:
+   var rim=c+delta/r
+   var ground=height(rim.x,rim.z)
+   var rise=c.y+radius-ground
+   var lip=c.y+radius*sqrt(1.-maxf(0.,1.-.14/reach)**2)-ground
+   if c.y+radius-feet<=STEP_HEIGHT or rise<=STEP_HEIGHT or (rise<=reach*.68 and lip<=.23):
+    continue
+  var edge=sqrt(1.-maxf(0.,level)**2)*reach
   var skin=.16*(1.-smoothstep(.15,.83,level))
   if delta.length()<edge+skin:
    p+=delta.normalized()*(edge+skin-delta.length())
@@ -282,6 +292,11 @@ var impact=0.
 var air_pose=0.
 var dash_time=0.
 var cooldown=0.
+var dash_flash=0.
+var air_jump=false
+var boost_time=0.
+const BOOST_SPEED=4.2
+const STEP_HEIGHT=.30
 var dash_dir=Vector3.ZERO
 var jump_requested=false
 var dash_requested=false
@@ -416,15 +431,36 @@ func reset_motion():
  air_pose=0.
  travel=0.
  cooldown=0.
+ dash_flash=0.
+ air_jump=false
+ boost_time=0.
+
+func dash_ready():
+ return cooldown==0. and lift==0. and vertical==0.
 
 func locomotion(move:Vector3,dt:float):
  var step=minf(dt,.05)
  if step<=0:return
  if move.length()<.05:move=Vector3.ZERO
- cooldown=maxf(0.,cooldown-step)
- if jump_requested and lift==0 and dash_time<=0:
-  vertical=6.5
- if dash_requested and cooldown<=0 and lift==0 and vertical==0:
+ dash_flash=maxf(0.,dash_flash-step)
+ boost_time=maxf(0.,boost_time-step)
+ if cooldown>0.:
+  cooldown=maxf(0.,cooldown-step)
+  if cooldown<.00001:
+   cooldown=0.
+   dash_flash=.24
+ if jump_requested and dash_time<=0:
+  if lift==0.:
+   vertical=6.5
+   air_jump=true
+  elif air_jump:
+   # Add the same extra height on ascent, or catch a fall with a short hop.
+   var rising=maxf(0.,vertical)
+   vertical=sqrt(rising*rising+BOOST_SPEED*BOOST_SPEED)
+   air_jump=false
+   boost_time=.24
+ if dash_requested and dash_ready():
+  dash_flash=0.
   dash_dir=move.normalized() if move!=Vector3.ZERO else -hero.basis.z
   dash_time=.2
   cooldown=1.
@@ -473,6 +509,8 @@ func locomotion(move:Vector3,dt:float):
   if feet_y<=support_y or (not airborne and feet_y-support_y<.065):
    if vertical< -1.:impact=clampf(-vertical/6.5,0.,1.)
    feet_y=support_y
+   air_jump=false
+   boost_time=0.
    vertical=0.
   lift=maxf(0.,feet_y-support_y)
  var distance=Vector2(p.x-prev.x,p.z-prev.z).length()
@@ -481,6 +519,7 @@ func locomotion(move:Vector3,dt:float):
  landing=lerpf(landing,impact,1.-exp(-30.*step))
  air_pose=lerpf(air_pose,smoothstep(0.,.32,lift),1.-exp(-26.*step))
  var air=air_pose
+ var kick=sin(PI*boost_time/.24)
  var run=smoothstep(.34,.78,speed)
  var moving=smoothstep(0.,.21,speed)
  # One cycle spans two steps. The loaded foot travels backwards at ground speed.
@@ -510,7 +549,7 @@ func locomotion(move:Vector3,dt:float):
   if phase>stance:
    # Match the velocity at toe-off and heel strike.
    reach_foot=lerpf(-extent,extent,smoothstep(0.,1.,u))-cycle*(1.-stance)*u*(1.-u)*(1.-2.*u)*exp(-9.*u*(1.-u))
-  var forward=lerpf(reach_foot*moving,side*.19,air)
+  var forward=lerpf(reach_foot*moving,side*(.19-.33*kick),air)
   var foot=p+hero.basis*Vector3(.124*side,0,-forward)
   var rise=arc*arc*lerpf(.115,.30,run)*(1.+.38*cos(PI*u))*moving
   var ankle_y=lerpf(clampf(surface(foot),h-.10,h+.18)+.164+rise,h+lift+.31+.074*side,air)
@@ -527,7 +566,7 @@ func locomotion(move:Vector3,dt:float):
   l[6]=lerpf(l[6],tilt,1.-exp(-22.*step))
   var roll=arc*(.26*cos(PI*(1.-u))-.17)*weight
   l[4].rotation.x=2.*bend-hip+roll-.28*air+l[6]
-  l[2].rotation.x=-side*swing_wave*lerpf(.32,.77,run)-.14-.35*air*side-.20*landing
+  l[2].rotation.x=-side*swing_wave*lerpf(.32,.77,run)-.14-.35*air*side-.20*landing+.46*kick*side
   l[5].rotation.x=.34+.65*run+.24*air-.13*side*swing_wave
  secondary(step,Vector3(p.x-prev.x,0,p.z-prev.z)/step+Vector3.UP*vertical,turn)
 

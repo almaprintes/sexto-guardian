@@ -44,6 +44,45 @@ func box(p,sz,c):
  draw_style_box(style,Rect2(p,sz))
 func action_center(i):
  return size-Vector2(right_pad,bottom_pad)-(Vector2(123,142) if i==0 else Vector2(280,105))
+func centered(text,at,px,color):
+ var font=ThemeDB.fallback_font
+ var width=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+ label(text,at+Vector2(-width*.5,px*.34),px,color)
+
+func draw_dash(at):
+ var ready=w.dash_ready()
+ var fill=1.-w.cooldown
+ var pulse=w.dash_flash/.24 if ready else 0.
+ var rim=Color("ffcc55") if ready else Color("50eaff")
+ draw_circle(at,69,Color("07152af5"))
+ draw_circle(at,53,Color("254668").lerp(Color("b87824"),pulse) if ready else Color("102038"))
+ draw_arc(at,60,0,TAU,96,Color("465977"),12,true)
+ if ready or w.cooldown>0.:
+  var end=TAU*fill-PI/2
+  if fill>0.:
+   draw_arc(at,60,-PI/2,end,96,rim.lerp(Color.WHITE,pulse),12,true)
+  if not ready:
+   draw_circle(at+Vector2.from_angle(end)*60,6,Color.WHITE)
+ if ready:
+  if pulse>0.:draw_arc(at,69+(1.-pulse)*12,0,TAU,80,Color(1.,.91,.54,pulse),4,true)
+  centered("Esquiva",at,21,Color.WHITE)
+ else:
+  var caption=("%.1f s"%(ceilf(w.cooldown*10.)/10.)).replace(".",",") if w.cooldown>0. else "Aire"
+  centered(caption,at-Vector2(0,10),26,Color.WHITE)
+  centered("Esquiva",at+Vector2(0,18),16,Color("b3c9df"))
+
+func draw_jump(at):
+ var second=w.lift>0. and w.air_jump
+ var enabled=second or (w.lift==0. and w.dash_time<=0.)
+ var rim=Color("5af4ff") if second else gold
+ draw_circle(at,65,Color("07152af5"))
+ draw_circle(at,58,Color("175875") if second else dark)
+ draw_arc(at,61,0,TAU,80,rim if enabled else Color("566481"),6,true)
+ centered("Impulso" if second else "Salto",at-Vector2(0,6),21,Color.WHITE if enabled else Color("92a6bd"))
+ for i in 2:
+  var lit=enabled and (not second or i==1)
+  draw_circle(at+Vector2(i*20-10,23),5,rim if lit else Color("566481"))
+
 func _draw():
  if portrait():
   box(Vector2(32,40),Vector2(620,72),dark)
@@ -62,11 +101,8 @@ func _draw():
  draw_arc(center,86,0,TAU,64,Color("fff0bdbb"),3,true)
  draw_circle(center+w.stick*65,37,Color("ffefbca9"))
  if not open:
-  for i in 2:
-   var at=action_center(i)
-   draw_circle(at,64,dark)
-   draw_arc(at,62,-PI/2,TAU*(1. if i==0 else 1.-w.cooldown)-PI/2,48,gold,3,true)
-   label("Salto" if i==0 else "Esquiva",at+Vector2(-27 if i==0 else -39,7),21)
+  draw_jump(action_center(0))
+  draw_dash(action_center(1))
  if w.t<8 and not open and size.x-left_pad-right_pad>1170:
   box(Vector2(m.x-229,size.y-bottom_pad-76),Vector2(458,49),dark)
   label("Izquierda para andar   /   Derecha para mirar",Vector2(m.x-208,size.y-bottom_pad-44),19)

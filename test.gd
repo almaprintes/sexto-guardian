@@ -95,7 +95,6 @@ func run():
   w.jump_requested=true
   var top=0.
   for i in hz:
-   if i==hz/3:w.jump_requested=true
    w._process(dt)
    top=maxf(top,w.lift)
   assert(top>1.16 and top<1.18 and w.lift==0.)
@@ -216,6 +215,51 @@ func run():
    w.locomotion(Vector3.RIGHT if i<hz*.5 else Vector3.LEFT,dt)
    assert(w.scarf[-1].is_finite() and w.hair_bend.length()<.6)
  print("PASS gait and cloth")
+ # Keep the original single jump height above, then exercise the extra press.
+ var ramp=w.rocks.filter(func(r):return r[0].distance_to(Vector3(5.84,1.46,5.56))<.1)[0]
+ for hz in [30,60,120]:
+  var dt=1./hz
+  w.reset_motion()
+  w.hero.position=Vector3.ZERO
+  w.hero.rotation.y=0.
+  var highest=0.
+  for i in range(hz+hz/3):
+   w.jump_requested=i==0 or i==hz/3 or i==hz/2
+   var prior=w.vertical
+   w.locomotion(Vector3.ZERO,dt)
+   if i==0:assert(w.air_jump)
+   if i==hz/3:assert(not w.air_jump and w.vertical>3.)
+   if i==hz/2:assert(w.vertical<prior)
+   highest=maxf(highest,w.lift)
+  assert(highest>1.65 and highest<1.67 and w.lift==0.)
+  w.jump_requested=true
+  for i in hz/2:w.locomotion(Vector3.ZERO,dt)
+  assert(w.air_jump and w.vertical<0.)
+  w.jump_requested=true
+  w.locomotion(Vector3.ZERO,dt)
+  assert(w.vertical>3. and not w.air_jump)
+  w.reset_motion()
+  w.hero.position=Vector3.ZERO
+  w.dash_requested=true
+  w.locomotion(Vector3.FORWARD,dt)
+  assert(not w.dash_ready() and w.cooldown==1.)
+  for i in hz-1:w.locomotion(Vector3.ZERO,dt)
+  assert(not w.dash_ready())
+  w.locomotion(Vector3.ZERO,dt)
+  assert(w.dash_ready() and w.dash_flash>0.)
+  for side in [Vector3.BACK,Vector3.FORWARD]:
+   w.reset_motion()
+   w.hero.position=ramp[0]+side*1.35
+   var peak_y=-100.
+   for i in 3*hz/4:
+    w.locomotion(-side*.65,dt)
+    peak_y=maxf(peak_y,w.feet_y)
+   var end=(w.hero.position-ramp[0]).dot(side)
+   if side==Vector3.BACK:
+    assert(end<-.70 and absf(peak_y-ramp[0].y-ramp[2])<.01)
+   else:assert(end>.6)
+  print(hz," Hz double jump (m) ",highest)
+ print("PASS boost, cooldown and ramp")
  print("PASS locomotion")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()
