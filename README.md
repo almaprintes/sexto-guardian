@@ -1,4 +1,4 @@
-# El sexto guardián 0.11.1
+# El sexto guardián 0.12.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
 Los pies se apoyan en las caras de las piedras y la sombra se dibuja sobre el escenario. Las bases cuadradas de las columnas bloquean también las esquinas. Puedes saltar por encima, aterrizar en la parte superior y volver a saltar desde ella. Los troncos y pilares siguen bloqueando el paso.
@@ -46,3 +46,9 @@ Al reunir las cinco estrellas, cada esquiva despliega cinco cintas de luz desde 
 Los puños describen un gancho con el codo flexionado y la mano contraria junto a la cara. La patada se prepara por fuera y barre hacia el muñeco mientras pivota el pie de apoyo. En el remate, el talón izquierdo barre de izquierda a derecha. Los hombros, la cadera y el pie derecho acompañan el giro sin detenerse en el impacto. El movimiento de la cámara es independiente. Se conservan el daño y el ritmo de los combos.
 
 El guardián lleva chaqueta entallada, hombreras y protecciones articuladas. La pradera incorpora variación de luz en la vegetación y estrellas doradas en la clave de los arcos.
+
+## Duelos en la pradera
+
+Pulsa Duelos en la parte superior izquierda mientras estés en el suelo. El Centinela del Alba abre el combate. Tras vencerlo recuperas la vida y entra Colmillo de Ónice, que esquiva hacia atrás y prepara los ataques más rápido. Los combates son locales contra la IA. La cámara fija al rival al entrar. Puedes liberarla con Fijar/Liberar (Q). El muñeco sigue disponible fuera del duelo.
+
+El aviso de ataque se llena hasta el impacto. Mantén Guardia (B) frente al rival para bloquear o levántala en los últimos 0,22 segundos para dejarlo aturdido durante 1,3 segundos. Durante un golpe propio hay que esperar a que termine para cubrirse. También puedes salir de la trayectoria, saltar o esquivar. El rival quita 14 puntos con un ataque normal y 24 con el fuerte. Al terminar o tocar Salir del duelo se recupera la posición de exploración y se conserva el progreso del pacto.

@@ -55,12 +55,14 @@ func offset():
  return Vector3(v.x,0,v.z)
 
 func nearby():
+ if w.duel.active:return not w.duel.over()
  return w.route<0 and offset().length_squared()<36. and absf(w.hero.position.y-target.position.y)<2.5
 
 func toggle_lock():
  locked=not locked and nearby()
 
 func attack(kick=false):
+ if w.duel.defending:return
  if nearby() and w.lift==0. and w.dash_time<=0. and respawn<=0. and (stage<2 or elapsed>(.65 if kicking else .42)):
   if queued.size()<maxi(1,2-stage):queued.append(kick)
 
@@ -83,8 +85,8 @@ func prepare(dt):
    combo=0
    damage=0
  var recoil=(.64 if finisher else .21)*sin(PI*pow(1.-flash/.25,.62))
- pivot.basis=Basis(knock_axis,recoil+.72*sin(PI*respawn/1.5))
- pad.material_override.albedo_color=Color("bb4535").lerp(Color("fff3a7"),flash*4.)
+ pivot.basis=Basis.IDENTITY if w.duel.active else Basis(knock_axis,recoil+.72*sin(PI*respawn/1.5))
+ pad.material_override.albedo_color=Color("bb4535").lerp(Color("fff3a7"),0. if w.duel.active else flash*4.)
  if not nearby():
   cancel()
   return
@@ -95,8 +97,9 @@ func prepare(dt):
   window=0.
  if locked and w.orbit<0:
   var v=offset()
-  w.yaw=lerp_angle(w.yaw,atan2(-v.x,-v.z),1.-exp(-9.*dt))
-  w.pitch=lerpf(w.pitch,.15,1.-exp(-6.*dt))
+  var flank=.78*(1.-smoothstep(1.35,3.8,v.length())) if w.duel.active else 0.
+  w.yaw=lerp_angle(w.yaw,atan2(-v.x,-v.z)+flank,1.-exp(-9.*dt))
+  w.pitch=lerpf(w.pitch,.29 if w.duel.active else .15,1.-exp(-6.*dt))
  if stage<0:
   window=maxf(0.,window-dt)
   if not queued.is_empty() and respawn==0.:
@@ -112,7 +115,7 @@ func prepare(dt):
   elif window==0. and result_time==0. and respawn==0.:
    combo=0
    damage=0
- guard=move_toward(guard,1. if stage>=0 or window>0. else 0.,dt*10.)
+ guard=move_toward(guard,1. if stage>=0 or window>0. or w.duel.defending else 0.,dt*10.)
 
 func impact():
  var v=offset()
@@ -129,7 +132,9 @@ func impact():
  combo+=1
  flash=.25
  result_time=.88
- if hp==0:
+ if w.duel.active:
+  w.duel.on_hit()
+ elif hp==0:
   respawn=1.5
   queued.clear()
 
@@ -223,6 +228,9 @@ func pose_arm(l,phase,punching,heavy,kick,raised):
   var arc=Vector3(s*(.21+.27*sweep-.25*hit),1.33-(.31 if heavy else .11)*open+(height-1.33)*hit,-.32+.14*open-(depth-.32)*hit)
   fist=w.hero.to_global(arc)
   pole=w.hero.basis*Vector3(s*(.46+1.1*hit+.42*sweep),-.97+.94*hit,.18-.14*hit)
+ elif w.duel.defending:
+  fist=w.hero.to_global(Vector3(s*.105,1.51,-.39))
+  pole=w.hero.basis*Vector3(s*.32,-1.,-.25)
  elif not kick:
   fist=w.hero.to_global(Vector3(s*.23,1.37,-.31))
   pole=w.hero.basis*Vector3(s*.4,-1.,.04)

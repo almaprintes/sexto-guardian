@@ -23,6 +23,7 @@ var stick=Vector2.ZERO
 var joystick=-1
 var orbit=-1
 var hud
+var duel=preload("res://duelo.gd").new()
 var combat=preload("res://combate.gd").new()
 var auto_mode=true
 var dist=64
@@ -679,6 +680,7 @@ func perimeter(d:Vector3):
  return face*2.+clampf(local.x/maxf(.01,local.z),-1.,1.)
 
 func available_grip():
+ if duel.active:return -1
  if route>=0 or departure>0. or dash_time>0.:return -1
  for i in routes.size():
   var rows=routes[i][0]
@@ -919,6 +921,7 @@ func climb(axis:Vector2,step:float):
   impact=.5
 
 func stop_motion():
+ duel.block(false)
  combat.cancel()
  grip_requested=false
  velocity=Vector3.ZERO
@@ -997,7 +1000,7 @@ func locomotion(move:Vector3,dt:float):
  var prev=hero.position
  var face=move
  combat.prepare(step)
- if dash_time<=0. and (combat.locked or combat.stage>=0):face=combat.offset().normalized()
+ if dash_time<=0. and (combat.locked or combat.stage>=0 or duel.defending):face=combat.offset().normalized()
  var displacement=Vector3.ZERO
  if dash_time>0:
   face=dash_dir
@@ -1009,6 +1012,7 @@ func locomotion(move:Vector3,dt:float):
   if departure>.12 and vertical>0.:rate=7.
   var goal=move*5.
   if combat.stage>=0:goal*=.26
+  if duel.defending:goal*=.32
   var ramp=minf(step,velocity.distance_to(goal)/rate)
   var initial=velocity
   velocity=velocity.move_toward(goal,rate*step)
@@ -1039,6 +1043,7 @@ func locomotion(move:Vector3,dt:float):
     if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
    for c in columns:p=resolve_column(p,c,feet_y)
    p=wall_collision(p,feet_y).limit_length(64)
+  if duel.active:p=duel.limit_position(p)
   support_y=surface(p)
   if feet_y<=support_y or (not airborne and feet_y-support_y<.065):
    if vertical< -1.:impact=clampf(-vertical/6.5,0.,1.)
@@ -1162,6 +1167,7 @@ func _ready():
  build_pact()
  add_child(combat)
  combat.setup(self)
+ duel.setup(self)
  var cfg=ConfigFile.new()
  if cfg.load("user://vista.cfg")==OK:
   auto_mode=cfg.get_value("video","auto",true)
@@ -1202,15 +1208,29 @@ func _process(dt):
   timer=0
  if hud.open:return
  t+=dt
+ duel.tick(minf(dt,.05))
  var input=(stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))).limit_length()
  var move=Vector3(input.x,0,input.y).rotated(Vector3.UP,yaw)
+ if duel.active and duel.over():
+  move=Vector3.ZERO
+  jump_requested=false
+  dash_requested=false
  locomotion(move,dt)
- update_pact(dt)
+ if duel.active:
+  torso.rotation.x+=.22*sin(PI*duel.hurt/.28)
+  if duel.state=="lost":torso.rotation.x-=.72*smoothstep(0.,.4,2.-duel.timer)
+ if duel.active:
+  for star in stars:star.visible=false
+  if collected==FULL_PACT:update_ribbons(dt)
+ else:update_pact(dt)
  var h=height(hero.position.x,hero.position.z)
  # Do not let a rock passing under an airborne player jolt the camera.
  camera_rise=lerpf(camera_rise,feet_y-h,1.-exp(-12.*minf(dt,.05)))
  follow_height=lerpf(follow_height,maxf(0.,feet_y-h-1.25)*.46,1.-exp(-14.*minf(dt,.05)))
  var focus=Vector3(hero.position.x,h+1.36+camera_rise*.62+follow_height,hero.position.z)
+ if duel.active and combat.locked:
+  focus+=combat.offset().limit_length(2.)*.38
+  focus.y-=.21
  var back=Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)
  # Ease into the obstacle margin before the view is blocked.
  var target=4.35

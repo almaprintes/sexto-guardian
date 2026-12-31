@@ -618,5 +618,62 @@ func run():
   assert(samples>18 and absf(covered+TAU)<.09)
   opponent.hp=100
  print("PASS left spin")
+ for hz in [30,60,120]:
+  var dt=1./hz
+  var duel=w.duel
+  w.reset_motion()
+  w.hero.position=Vector3.ZERO
+  w.feet_y=0.
+  var press=InputEventScreenTouch.new()
+  press.index=3
+  press.pressed=true
+  press.position=w.hud.duel_rect().get_center()
+  w.hud._input(press)
+  assert(duel.active and w.combat.target==duel.enemy)
+  var initial=duel.enemy.position
+  for tick in hz*4:
+   w._process(dt)
+   if duel.life<100:break
+  assert(duel.life==86 and initial.distance_to(duel.enemy.position)>1.)
+  press.position=w.hud.block_center()
+  w.hud._input(press)
+  assert(duel.defending)
+  for tick in hz*3:w._process(dt)
+  assert(duel.life==86 and duel.count>=2)
+  press.pressed=false
+  w.hud._input(press)
+  assert(not duel.defending)
+  for tick in hz*4:
+   w._process(dt)
+   if duel.state=="windup" and duel.timer<.14:break
+  press.pressed=true
+  w.hud._input(press)
+  for tick in hz/4:w._process(dt)
+  assert(duel.state=="stunned" and duel.life==86)
+  press.pressed=false
+  w.hud._input(press)
+  for enemy_index in 2:
+   assert(duel.round_id==enemy_index)
+   for tick in hz*12:
+    if tick%roundi(hz*.31)==0:w.combat.attack()
+    w._process(dt)
+    if duel.state=="won":break
+   assert(duel.state=="won" and w.combat.hp==0)
+   for tick in hz*3:
+    w._process(dt)
+    if duel.state!="won":break
+  assert(not duel.active and w.combat.target==duel.dummy and w.hero.position.length()<.1)
+  duel.start()
+  for tick in hz*4:
+   w._process(dt)
+   if duel.state=="windup" and duel.timer<.14:break
+  w.dash_requested=true
+  for tick in hz/4:w._process(dt)
+  assert(duel.life==100 and duel.note=="Esquivado")
+  for tick in hz*27:
+   w._process(dt)
+   if not duel.active:break
+  assert(not duel.active and duel.life==0)
+ print("PASS duels and defense")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()
