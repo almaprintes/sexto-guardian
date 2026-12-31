@@ -1,4 +1,4 @@
-# El sexto guardián 0.1.0
+# El sexto guardián 0.1.1
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Sin combate ni conexión multijugador.
 
 En horizontal, mantén pulsado y arrastra en la izquierda para caminar. Arrastra en la derecha para girar la cámara. En ordenador usa WASD y arrastra con el ratón. Toca Gráficos para cambiar la distancia. Volver al inicio te sitúa en el centro.

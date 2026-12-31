@@ -9,6 +9,7 @@ var cam=Camera3D.new()
 var limbs=[]
 var scarf=[]
 var t=0.0
+var reach=4.35
 var yaw=0.0
 var pitch=0.118
 var travel=0.0
@@ -322,15 +323,26 @@ func _process(dt):
   var n=scarf[i]
   n.position=Vector3(-i*.081,1.34-i*.034+sin(t*5-i)*.045,.22+i*.129)
   n.rotation=Vector3(.23+cos(t*5-i)*.27,-.55,.18)
- var focus=hero.position+Vector3(0,1.26,0)
+ var focus=Vector3(hero.position.x,h+1.36,hero.position.z)
  var back=Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)
- var reach=4.35
+ # Ease into the obstacle margin before the view is blocked.
+ var target=4.35
+ var axis=Vector2(back.x,back.z).normalized()
  for row in blocks:
-  var rel=row[0]-focus
-  rel.y=0
-  var proj=rel.dot(back)
-  if proj>.3 and proj<5.5 and Vector2(rel.x-back.x*proj,rel.z-back.z*proj).length()<row[1]+.25:
-   reach=minf(reach,maxf(.72,proj-row[1]-.28))
+  var rel=Vector2(row[0].x-focus.x,row[0].z-focus.z)
+  var along=rel.dot(axis)
+  var radius=float(row[1])+.25
+  if along<=0 or along>target+radius:continue
+  var side=absf(rel.cross(axis))
+  if side>=radius+.85:continue
+  var entry=(along-sqrt(maxf(0.,radius*radius-side*side)))/cos(pitch)
+  var weight=(1.-smoothstep(radius,radius+.85,side))*smoothstep(0.,.45,along)
+  target=minf(target,lerpf(4.35,clampf(entry,.72,4.35),weight))
+ # Follow inward faster than outward, with a speed cap even on a long frame.
+ var step=minf(dt,.05)
+ var inward=target<reach
+ var eased=lerpf(reach,target,1.-exp(-step*(22. if inward else 7.)))
+ reach=move_toward(reach,eased,step*(10. if inward else 5.))
  cam.position=focus+back*reach
  cam.position.y=maxf(cam.position.y,height(cam.position.x,cam.position.z)+.38)
  cam.look_at(focus)

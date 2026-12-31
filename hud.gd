@@ -1,5 +1,6 @@
 extends Control
 var open=false
+var last_orbit=Vector2.ZERO
 var origin=Vector2.ZERO
 var slider=-1
 var gold=Color("ffd477")
@@ -41,7 +42,7 @@ func _draw():
  var a=m-Vector2(319,245)
  box(a,Vector2(638,490),dark)
  label("Gráficos",a+Vector2(38,59),34,gold)
- label("v0.1.0",a+Vector2(517,54),19)
+ label("v0.1.1",a+Vector2(517,54),19)
  for i in 4:
   var active=w.auto_mode if i==0 else not w.auto_mode and w.dist==[0,32,64,112][i]
   var p=a+Vector2(32+145*i,92)
@@ -95,6 +96,7 @@ func _input(e):
      w.hero.position=Vector3.ZERO
      w.yaw=0.
      w.pitch=.118
+     w.reach=4.35
      w.hero.rotation.y=0.
     w.save()
     reset()
@@ -111,8 +113,13 @@ func _input(e):
   elif p.x<size.x*.45 and w.joystick==-1:
    w.joystick=id
    origin=p
-  elif w.orbit==-1:w.orbit=id
+  elif p.x>=size.x*.45 and w.orbit==-1:
+   w.orbit=id
+   last_orbit=p
  elif id==w.joystick:w.stick=((p-origin)/73).limit_length()
  elif id==w.orbit:
-  w.yaw-=e.relative.x*.005
-  w.pitch=clampf(w.pitch+e.relative.y*.004,-.18,1.08)
+  # Track only the captured finger, even across the screen midpoint.
+  var motion=p-last_orbit
+  last_orbit=p
+  w.yaw-=motion.x*.005
+  w.pitch=clampf(w.pitch+motion.y*.004,-.18,1.08)

@@ -37,7 +37,39 @@ func run():
  w.hud._input(e)
  drag.index=1
  drag.relative=Vector2(80,40)
+ drag.position=e.position+drag.relative
  w.hud._input(drag)
  assert(w.yaw<-.3 and w.pitch>.2)
+ assert(w.stick==Vector2.UP)
+ e.pressed=false
+ w.hud._input(e)
+ assert(w.orbit==-1 and w.stick==Vector2.UP)
+ e.index=0
+ w.hud._input(e)
+ assert(w.joystick==-1 and w.stick==Vector2.ZERO)
+ e.index=8
+ e.pressed=true
+ w.hud._input(e)
+ drag.index=8
+ drag.position=e.position+Vector2(2,0)
+ w.hud._input(drag)
+ assert(is_equal_approx(w.yaw,-.41))
+ w.hud.reset()
+ w.hero.position=Vector3.ZERO
+ w.speed=0.
+ w.pitch=.118
+ w.yaw=0.
+ w.reach=4.35
+ w.stick=Vector2.UP
+ var peak=0.
+ var nearest=4.35
+ for i in 1800:
+  var prev=w.cam.position
+  w.yaw+=.012 if i%500<300 else -.018
+  w._process(1./60)
+  if i>0:peak=maxf(peak,prev.distance_to(w.cam.position))
+  nearest=minf(nearest,w.reach)
+ print("Camera peak step (m): ",peak," nearest: ",nearest)
+ assert(peak<.30 and nearest<2.)
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()
