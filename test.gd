@@ -149,6 +149,40 @@ func run():
    assert(center.x+64<=screen.x-90 and center.y+64<=screen.y-35)
  w.hud.size=prev_size
  print("PASS landscape")
+ # A large, rotated boulder behind the starting point on the live map.
+ var boulder=w.rocks.filter(func(r):return r[0].distance_to(Vector3(1.79,1.14,7.31))<.1)[0]
+ var c=boulder[0]
+ for hz in [30,60,120]:
+  var dt=1./hz
+  for mode in 3:
+   w.reset_motion()
+   w.hero.position=c+Vector3.BACK*2.4
+   w.jump_requested=mode!=0
+   for i in hz:
+    var direction=Vector3.ZERO if mode==2 and i>=roundi(hz*.506) else Vector3.FORWARD
+    w.locomotion(direction,dt)
+    assert(w.feet_y>=w.support_y-.001)
+   if mode==0:assert(w.hero.position.z>c.z+.9)
+   if mode==1:assert(w.hero.position.z<c.z-2.)
+   if mode==2:
+    assert(w.lift==0 and absf(w.feet_y-c.y-boulder[2])<.01)
+    var top=w.feet_y
+    w.jump_requested=true
+    for i in hz/4:w.locomotion(Vector3.ZERO,dt)
+    assert(w.feet_y>top+.9)
+    for i in hz:w.locomotion(Vector3.ZERO,dt)
+    assert(absf(w.feet_y-top)<.01)
+    var fell=false
+    for i in hz:
+     w.locomotion(Vector3.FORWARD,dt)
+     if w.vertical<0:fell=true
+    assert(fell and w.lift==0. and w.feet_y<c.y)
+  w.reset_motion()
+  w.hero.position=c+Vector3.BACK*2.4
+  w.dash_requested=true
+  for i in hz/2:w.locomotion(Vector3.FORWARD,dt)
+  assert(w.hero.position.z>c.z+.9)
+ print("PASS rock contacts")
  print("PASS locomotion")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()

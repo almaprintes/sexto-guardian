@@ -2,6 +2,11 @@ extends Node3D
 var groups={}
 var tiles=[]
 var blocks=[]
+var rocks=[]
+var nearby=[]
+var camera_rise=0.
+var feet_y=0.
+var support_y=0.
 var meshes=[]
 var rng=RandomNumberGenerator.new()
 var hero=Node3D.new()
@@ -121,6 +126,44 @@ func castle(p,s):
    piece(1,q+Vector3(0,d[0],0)*s,Vector3(d[1],d[2],d[1])*s,d[3])
   piece(3,q+Vector3(0,h+1.9,0)*s,Vector3(2.55,3.7,2.55)*s,"4255aa")
   piece(1,q+Vector3(0,h+4,0)*s,Vector3(.13,1.7,.13)*s,"ffda54")
+func add_rock(center:Vector3,s:float,angle:float):
+ var scale3=Vector3(1.5,s,1.3)*s
+ piece(2,center,scale3,"838298",Vector3(0,angle,0),1)
+ # Store the inverse ellipsoid transform shared by contact and support.
+ rocks.append([center,Basis(Vector3.UP,angle).scaled_local(scale3*.5).inverse(),scale3.y*.5])
+
+func local_rocks(p:Vector3):
+ nearby.clear()
+ for rock in rocks:
+  var c:Vector3=rock[0]
+  if absf(p.x-c.x)<2.5 and absf(p.z-c.z)<2.5:nearby.append(rock)
+
+func surface(p:Vector3):
+ var y=height(p.x,p.z)
+ for rock in nearby:
+  var q:Vector3=rock[1]*(p-rock[0])
+  var r2=q.x*q.x+q.z*q.z
+  if r2<1.:y=maxf(y,rock[0].y+rock[2]*sqrt(1.-r2))
+ return y
+
+func resolve_rocks(p:Vector3,feet:float):
+ for rock in nearby:
+  var c:Vector3=rock[0]
+  var radius:float=rock[2]
+  # Test the horizontal slice at boot height. A high jump clears it.
+  var level=(feet+.12-c.y)/radius
+  if level>=1.:continue
+  var q:Vector3=rock[1]*(p-c)
+  q.y=0.
+  var r=q.length()
+  if r<.0001:continue
+  var delta=Vector3(p.x-c.x,0,p.z-c.z)
+  var edge=sqrt(1.-maxf(0.,level)**2)*delta.length()/r
+  var skin=.16*(1.-smoothstep(.15,.83,level))
+  if delta.length()<edge+skin:
+   p+=delta.normalized()*(edge+skin-delta.length())
+ return p
+
 func landscape():
  ground()
  castle(Vector3(-19,12,-112),1.25)
@@ -142,8 +185,7 @@ func landscape():
   var p=floor_at(Vector3(x,0,z))
   if i%67==0:
    var s=rnd(.32,1.4)
-   piece(2,p,Vector3(1.5,s,1.3)*s,"838298",Vector3(0,x,0),1)
-   blocks.append([p,.62*s])
+   add_rock(p,s,x)
    continue
   var h=rnd(.18,.5)
   for j in 3:
@@ -217,7 +259,7 @@ func avatar():
   var elbow=joint(arm,Vector3(0,-.29,0))
   elbow.rotation.x=.44
   var ankle=joint(knee,Vector3(0,-.37,0))
-  limbs.append([leg,knee,arm,s,ankle,elbow])
+  limbs.append([leg,knee,arm,s,ankle,elbow,0.])
   part(leg,1,Vector3(0,-.155,0),Vector3(.225,.432,.245),navy)
   part(knee,1,Vector3(0,-.15,0),Vector3(.189,.345,.2),"313367")
   part(knee,1,Vector3(0,-.29,0),Vector3(.206,.246,.21),"543543")
@@ -235,6 +277,8 @@ var bank=0.
 var lift=0.
 var vertical=0.
 var landing=0.
+var impact=0.
+var air_pose=0.
 var dash_time=0.
 var cooldown=0.
 var dash_dir=Vector3.ZERO
@@ -250,10 +294,13 @@ func stop_motion():
 
 func reset_motion():
  stop_motion()
+ camera_rise=0.
  bank=0.
  lift=0.
  vertical=0.
  landing=0.
+ impact=0.
+ air_pose=0.
  travel=0.
  cooldown=0.
 
@@ -292,32 +339,42 @@ func locomotion(move:Vector3,dt:float):
  bank=lerpf(bank,clampf(turn,-.9,.9)*.18,1.-exp(-11.*step))
  # Short substeps keep fast dodges outside tree trunks.
  var p=Vector3(prev.x,0,prev.z)
- var count=maxi(1,ceili(displacement.length()/.20))
- if displacement!=Vector3.ZERO:
-  for i in count:
-   p+=displacement/count
+ local_rocks(p)
+ support_y=surface(p)
+ if lift==0.:feet_y=support_y
+ impact*=exp(-12.*step)
+ var count=maxi(1,ceili(displacement.length()/.095))
+ var sub=step/count
+ for i in count:
+  var airborne=lift>0. or vertical>0.
+  if airborne:
+   feet_y+=vertical*sub-9.*sub*sub
+   vertical-=18.*sub
+  if displacement!=Vector3.ZERO:
+   p=resolve_rocks(p+displacement/count,feet_y)
    for row in blocks:
     var off=p-Vector3(row[0].x,0,row[0].z)
     if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
    p=p.limit_length(64)
+  support_y=surface(p)
+  if feet_y<=support_y or (not airborne and feet_y-support_y<.065):
+   if vertical< -1.:impact=clampf(-vertical/6.5,0.,1.)
+   feet_y=support_y
+   vertical=0.
+  lift=maxf(0.,feet_y-support_y)
  var distance=Vector2(p.x-prev.x,p.z-prev.z).length()
  speed=lerpf(speed,minf(1.,distance/(step*5.)),1.-exp(-22.*step))
- landing*=exp(-14.*step)
- if lift>0 or vertical>0:
-  lift+=vertical*step-9.*step*step
-  vertical-=18.*step
-  if lift<=0:
-   lift=0.
-   vertical=0.
-   landing=1.
- var air=smoothstep(0.,.32,lift)
+ # Compress over several frames, then let the legs recover.
+ landing=lerpf(landing,impact,1.-exp(-30.*step))
+ air_pose=lerpf(air_pose,smoothstep(0.,.32,lift),1.-exp(-26.*step))
+ var air=air_pose
  var run=smoothstep(.35,.95,speed)
  travel+=minf(distance,5.*step)*lerpf(4.7,2.88,run)*(1.-air)
- var h=height(p.x,p.z)
+ var h=support_y
  var bob=.5+.5*cos(2.*travel)
- hero.position=Vector3(p.x,h+.049+lift+speed*(bob*.049-.032)*(1.-air)-landing*.064,p.z)
+ hero.position=Vector3(p.x,h+.049+lift+speed*(bob*.049-.032)*(1.-air)-landing*.105,p.z)
  shade.position=Vector3(p.x,h+.073,p.z)
- torso.rotation=Vector3(-.14*run-.19*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),.09*sin(travel)*speed,bank+.024*cos(travel)*speed)
+ torso.rotation=Vector3(-.14*run-.28*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),.09*sin(travel)*speed,bank+.024*cos(travel)*speed)
  # Two-link legs, ankle targets sampled independently on the hillside.
  for l in limbs:
   var side=l[3]
@@ -327,14 +384,18 @@ func locomotion(move:Vector3,dt:float):
   var forward=lerpf(stride*swing,side*.19,air)
   var foot=p+hero.basis*Vector3(.124*side,0,-forward)
   var rise=up*up*lerpf(.105,.235,run)*smoothstep(0.,.42,speed)
-  var ankle_y=lerpf(height(foot.x,foot.z)+.164+rise,h+lift+.31+.074*side,air)
+  var ankle_y=lerpf(clampf(surface(foot),h-.10,h+.18)+.164+rise,h+lift+.31+.074*side,air)
   var down=hero.position.y+.82-ankle_y
   var bend=acos(clampf(Vector2(down,forward).length()/.74,0.,1.))
   var hip=atan2(forward,down)+bend
   l[0].rotation.x=hip
   l[1].rotation.x=-2.*bend
-  l[4].rotation.x=2.*bend-hip-.22*up*speed-.28*air
-  l[2].rotation.x=-swing*speed*.80-.14-.35*air*side
+  var toe=foot-hero.basis.z*.12
+  var slope=clampf(atan2(surface(toe)-surface(foot),.12),-.42,.42)
+  var tilt=slope*(1.-air)*(1.-up*speed)
+  l[6]=lerpf(l[6],tilt,1.-exp(-22.*step))
+  l[4].rotation.x=2.*bend-hip-.22*up*speed-.28*air+l[6]
+  l[2].rotation.x=-swing*speed*.80-.14-.35*air*side-.20*landing
   l[5].rotation.x=.34+.65*run+.24*air
  for i in 6:
   var n=scarf[i]
@@ -420,7 +481,9 @@ func _process(dt):
  var move=Vector3(input.x,0,input.y).rotated(Vector3.UP,yaw)
  locomotion(move,dt)
  var h=height(hero.position.x,hero.position.z)
- var focus=Vector3(hero.position.x,h+1.36+lift*.54,hero.position.z)
+ # Do not let a rock passing under an airborne player jolt the camera.
+ camera_rise=lerpf(camera_rise,feet_y-h,1.-exp(-12.*minf(dt,.05)))
+ var focus=Vector3(hero.position.x,h+1.36+camera_rise*.62,hero.position.z)
  var back=Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)
  # Ease into the obstacle margin before the view is blocked.
  var target=4.35
@@ -441,7 +504,8 @@ func _process(dt):
  var eased=lerpf(reach,target,1.-exp(-step*(22. if inward else 7.)))
  reach=move_toward(reach,eased,step*(10. if inward else 5.))
  cam.position=focus+back*reach
- cam.position.y=maxf(cam.position.y,height(cam.position.x,cam.position.z)+.38)
+ local_rocks(cam.position)
+ cam.position.y=maxf(cam.position.y,surface(cam.position)+.38)
  cam.look_at(focus)
  check_time+=dt
  if check_time>.2:
