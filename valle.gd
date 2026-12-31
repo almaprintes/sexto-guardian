@@ -10,7 +10,7 @@ var limbs=[]
 var scarf=[]
 var t=0.0
 var yaw=0.0
-var pitch=0.16
+var pitch=0.118
 var travel=0.0
 var speed=0.0
 var stick=Vector2.ZERO
@@ -122,7 +122,7 @@ func castle(p,s):
   piece(1,q+Vector3(0,h+4,0)*s,Vector3(.13,1.7,.13)*s,"ffda54")
 func landscape():
  ground()
- castle(Vector3(13,10,-112),1.25)
+ castle(Vector3(-19,12,-112),1.25)
  castle(Vector3(-62,14,-129),.52)
  castle(Vector3(103,14,61),.94)
  tree(-4.9,-4,1.3)
@@ -149,8 +149,8 @@ func landscape():
    piece(4,p+Vector3((j-1)*.12,h*.4,0),Vector3(.14,h,.08),["638b20","bad935","d7e74b","97cd35"].pick_random(),Vector3(.2,x,.5-j*.5),2)
   if i%5==1:
    piece(2,p+Vector3(0,h,0),Vector3(.19,.13,.19),["fbf8dc","8297ff","ffd042","7163ed"].pick_random(),Vector3.ZERO,2)
- for z in [-22,22,-49]:
-  var base=Vector3(road(z),height(road(z),z),z)
+ for z in [-17,22,-49]:
+  var base=Vector3(road(z)+1.2,height(road(z),z),z)
   for side in [-1,1]:
    var p=base+Vector3(3.75*side,0,0)
    blocks.append([p,1.])
@@ -245,6 +245,7 @@ func _ready():
  var env=Environment.new()
  env.background_mode=Environment.BG_SKY
  env.sky=sky
+ env.sky_rotation=Vector3(0,0.93,0)
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
  env.ambient_light_color=Color("e1e6ff")
  env.ambient_light_energy=.79
@@ -321,9 +322,9 @@ func _process(dt):
   var n=scarf[i]
   n.position=Vector3(-i*.081,1.34-i*.034+sin(t*5-i)*.045,.22+i*.129)
   n.rotation=Vector3(.23+cos(t*5-i)*.27,-.55,.18)
- var focus=hero.position+Vector3(0,1.21,0)
+ var focus=hero.position+Vector3(0,1.26,0)
  var back=Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)
- var reach=4.65
+ var reach=4.35
  for row in blocks:
   var rel=row[0]-focus
   rel.y=0

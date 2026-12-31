@@ -94,7 +94,7 @@ func _input(e):
      w.speed=0.
      w.hero.position=Vector3.ZERO
      w.yaw=0.
-     w.pitch=.16
+     w.pitch=.118
      w.hero.rotation.y=0.
     w.save()
     reset()
