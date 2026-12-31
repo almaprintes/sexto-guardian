@@ -1,5 +1,5 @@
-# El sexto guardián 0.8.0
-Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Sin combate ni conexión multijugador.
+# El sexto guardián 0.9.0
+Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
 Los pies se apoyan en las caras de las piedras y la sombra se dibuja sobre el escenario. Las bases cuadradas de las columnas bloquean también las esquinas. Puedes saltar por encima, aterrizar en la parte superior y volver a saltar desde ella. Los troncos y pilares siguen bloqueando el paso.
 Puedes subir andando por el lado bajo de una roca si el desnivel es pequeño o la pendiente es suave. Pulsa Salto y, en el aire, Impulso para ganar hasta 49 cm adicionales. El segundo impulso se recupera con el siguiente salto desde el suelo. El anillo turquesa muestra la recarga de la esquiva y se ilumina en dorado al estar lista. Solo se puede esquivar con apoyo.
@@ -32,3 +32,11 @@ Desde el inicio, avanza hacia el muro a la izquierda del camino. Busca pequeñas
 Reto opcional de la Pradera del Alba. Recoge las estrellas en cualquier orden pasando a su lado. Hay una sobre el camino, otra sobre el muro y una en lo alto de una columna de cada arco. La flecha apunta hacia la estrella pendiente más cercana en relación con la cámara. La distancia incluye la altura. La brújula cede el sitio a los controles mientras escalas.
 
 Al completar el pacto, las esquivas dejan una estela de estrellas doradas. La velocidad y el tiempo de recarga se mantienen. El progreso se guarda en user://pacto.cfg, independiente de los gráficos. Volver al inicio conserva las estrellas. El almacenamiento es local a la instalación o al navegador.
+
+## Entrenamiento de combate
+
+Desde el inicio sigue el camino. El muñeco con sombrero de paja está a la derecha, justo después de la estrella del camino. Los botones aparecen a menos de 6 m. Fijar (Q) orienta al guardián y la cámara hacia el muñeco. Puedes mover la cámara manualmente y liberar el objetivo con el mismo botón. La fijación se cancela al alejarse o al escalar.
+
+Acércate hasta que aparezca «¡En alcance!» y pulsa Golpe (F) tres veces. Se pueden anticipar las siguientes pulsaciones. Cada impacto comprueba el alcance y la dirección. El combo completo suma 60 puntos (12, 16 y 32). El muñeco recupera sus 100 puntos tras caer. Saltar o esquivar interrumpe el ataque. El entrenamiento es independiente del pacto.
+
+Al reunir las cinco estrellas, cada esquiva despliega cinco cintas de luz desde la espalda y una lluvia de estrellas que se apaga al terminar. Las partidas de la versión anterior conservan la recompensa.

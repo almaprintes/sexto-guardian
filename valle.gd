@@ -23,6 +23,7 @@ var stick=Vector2.ZERO
 var joystick=-1
 var orbit=-1
 var hud
+var combat=preload("res://combate.gd").new()
 var auto_mode=true
 var dist=64
 var timer=0.0
@@ -890,6 +891,7 @@ func climb(axis:Vector2,step:float):
   impact=.5
 
 func stop_motion():
+ combat.cancel()
  grip_requested=false
  velocity=Vector3.ZERO
  speed=0.
@@ -898,6 +900,11 @@ func stop_motion():
  dash_requested=false
 
 func reset_motion():
+ traces.clear()
+ if ribbons.get_surface_count():ribbons.clear_surfaces()
+ for i in sparks.size():
+  spark_age[i]=1.
+  sparks[i].visible=false
  if route>=0:release_grip(false)
  departure=0.
  follow_height=0.
@@ -961,6 +968,8 @@ func locomotion(move:Vector3,dt:float):
  dash_requested=false
  var prev=hero.position
  var face=move
+ combat.prepare(step)
+ if dash_time<=0. and (combat.locked or combat.stage>=0):face=combat.offset().normalized()
  var displacement=Vector3.ZERO
  if dash_time>0:
   face=dash_dir
@@ -971,6 +980,7 @@ func locomotion(move:Vector3,dt:float):
   var rate=52. if move==Vector3.ZERO or move.dot(velocity)<0 else 34.
   if departure>.12 and vertical>0.:rate=7.
   var goal=move*5.
+  if combat.stage>=0:goal*=.26
   var ramp=minf(step,velocity.distance_to(goal)/rate)
   var initial=velocity
   velocity=velocity.move_toward(goal,rate*step)
@@ -1079,6 +1089,7 @@ func locomotion(move:Vector3,dt:float):
   l[4].rotation.x=2.*bend-hip+roll-.28*air+l[6]
   l[2].rotation.x=-side*swing_wave*lerpf(.32,.77,run)-.14-.35*air*side-.20*landing+.46*kick*side
   l[5].rotation.x=.34+.65*run+.24*air-.13*side*swing_wave
+ combat.animate(step)
  secondary(step,Vector3(p.x-prev.x,0,p.z-prev.z)/step+Vector3.UP*vertical,turn)
 
 func _ready():
@@ -1117,6 +1128,8 @@ func _ready():
  landscape()
  avatar()
  build_pact()
+ add_child(combat)
+ combat.setup(self)
  var cfg=ConfigFile.new()
  if cfg.load("user://vista.cfg")==OK:
   auto_mode=cfg.get_value("video","auto",true)
@@ -1255,7 +1268,8 @@ func build_pact():
  for i in [0,3,4]:sites.append(columns[i]+Vector3(0,5.49,.89))
  var mesh=star_mesh()
  for site in sites:stars.append(add_star(mesh))
- for i in 12:
+ setup_ribbons()
+ for i in 32:
   sparks.append(add_star(mesh))
   spark_age.append(1.)
 
@@ -1293,17 +1307,63 @@ func update_pact(dt):
    star.rotation=Vector3(0,yaw+.48*sin(2.*t+i),.08*sin(t*3.))
    star.scale=Vector3.ONE*(.31+.023*sin(3.*t+i))
  if collected!=FULL_PACT:return
+ update_ribbons(dt)
+
+var ribbons=ImmediateMesh.new()
+var ribbon_material=StandardMaterial3D.new()
+var traces=[]
+func setup_ribbons():
+ var trail=MeshInstance3D.new()
+ trail.mesh=ribbons
+ trail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(trail)
+ ribbon_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ ribbon_material.vertex_color_use_as_albedo=true
+ ribbon_material.cull_mode=BaseMaterial3D.CULL_DISABLED
+ ribbon_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+ ribbon_material.depth_draw_mode=BaseMaterial3D.DEPTH_DRAW_DISABLED
+
+func update_ribbons(dt):
+ for row in traces:row[2]+=dt
+ while traces.size()>0 and traces[0][2]>=.46:traces.pop_front()
  spark_clock-=dt
- if dash_time>0. and spark_clock<=0.:
-  spark_clock=.022
-  spark_index=(spark_index+1)%sparks.size()
-  spark_age[spark_index]=0.
-  sparks[spark_index].position=hero.position+hero.basis*Vector3(.2*sin(spark_index*2.),.84+.24*cos(spark_index*3.),.37)
+ if dash_time>0.:
+  var back=torso.to_global(Vector3(0,.29,.23))
+  var right=hero.basis.x
+  traces.append([back,right,0.])
+  if spark_clock<=0.:
+   spark_clock=.019
+   for side in [-1,1]:
+    spark_index=(spark_index+1)%sparks.size()
+    spark_age[spark_index]=0.
+    sparks[spark_index].position=back+right*side*(.18+.34*absf(sin(spark_index*2.1)))+Vector3.UP*.39*cos(spark_index*1.7)
+ if ribbons.get_surface_count():ribbons.clear_surfaces()
+ if traces.size()>1:
+  ribbons.surface_begin(Mesh.PRIMITIVE_TRIANGLES,ribbon_material)
+  for lane in range(-2,3):
+   var prior=[]
+   var tint=Color("fff9b0") if lane==0 else Color("ffbf30") if abs(lane)==1 else Color("ff8432")
+   for row in traces:
+    var age=row[2]/.46
+    var fan=sin(age*PI*.86)
+    var center=row[0]+row[1]*lane*(.095+fan*.32)+Vector3.UP*(lane*.12+fan*.17*sin(lane+age*7.))
+    var width=(.11+.13*fan)*(1.-age)
+    var normal=(Vector3.UP+row[1]*.45*lane).normalized()
+    var edge=[center-normal*width,center,center+normal*width,1.-age]
+    if prior:
+     for band in 2:
+      for index in [0,1,2,2,1,3]:
+       var point=prior if index<2 else edge
+       var k=band+index%2
+       ribbons.surface_set_color(Color(tint,point[3]*(.96 if k==1 else .04)))
+       ribbons.surface_add_vertex(point[k])
+    prior=edge
+  ribbons.surface_end()
  for i in sparks.size():
   if spark_age[i]>=1.:continue
-  spark_age[i]=minf(1.,spark_age[i]+dt/.32)
+  spark_age[i]=minf(1.,spark_age[i]+dt/.42)
   var spark=sparks[i]
   spark.visible=spark_age[i]<1.
-  spark.position.y+=dt*.42
-  spark.rotation=Vector3(0,yaw,spark_age[i]*2.)
-  spark.scale=Vector3.ONE*maxf(.001,.12*(1.-spark_age[i]))
+  spark.position+=dt*(Vector3.UP*.55+hero.basis.x*(1. if i%2 else -1.)*.95)
+  spark.rotation=Vector3(0,yaw,spark_age[i]*3.+i)
+  spark.scale=Vector3.ONE*maxf(.001,(.13+.09*absf(cos(i)))*(1.-spark_age[i]))

@@ -459,5 +459,48 @@ func run():
  assert(w.sparks.all(func(s):return not s.visible))
  DirAccess.remove_absolute(ProjectSettings.globalize_path(w.pact_file))
  print("PASS pact")
+ for hz in [30,60,120]:
+  var dt=1./hz
+  var sparring=w.combat
+  w.reset_motion()
+  w.yaw=0.
+  w.hero.rotation.y=0.
+  w.hero.position=sparring.target.position+Vector3.BACK*2.7
+  w.locomotion(Vector3.ZERO,dt)
+  sparring.attack()
+  for tick in hz/2:w.locomotion(Vector3.ZERO,dt)
+  assert(sparring.hp==100 and sparring.combo==0)
+  w.hero.position=sparring.target.position+Vector3.BACK*.91
+  w.locomotion(Vector3.ZERO,dt)
+  var tap=InputEventScreenTouch.new()
+  tap.pressed=true
+  tap.position=w.hud.lock_center()
+  w.hud._input(tap)
+  assert(sparring.locked)
+  tap.position=w.hud.grip_center()
+  for count in 2:
+   for hit in 3:
+    w.hud._input(tap)
+    for tick in roundi(hz*.31):w.locomotion(Vector3.ZERO,dt)
+   for tick in roundi(hz*.39):w.locomotion(Vector3.ZERO,dt)
+   assert(sparring.hp==(40 if count==0 else 0))
+   if count==0:assert(sparring.damage==60)
+  assert(sparring.respawn>0.)
+  for tick in hz*2:w.locomotion(Vector3.ZERO,dt)
+  assert(sparring.hp==100)
+  sparring.attack()
+  w.locomotion(Vector3.ZERO,dt)
+  w.dash_requested=true
+  for tick in hz/2:
+   w.locomotion(Vector3.RIGHT,dt)
+   w.update_pact(dt)
+   if tick==3:assert(w.ribbons.get_surface_count()==1 and w.traces.size()>=2)
+  assert(sparring.hp==100 and sparring.stage==-1)
+  for tick in hz:w.update_pact(dt)
+  assert(w.ribbons.get_surface_count()==0 and w.traces.is_empty())
+  w.hero.position=Vector3.ZERO
+  w.locomotion(Vector3.ZERO,dt)
+  assert(not sparring.locked)
+ print("PASS combat and ribbons")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()

@@ -127,6 +127,7 @@ func _draw():
  if w.t<8 and w.route<0 and not open and size.x-left_pad-right_pad>1170:
   box(Vector2(m.x-229,size.y-bottom_pad-76),Vector2(458,49),dark)
   label("Izquierda para andar   /   Derecha para mirar",Vector2(m.x-208,size.y-bottom_pad-44),19)
+ if not open and w.combat.nearby():draw_combat()
  if not open:return
  draw_rect(Rect2(Vector2.ZERO,size),Color("0a122788"))
  var a=m-Vector2(319,245)
@@ -163,6 +164,8 @@ func _notification(what):
 func _input(e):
  if portrait():return
  if e is InputEventKey and e.pressed and not e.echo and not open:
+  if e.keycode==KEY_F:w.combat.attack()
+  if e.keycode==KEY_Q:w.combat.toggle_lock()
   if e.keycode==KEY_E:w.grip_requested=true
   if e.keycode==KEY_SPACE:w.jump_requested=true
   if e.keycode==KEY_SHIFT:w.dash_requested=true
@@ -207,6 +210,8 @@ func _input(e):
    reset()
    open=true
   elif p.distance_to(grip_center())<=68 and w.available_grip()>=0:w.grip_requested=true
+  elif w.combat.nearby() and p.distance_to(grip_center())<=68:w.combat.attack()
+  elif w.combat.nearby() and p.distance_to(lock_center())<=52:w.combat.toggle_lock()
   elif p.distance_to(action_center(0))<=68:w.jump_requested=true
   elif p.distance_to(action_center(1))<=68:w.dash_requested=true
   elif p.x<size.x*.45 and w.joystick==-1:
@@ -249,3 +254,31 @@ func draw_pact():
   box(center-Vector2(145,24),Vector2(290,48),dark)
   draw_colored_polygon(PackedVector2Array([at+arrow*14.,at-arrow*10.+side,at-arrow*6.,at-arrow*10.-side]),gold)
   centered("%s · %d m"%[w.SITE_NAMES[i],ceili(delta.length())],center+Vector2(17,0),19,Color.WHITE)
+
+func lock_center():
+ return grip_center()-Vector2(145,-42)
+
+func draw_combat():
+ var c=w.combat
+ var at=grip_center()
+ var lock=lock_center()
+ if w.available_grip()<0:
+  draw_circle(at,65,Color("471f39ef"))
+  draw_arc(at,62,0,TAU,64,gold,5,true)
+  centered("Golpe",at-Vector2(0,8),22,Color.WHITE)
+  for i in 3:draw_circle(at+Vector2((i-1)*19,21),5,gold if i<c.combo else Color("986577"))
+ draw_circle(lock,49,Color("145264") if c.locked else dark)
+ draw_arc(lock,47,0,TAU,64,Color("74fbe9") if c.locked else gold,3,true)
+ centered("Liberar" if c.locked else "Fijar",lock,19,Color.WHITE)
+ var p=c.target.position+Vector3.UP*2.42
+ if w.cam.is_position_behind(p):return
+ var screen=w.cam.unproject_position(p)
+ if screen.x<left_pad+106 or screen.x>size.x-right_pad-106:return
+ screen.y=maxf(131,screen.y)
+ box(screen-Vector2(101,27),Vector2(202,54),dark)
+ var title="Entrenamiento" if c.offset().length()>c.RANGE else "¡En alcance!"
+ if c.combo:title="%d golpes · %d daño"%[c.combo,c.damage] if c.combo>1 else "Golpe · %d daño"%c.damage
+ if c.respawn>0.:title="¡Derribado!"
+ centered(title,screen-Vector2(0,7),17,gold if c.locked else Color.WHITE)
+ draw_rect(Rect2(screen+Vector2(-84,10),Vector2(168,7)),Color("533248"))
+ draw_rect(Rect2(screen+Vector2(-84,10),Vector2(c.hp*1.68,7)),Color("ff7963") if c.flash>0. else Color("54ead2"))
