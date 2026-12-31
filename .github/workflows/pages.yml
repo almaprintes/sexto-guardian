@@ -46,6 +46,7 @@ jobs:
           grep -q 'PASS perimeter' /tmp/check.log
           grep -q 'PASS pact' /tmp/check.log
           grep -q 'PASS combat and ribbons' /tmp/check.log
+          grep -q 'PASS kick combos' /tmp/check.log
           if grep -q 'ERROR:' /tmp/check.log; then exit 1; fi
           mkdir -p ../web
           build="guardian-${GITHUB_SHA:0:12}"

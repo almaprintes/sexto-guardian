@@ -502,5 +502,50 @@ func run():
   w.locomotion(Vector3.ZERO,dt)
   assert(not sparring.locked)
  print("PASS combat and ribbons")
+ for hz in [30,60,120]:
+  var dt=1./hz
+  var fighter=w.combat
+  w.reset_motion()
+  w.yaw=0.
+  w.hero.rotation.y=0.
+  w.hero.position=fighter.target.position+Vector3.BACK*1.04
+  w.locomotion(Vector3.ZERO,dt)
+  var kick_tap=InputEventScreenTouch.new()
+  kick_tap.position=w.hud.kick_center()
+  kick_tap.pressed=true
+  for i in 3:w.hud._input(kick_tap)
+  assert(fighter.queued.size()==3)
+  var sequence=[]
+  var recoil=[0.,0.,0.]
+  for tick in hz*2:
+   w.locomotion(Vector3.ZERO,dt)
+   if fighter.flash==.25:
+    var n=sequence.size()
+    assert(n<3 and fighter.kicking and fighter.stage==n)
+    sequence.append(fighter.last_hit)
+    var leg_idx=1 if n==1 else 0
+    var boot=w.limbs[leg_idx][4].global_position-w.hero.position
+    var support_boot=w.limbs[1-leg_idx][4].global_position-w.hero.position
+    assert(boot.y>.84 and boot.z<-.58 and absf(boot.x)<.12)
+    assert(support_boot.y<.15)
+    if n==2:assert(w.torso.basis.z.z<-.8 and fighter.finisher)
+   if fighter.flash>0.:
+    var slot=sequence.size()-1
+    recoil[slot]=maxf(recoil[slot],fighter.pivot.quaternion.get_angle())
+  assert(sequence==[14,18,36] and fighter.hp==32)
+  assert(recoil[2]>2.*recoil[1])
+  fighter.attack()
+  fighter.attack(true)
+  for tick in roundi(hz*.75):w.locomotion(Vector3.ZERO,dt)
+  assert(fighter.kicking and fighter.combo==1 and fighter.hp==6)
+  fighter.attack(true)
+  for tick in hz*2:w.locomotion(Vector3.ZERO,dt)
+  assert(fighter.hp==100)
+  fighter.attack(true)
+  for tick in roundi(hz*.15):w.locomotion(Vector3.ZERO,dt)
+  w.jump_requested=true
+  w.locomotion(Vector3.ZERO,dt)
+  assert(fighter.stage==-1 and fighter.queued.is_empty() and fighter.hp==100)
+ print("PASS kick combos")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()

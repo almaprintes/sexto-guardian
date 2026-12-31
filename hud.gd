@@ -164,6 +164,7 @@ func _notification(what):
 func _input(e):
  if portrait():return
  if e is InputEventKey and e.pressed and not e.echo and not open:
+  if e.keycode==KEY_G:w.combat.attack(true)
   if e.keycode==KEY_F:w.combat.attack()
   if e.keycode==KEY_Q:w.combat.toggle_lock()
   if e.keycode==KEY_E:w.grip_requested=true
@@ -211,6 +212,7 @@ func _input(e):
    open=true
   elif p.distance_to(grip_center())<=68 and w.available_grip()>=0:w.grip_requested=true
   elif w.combat.nearby() and p.distance_to(grip_center())<=68:w.combat.attack()
+  elif w.combat.nearby() and p.distance_to(kick_center())<=65:w.combat.attack(true)
   elif w.combat.nearby() and p.distance_to(lock_center())<=52:w.combat.toggle_lock()
   elif p.distance_to(action_center(0))<=68:w.jump_requested=true
   elif p.distance_to(action_center(1))<=68:w.dash_requested=true
@@ -255,18 +257,47 @@ func draw_pact():
   draw_colored_polygon(PackedVector2Array([at+arrow*14.,at-arrow*10.+side,at-arrow*6.,at-arrow*10.-side]),gold)
   centered("%s · %d m"%[w.SITE_NAMES[i],ceili(delta.length())],center+Vector2(17,0),19,Color.WHITE)
 
-func lock_center():
+func kick_center():
  return grip_center()-Vector2(145,-42)
+
+func lock_center():
+ return kick_center()-Vector2(30,132)
+
+func attack_button(center,caption,kick):
+ var c=w.combat
+ var lit=c.kicking==kick and c.stage>=0
+ var rim=Color("74fbe9") if kick else gold
+ draw_circle(center,65,Color("113450ef") if kick else Color("471f39ef"))
+ draw_arc(center,62,0,TAU,64,rim,8 if lit else 4,true)
+ centered(caption,center-Vector2(0,8),22,Color.WHITE)
+ for i in 3:
+  var filled=c.kicking==kick and i<c.combo
+  draw_circle(center+Vector2((i-1)*21,21),7 if i==2 else 5,rim if filled else Color("807484"))
+
+func impact_burst(c):
+ if c.flash<=0. or w.cam.is_position_behind(c.impact_point):return
+ var point=w.cam.unproject_position(c.impact_point)
+ var age=1.-c.flash*4.
+ var radius=(112. if c.finisher else 39.)*sqrt(age+.035)
+ var tint=Color("76faff") if c.kicking else gold
+ tint.a=1.-age
+ if c.finisher:
+  draw_arc(point,radius,0,TAU,48,tint,6.*(1.-age)+1.,true)
+  draw_arc(point,radius*.78,0,TAU,48,Color(1,1,1,tint.a),2.,true)
+ for i in (12 if c.finisher else 6):
+  var d=Vector2.from_angle(i*2.4)
+  draw_line(point+d*radius*.55,point+d*radius*(1.+.38*(i%2)),tint,5. if c.finisher else 3.,true)
+ centered("−%d"%c.last_hit,point+Vector2(73,-34.-age*55.),32 if c.finisher else 23,tint)
+
 
 func draw_combat():
  var c=w.combat
  var at=grip_center()
  var lock=lock_center()
  if w.available_grip()<0:
-  draw_circle(at,65,Color("471f39ef"))
-  draw_arc(at,62,0,TAU,64,gold,5,true)
-  centered("Golpe",at-Vector2(0,8),22,Color.WHITE)
-  for i in 3:draw_circle(at+Vector2((i-1)*19,21),5,gold if i<c.combo else Color("986577"))
+  attack_button(at,"Golpe",false)
+ attack_button(kick_center(),"Patada",true)
+ impact_burst(c)
  draw_circle(lock,49,Color("145264") if c.locked else dark)
  draw_arc(lock,47,0,TAU,64,Color("74fbe9") if c.locked else gold,3,true)
  centered("Liberar" if c.locked else "Fijar",lock,19,Color.WHITE)
@@ -278,6 +309,7 @@ func draw_combat():
  box(screen-Vector2(101,27),Vector2(202,54),dark)
  var title="Entrenamiento" if c.offset().length()>c.RANGE else "¡En alcance!"
  if c.combo:title="%d golpes · %d daño"%[c.combo,c.damage] if c.combo>1 else "Golpe · %d daño"%c.damage
+ if c.combo==3:title=("Media vuelta" if c.kicking else "Remate")+" · %d"%c.damage
  if c.respawn>0.:title="¡Derribado!"
  centered(title,screen-Vector2(0,7),17,gold if c.locked else Color.WHITE)
  draw_rect(Rect2(screen+Vector2(-84,10),Vector2(168,7)),Color("533248"))

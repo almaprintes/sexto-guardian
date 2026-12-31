@@ -836,6 +836,7 @@ func climb(axis:Vector2,step:float):
  support_y=surface(body)
  lift=maxf(0.,feet_y-support_y)
  var twist=sign_side*sin(phase*TAU)*shift
+ torso.position.z=0.
  torso.position.x=0.
  torso.rotation=Vector3(-.12-.12*tuck-.21*sin(PI*progress)*float(mantle),-.24*twist,-.12*twist)*(1.-stand)
  head.rotation=Vector3(.32-.09*tuck,.24*twist,.06*twist)*(1.-stand)
@@ -1046,6 +1047,7 @@ func locomotion(move:Vector3,dt:float):
  var swing_wave=-sin(TAU*(travel-stance*.5-.028))*weight
  var drive=clampf(-acceleration.dot(hero.basis.z)*.0028,-.095,.095)
  var sway=shift*weight*lerpf(.028,.012,run)
+ torso.position.z=0.
  torso.position.x=sway
  torso.rotation=Vector3(-.16*run-drive-.28*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),-.14*swing_wave,bank-sway*.85)
  head.rotation=Vector3(-torso.rotation.x*.64,-torso.rotation.y*.74+clampf(turn*.12,-.19,.19),-torso.rotation.z*.48)
@@ -1083,10 +1085,11 @@ func locomotion(move:Vector3,dt:float):
   var down=hero.position.y+l[0].position.y-ankle_y
   var bend=acos(clampf(Vector2(down,forward).length()/.74,0.,1.))
   var hip=atan2(forward,down)+bend
-  l[0].rotation.x=hip
+  l[0].position.z=0.
+  l[0].rotation=Vector3(hip,0,0)
   l[1].rotation.x=-2.*bend
   var roll=arc*(.26*cos(PI*(1.-u))-.17)*weight
-  l[4].rotation.x=2.*bend-hip+roll-.28*air+l[6]
+  l[4].rotation=Vector3(2.*bend-hip+roll-.28*air+l[6],0,0)
   l[2].rotation.x=-side*swing_wave*lerpf(.32,.77,run)-.14-.35*air*side-.20*landing+.46*kick*side
   l[5].rotation.x=.34+.65*run+.24*air-.13*side*swing_wave
  combat.animate(step)
