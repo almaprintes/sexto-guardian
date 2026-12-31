@@ -353,6 +353,28 @@ func run():
  assert(w.available_grip()==-1)
  print("Contact error ",reach_error," transfers ",moves," knee difference ",compression)
  assert(reach_error<.012 and moves.min()>50 and compression>.5)
+ # Near misses must neither start nor reverse a vertical step.
+ for idx in [0,1]:
+  for direction in [-1,1]:
+   w.reset_motion()
+   w.hero.position=w.routes[idx][0][4]+Vector3.BACK*.35
+   w.feet_y=w.routes[idx][0][4].y-w.HANG
+   w.grab(idx)
+   for tick in 22:w.climb(Vector2.ZERO,1./60)
+   assert(w.grip_row==4)
+   for y in [.01,.40,.80,.93]:
+    for tick in 60:w.climb(Vector2(0,y*direction),1./60)
+    assert(w.grip_row==4 and w.next_row==4 and w.progress==1.)
+   for tick in 60:w.climb(Vector2(.8,.6*direction),1./60)
+   assert(w.grip_row==4 and w.next_row==4)
+   if idx:assert(w.ring>.5)
+   for tick in 24:w.climb(Vector2.ZERO,1./60)
+   for tick in 10:w.climb(Vector2(0,.96*direction),1./60)
+   assert(w.next_row==4-direction)
+   w.climb(Vector2(0,-.93*direction),1./60)
+   assert(w.next_row==4-direction)
+   w.climb(Vector2(0,-direction),1./60)
+   assert(w.next_row==4)
  print("PASS climbing")
  var corner_error=0.
  for idx in range(1,7):

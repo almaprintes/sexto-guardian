@@ -106,13 +106,19 @@ func _draw():
  var center=origin if w.joystick!=-1 else Vector2(left_pad+165,size.y-bottom_pad-135)
  draw_circle(center,86,Color("15254966"))
  draw_arc(center,86,0,TAU,64,Color("fff0bdbb"),3,true)
- draw_circle(center+w.stick*65,37,Color("ffefbca9"))
+ if w.route>=0:
+  var cap=acos(w.CLIMB_EDGE)
+  for direction in [-1,1]:
+   var angle=direction*PI*.5
+   var active=direction*w.stick.y>=w.CLIMB_EDGE
+   draw_arc(center,86,angle-cap,angle+cap,24,Color("69fff1") if active else gold,6 if active else 3,true)
+ draw_circle(center+w.stick*(49 if w.route>=0 else 65),37,Color("ffefbca9"))
  if not open:
   if w.route>=0:
    grip_button(action_center(0),"Saltar")
    grip_button(action_center(1),"Soltar")
    box(Vector2(m.x-184,22),Vector2(368,56),dark)
-   centered("Escala con el joystick",Vector2(m.x,50),21,gold)
+   centered("Sube o baja hasta el borde",Vector2(m.x,50),21,gold)
   else:
    draw_jump(action_center(0))
    draw_dash(action_center(1))

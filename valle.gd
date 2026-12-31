@@ -720,7 +720,10 @@ func solve_pair(root:Node3D,hinge:Node3D,end:Vector3,pole:Vector3,leg:bool):
  root.global_basis=Basis(normal,local_y,normal.cross(local_y)).orthonormalized()
  hinge.rotation.x=(-1. if leg else 1.)*acos(clampf((span*span-first*first-second*second)/(2.*first*second),-1.,1.))
 
+# Only the two vertical caps of the normalized stick can change holds.
+const CLIMB_EDGE=.94
 func climb(axis:Vector2,step:float):
+ var vertical_intent=signf(axis.y) if absf(axis.y)>=CLIMB_EDGE else 0.
  var rows=routes[route][0]
  var limit=routes[route][1]
  var prev=hero.position
@@ -737,9 +740,9 @@ func climb(axis:Vector2,step:float):
   if route and absf(axis.x)>maxf(.36,absf(axis.y)):
    traverse=signf(axis.x)*(.28 if rows[grip_row].y-columns[route-1].y>4.4 else .36)
    progress=0.
-  elif absf(axis.y)>.36:
-   next_row=grip_row-int(signf(axis.y))
-   if next_row<0 or (route and axis.y>0. and rows[next_row].y-HANG<height(prev.x,prev.z)-.23):
+  elif vertical_intent!=0.:
+   next_row=grip_row-int(vertical_intent)
+   if next_row<0 or (route and vertical_intent>0. and rows[next_row].y-HANG<height(prev.x,prev.z)-.23):
     release_grip(false)
     return
    mantle=next_row==rows.size()
@@ -747,7 +750,7 @@ func climb(axis:Vector2,step:float):
    progress=0.
  var lateral=traverse!=0.
  var mounting=grip_row==next_row and not mantle and not lateral
- if not mounting and not mantle and axis.y*(next_row-grip_row)>.36:
+ if not mounting and not mantle and vertical_intent*(next_row-grip_row)>0.:
   var swap=next_row
   next_row=grip_row
   grip_row=swap
