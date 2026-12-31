@@ -31,7 +31,11 @@ var fps=0
 var high=0
 var low=0
 var check_time=0.0
-var shade=Node3D.new()
+var columns=[]
+var rock_planes=[]
+var path_tiles={}
+const BOOT_HEIGHT=.0805
+const BODY_RADIUS=.28
 func rnd(a,b):
  return rng.randf_range(a,b)
 func height(x,z):
@@ -91,7 +95,11 @@ func ground():
    if abs(j)==3 and rnd(0,1)<.47:continue
    var x=road(z)+(j+(i%2)*.22)*.69
    var rot=Vector3(height(x,z-.5)-height(x,z+.5),rnd(-.05,.05),height(x+.5,z)-height(x-.5,z))
-   piece(0,floor_at(Vector3(x,-0,z))-Vector3(0,.046,0),Vector3(.68,.16,.51),["d1b995","bea888","e2c6a2","c7a982","ead3ae"].pick_random(),rot,1)
+   var tile=floor_at(Vector3(x,0,z))-Vector3(0,.046,0)
+   var tile_basis=Basis.from_euler(rot)
+   if not path_tiles.has(i):path_tiles[i]=[]
+   path_tiles[i].append([tile,tile_basis.y,tile_basis.transposed()])
+   piece(0,tile,Vector3(.68,.16,.51),["d1b995","bea888","e2c6a2","c7a982","ead3ae"].pick_random(),rot,1)
 func tree(x,z,h):
  var p=floor_at(Vector3(x,0,z))
  blocks.append([p,.38*h])
@@ -138,13 +146,65 @@ func local_rocks(p:Vector3):
   var c:Vector3=rock[0]
   if absf(p.x-c.x)<2.5 and absf(p.z-c.z)<2.5:nearby.append(rock)
 
-func surface(p:Vector3):
- var y=height(p.x,p.z)
+func build_rock_planes():
+ # The convex upper hull shares the actual facets used by the renderer.
+ var faces=meshes[2].get_faces()
+ for i in range(0,faces.size(),3):
+  var a=faces[i]*2.
+  var n=(faces[i+1]*2.-a).cross(faces[i+2]*2.-a).normalized()
+  if n.dot(a)<0.:n=-n
+  if n.y>.0001:rock_planes.append(Vector3(-n.x/n.y,-n.z/n.y,n.dot(a)/n.y))
+
+func rock_surface(p:Vector3,y:float):
  for rock in nearby:
   var q:Vector3=rock[1]*(p-rock[0])
   var r2=q.x*q.x+q.z*q.z
-  if r2<1.:y=maxf(y,rock[0].y+rock[2]*sqrt(1.-r2))
+  if r2>=1.:continue
+  var top=1.
+  for plane in rock_planes:
+   top=minf(top,plane.x*q.x+plane.y*q.z+plane.z)
+  if top>0.:y=maxf(y,rock[0].y+rock[2]*top)
  return y
+
+func surface(p:Vector3):
+ var y=rock_surface(p,height(p.x,p.z))
+ for c in columns:
+  if maxf(absf(p.x-c.x),absf(p.z-c.z))<=1.:y=maxf(y,c.y+.49)
+ return y
+
+func sole_surface(p:Vector3):
+ # Same diagonal and two-metre grid as ground().
+ var x=floorf(p.x*.5)*2.
+ var z=floorf(p.z*.5)*2.
+ var u=(p.x-x)*.5
+ var v=(p.z-z)*.5
+ var a=height(x+2.,z)
+ var b=height(x,z+2.)
+ var y=height(x,z)*(1.-u-v)+a*u+b*v if u+v<=1. else height(x+2.,z+2.)*(u+v-1.)+a*(1.-v)+b*(1.-u)
+ if absf(p.x-road(p.z))<3.:
+  var row=roundi(p.z/.52)
+  for i in range(row-1,row+2):
+   for tile in path_tiles.get(i,[]):
+    var d=p-tile[0]
+    var n:Vector3=tile[1]
+    d.y=(.08-d.x*n.x-d.z*n.z)/n.y
+    var q:Vector3=tile[2]*d
+    if absf(q.x)<=.34 and absf(q.z)<=.255:y=maxf(y,tile[0].y+d.y)
+ for c in columns:
+  if maxf(absf(p.x-c.x),absf(p.z-c.z))<=1.:y=maxf(y,c.y+.49)
+ return rock_surface(p,y)
+
+func resolve_column(p:Vector3,c:Vector3,feet:float):
+ var half_width=1. if feet<c.y+.49-.001 or feet+1.9>c.y+4.51 else .72
+ var d=Vector2(p.x-c.x,p.z-c.z)
+ var limit=Vector2.ONE*half_width
+ var off=d-d.clamp(-limit,limit)
+ if off.length_squared()>=BODY_RADIUS*BODY_RADIUS:return p
+ if off.is_zero_approx():
+  if absf(d.x)>absf(d.y):d.x=(half_width+BODY_RADIUS)*(1. if d.x>=0 else -1.)
+  else:d.y=(half_width+BODY_RADIUS)*(1. if d.y>=0 else -1.)
+ else:d+=off.normalized()*(BODY_RADIUS-off.length())
+ return Vector3(c.x+d.x,p.y,c.z+d.y)
 
 func resolve_rocks(p:Vector3,feet:float):
  for rock in nearby:
@@ -206,7 +266,8 @@ func landscape():
   var base=Vector3(road(z)+1.2,height(road(z),z),z)
   for side in [-1,1]:
    var p=base+Vector3(3.75*side,0,0)
-   blocks.append([p,1.])
+   columns.append(p)
+   blocks.append([p,1.,true])
    for j in 7:
     var w=2. if j in [0,1,6] else 1.44
     piece(0,p+Vector3(0,j-1.,0),Vector3(w,.98,w),"d1c0b3" if j%2 else "b7afad",Vector3.ZERO,1)
@@ -236,8 +297,7 @@ func part(parent,k,p,s,c,r=Vector3.ZERO):
  return a
 func avatar():
  add_child(hero)
- add_child(shade)
- part(shade,2,Vector3.ZERO,Vector3(.96,.038,.61),"39405b")
+
  var navy="202451"
  var red="e32821"
  var gold="ffbf42"
@@ -502,8 +562,10 @@ func locomotion(move:Vector3,dt:float):
   if displacement!=Vector3.ZERO:
    p=resolve_rocks(p+displacement/count,feet_y)
    for row in blocks:
+    if row.size()>2:continue
     var off=p-Vector3(row[0].x,0,row[0].z)
     if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
+   for c in columns:p=resolve_column(p,c,feet_y)
    p=p.limit_length(64)
   support_y=surface(p)
   if feet_y<=support_y or (not airborne and feet_y-support_y<.065):
@@ -531,8 +593,12 @@ func locomotion(move:Vector3,dt:float):
  var weight=moving*(1.-air)
  var bounce=cos(2.*TAU*(travel-stance*.5))
  var bob=lerpf(.015*bounce,-.045*bounce,run)
- hero.position=Vector3(p.x,h+.049+lift+.029*(1.-moving)*(1.-air)+weight*(bob-.029-.022*run)-landing*.105,p.z)
- shade.position=Vector3(p.x,h+.073,p.z)
+ var base_y=h+.049+lift+.029*(1.-moving)*(1.-air)+weight*(bob-.029-.022*run)-landing*.105
+ # Lower the hips with the soles so neither leg is forced beyond its reach.
+ var low=minf(sole_surface(p+hero.basis.x*.124),sole_surface(p-hero.basis.x*.124))
+ var correction=clampf(low-h,-.115,.045)*(1.-moving)
+ hero.position=Vector3(p.x,base_y+(BOOT_HEIGHT-.164+correction)*(1.-air),p.z)
+ RenderingServer.global_shader_parameter_set("contact_center",Vector4(p.x,h,p.z,1.-.6*clampf(lift/1.7,0.,1.)))
  var swing_wave=-sin(TAU*(travel-stance*.5-.028))*weight
  var drive=clampf(-acceleration.dot(hero.basis.z)*.0028,-.095,.095)
  var sway=shift*weight*lerpf(.028,.012,run)
@@ -552,7 +618,22 @@ func locomotion(move:Vector3,dt:float):
   var forward=lerpf(reach_foot*moving,side*(.19-.33*kick),air)
   var foot=p+hero.basis*Vector3(.124*side,0,-forward)
   var rise=arc*arc*lerpf(.115,.30,run)*(1.+.38*cos(PI*u))*moving
-  var ankle_y=lerpf(clampf(surface(foot),h-.10,h+.18)+.164+rise,h+lift+.31+.074*side,air)
+  var under=sole_surface(foot)
+  var toe=sole_surface(foot-hero.basis.z*.19)
+  var heel=sole_surface(foot+hero.basis.z*.10)
+  var slope=clampf(atan2(toe-heel,.29),-.48,.48)
+  var tilt=slope*(1.-air)*(1.-arc*moving)
+  l[6]=lerpf(l[6],tilt,1.-exp(-22.*step))
+  var contact=maxf(under,maxf(toe-.19*sin(l[6]),heel+.10*sin(l[6])))
+  var ankle_floor=contact+BOOT_HEIGHT*cos(l[6])
+  if not nearby.is_empty() and air<.95:
+   # Place the whole sole against the slope, including its inside edge.
+   var pitch_basis=hero.basis*Basis(Vector3.RIGHT,l[6])
+   for x in [-.1015,.1015]:
+    for z in [-.2055,0.,.1135]:
+     var edge=pitch_basis*Vector3(x,-BOOT_HEIGHT,z)
+     ankle_floor=maxf(ankle_floor,sole_surface(foot+edge)-edge.y)
+  var ankle_y=lerpf(clampf(ankle_floor,h-.14+BOOT_HEIGHT,h+.18+BOOT_HEIGHT)+rise,h+lift+.31+.074*side,air)
   l[0].position.x=.124*side+sway*.5
   l[0].position.y=.82+side*sway*.38
   var down=hero.position.y+l[0].position.y-ankle_y
@@ -560,10 +641,6 @@ func locomotion(move:Vector3,dt:float):
   var hip=atan2(forward,down)+bend
   l[0].rotation.x=hip
   l[1].rotation.x=-2.*bend
-  var toe=foot-hero.basis.z*.12
-  var slope=clampf(atan2(surface(toe)-surface(foot),.12),-.42,.42)
-  var tilt=slope*(1.-air)*(1.-arc*moving)
-  l[6]=lerpf(l[6],tilt,1.-exp(-22.*step))
   var roll=arc*(.26*cos(PI*(1.-u))-.17)*weight
   l[4].rotation.x=2.*bend-hip+roll-.28*air+l[6]
   l[2].rotation.x=-side*swing_wave*lerpf(.32,.77,run)-.14-.35*air*side-.20*landing+.46*kick*side
@@ -602,6 +679,7 @@ func _ready():
  sun.rotation_degrees=Vector3(-50,-37,0)
  sun.light_color=Color("ffedcc")
  add_child(sun)
+ build_rock_planes()
  landscape()
  avatar()
  var cfg=ConfigFile.new()

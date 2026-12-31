@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
+global uniform vec4 contact_center;
 uniform float wind = 0.0;
 uniform float cutoff = 1000.0;
 uniform bool grain = false;
@@ -21,6 +22,10 @@ void fragment(){
   float noise=fract(sin(dot(mod(p,vec3(119.)),vec3(12.9898,78.233,33.23)))*4375.5);
   c*=0.91+floor(noise*4.)*0.055;
  }
+ vec3 offset=wp-contact_center.xyz;
+ vec2 footprint=offset.xz/vec2(.51,.36);
+ float contact=(1.0-smoothstep(.04,1.0,dot(footprint,footprint)))*(1.0-smoothstep(.10,.52,abs(offset.y)));
+ c*=1.0-.54*contact*contact_center.w;
  float farfade=smoothstep(cutoff*.76,cutoff,d);
  ALBEDO=mix(c,vec3(.69,.76,.98),max(0.62*smoothstep(9.,165.,d),farfade*.65));
 }

@@ -260,6 +260,38 @@ func run():
    else:assert(end>.6)
   print(hz," Hz double jump (m) ",highest)
  print("PASS boost, cooldown and ramp")
+ assert(w.rock_planes.size()>0)
+ var max_gap=0.
+ var checked=0
+ for stone in w.rocks:
+  if stone[0].length()>15 or stone[2]<.16:continue
+  w.reset_motion()
+  w.hero.rotation.y=0.
+  w.hero.position=stone[0]
+  for i in 18:w.locomotion(Vector3.ZERO,1./60)
+  for limb in w.limbs:
+   var gap=10.
+   for x in [-.10,0.,.10]:
+    for z in [-.205,-.10,0.,.113]:
+     var pt=limb[4].to_global(Vector3(x,-.0805,z))
+     gap=minf(gap,pt.y-w.sole_surface(pt))
+   max_gap=maxf(max_gap,absf(gap))
+   checked+=1
+ assert(checked>=20 and max_gap<.005)
+ assert(w.columns.size()==6)
+ for pillar in w.columns:
+  for i in 8:
+   var axis=Vector3.FORWARD.rotated(Vector3.UP,i*PI/4.)
+   var pos=pillar+axis*2.4
+   for j in 22:
+    pos=w.resolve_column(pos-axis*.095,pillar,pillar.y)
+    var d=Vector2(pos.x-pillar.x,pos.z-pillar.z)
+    assert((d-d.clamp(-Vector2.ONE,Vector2.ONE)).length()>=w.BODY_RADIUS-.0001)
+   assert(pos.distance_to(pillar)>1.27)
+  var corner=pillar+Vector3(.96,0,.96)
+  assert(w.resolve_column(corner,pillar,pillar.y+.50).is_equal_approx(corner))
+  assert(w.surface(corner)>=pillar.y+.489)
+ print("PASS sole and pillar contacts: ",checked," boots, max gap ",max_gap)
  print("PASS locomotion")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()

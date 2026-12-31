@@ -41,6 +41,7 @@ jobs:
           grep -q 'PASS rock contacts' /tmp/check.log
           grep -q 'PASS gait and cloth' /tmp/check.log
           grep -q 'PASS boost, cooldown and ramp' /tmp/check.log
+          grep -q 'PASS sole and pillar contacts' /tmp/check.log
           if grep -q 'ERROR:' /tmp/check.log; then exit 1; fi
           mkdir -p ../web
           build="guardian-${GITHUB_SHA:0:12}"
