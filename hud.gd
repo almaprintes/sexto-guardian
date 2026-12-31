@@ -99,6 +99,7 @@ func _draw():
  box(Vector2(44+left_pad,23),Vector2(275,65),dark)
  label("AETHERIA",Vector2(65+left_pad,51),21,gold)
  label("Pradera del Alba",Vector2(65+left_pad,76),18)
+ if not open:draw_pact()
  box(Vector2(size.x-right_pad-325,24),Vector2(280,64),dark)
  label("%d FPS"%w.fps,Vector2(size.x-right_pad-307,51),22)
  label(("Auto " if w.auto_mode else "")+str(w.dist)+" m",Vector2(size.x-right_pad-307,76),17,gold)
@@ -224,3 +225,27 @@ func _input(e):
   last_orbit=p
   w.yaw-=motion.x*.005
   w.pitch=clampf(w.pitch+motion.y*.004,-.18,1.08)
+
+func draw_pact():
+ for i in 5:
+  var shape=PackedVector2Array()
+  for k in 10:
+   shape.append(Vector2(left_pad+224+i*18,53)+Vector2.UP.rotated(k*PI/5.)*(4. if k%2 else 8.5))
+  draw_colored_polygon(shape,gold if w.collected & (1<<i) else Color("667499"))
+ if w.route>=0:return
+ var center=Vector2((size.x+left_pad-right_pad)*.5,55)
+ if w.notice_left>0. or (w.t<3. and w.collected==0):
+  var caption=w.pact_notice if w.notice_left>0. else "El pacto de las cinco estrellas"
+  box(center-Vector2(216,26),Vector2(432,52),dark)
+  centered(caption,center,19,gold)
+ elif w.nearest_star>=0:
+  var i=w.nearest_star
+  var delta=w.sites[i]-w.hero.position
+  var rel=delta.rotated(Vector3.UP,-w.yaw)
+  var arrow=Vector2(rel.x,rel.z).normalized()
+  if arrow.is_zero_approx():arrow=Vector2.UP
+  var at=center-Vector2(115,0)
+  var side=arrow.orthogonal()*9.
+  box(center-Vector2(145,24),Vector2(290,48),dark)
+  draw_colored_polygon(PackedVector2Array([at+arrow*14.,at-arrow*10.+side,at-arrow*6.,at-arrow*10.-side]),gold)
+  centered("%s · %d m"%[w.SITE_NAMES[i],ceili(delta.length())],center+Vector2(17,0),19,Color.WHITE)

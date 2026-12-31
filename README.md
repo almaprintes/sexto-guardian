@@ -1,4 +1,4 @@
-# El sexto guardián 0.7.1
+# El sexto guardián 0.8.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Sin combate ni conexión multijugador.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
 Los pies se apoyan en las caras de las piedras y la sombra se dibuja sobre el escenario. Las bases cuadradas de las columnas bloquean también las esquinas. Puedes saltar por encima, aterrizar en la parte superior y volver a saltar desde ella. Los troncos y pilares siguen bloqueando el paso.
@@ -26,3 +26,9 @@ El cielo es una ilustración panorámica original. El entorno, la ciudad y el av
 ## Escalada
 
 Desde el inicio, avanza hacia el muro a la izquierda del camino. Busca pequeñas grietas en el muro y las juntas entre los bloques de las seis columnas. Un rastro tenue de magnesio señala los apoyos. El personaje alterna las extremidades y ajusta la cadera al alcance de las manos y los pies. La vía del muro serpentea por la cara marcada. En las columnas puedes agarrarte por las cuatro caras y las aristas. Mantén el joystick a izquierda o derecha para rodearlas. Cada paso lateral termina con los cuatro apoyos colocados. Acércate desde el suelo o durante un salto y pulsa Agarrar (E). Lleva la palanca al borde superior o inferior para subir o bajar. El arco dorado cambia a turquesa cuando el recorrido vertical alcanza el 94 %. Desplaza el peso a los lados sin resbalar sobre la presa y suelta el joystick para quedarte colgado. Mantén arriba para superar el borde. Saltar (espacio) impulsa hacia atrás y Soltar (Mayús) deja caer al personaje. Al llegar arriba vuelven los controles normales.
+
+## El pacto de las cinco estrellas
+
+Reto opcional de la Pradera del Alba. Recoge las estrellas en cualquier orden pasando a su lado. Hay una sobre el camino, otra sobre el muro y una en lo alto de una columna de cada arco. La flecha apunta hacia la estrella pendiente más cercana en relación con la cámara. La distancia incluye la altura. La brújula cede el sitio a los controles mientras escalas.
+
+Al completar el pacto, las esquivas dejan una estela de estrellas doradas. La velocidad y el tiempo de recarga se mantienen. El progreso se guarda en user://pacto.cfg, independiente de los gráficos. Volver al inicio conserva las estrellas. El almacenamiento es local a la instalación o al navegador.

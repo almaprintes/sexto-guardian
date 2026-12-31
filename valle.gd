@@ -1116,6 +1116,7 @@ func _ready():
  build_rock_planes()
  landscape()
  avatar()
+ build_pact()
  var cfg=ConfigFile.new()
  if cfg.load("user://vista.cfg")==OK:
   auto_mode=cfg.get_value("video","auto",true)
@@ -1159,6 +1160,7 @@ func _process(dt):
  var input=(stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))).limit_length()
  var move=Vector3(input.x,0,input.y).rotated(Vector3.UP,yaw)
  locomotion(move,dt)
+ update_pact(dt)
  var h=height(hero.position.x,hero.position.z)
  # Do not let a rock passing under an airborne player jolt the camera.
  camera_rise=lerpf(camera_rise,feet_y-h,1.-exp(-12.*minf(dt,.05)))
@@ -1196,3 +1198,112 @@ func _process(dt):
  if check_time>.2:
   check_time=0
   update_tiles()
+
+# Optional exploration challenge. Bit positions stay stable across saves.
+var pact_file="user://pacto.cfg"
+var collected=0
+var sites=[]
+var stars=[]
+var nearest_star=-1
+var pact_notice=""
+var notice_left=0.
+var sparks=[]
+var spark_age=[]
+var spark_index=0
+var spark_clock=0.
+const FULL_PACT=31
+const SITE_NAMES=["Camino","Muro","Arco cercano","Arco del sur","Arco del norte"]
+
+func load_pact():
+ var data=ConfigFile.new()
+ collected=0
+ if data.load(pact_file)==OK:
+  var value=data.get_value("pacto","estrellas",0)
+  if value is int and value>=0 and value<=FULL_PACT:collected=value
+
+func star_mesh():
+ var st=SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for i in 10:
+  var a=Vector2.UP.rotated(i*PI/5.)*(.44 if i%2 else 1.)
+  var b=Vector2.UP.rotated((i+1)*PI/5.)*(1. if i%2 else .44)
+  for side in [-1,1]:
+   st.set_color(Color("fff7a4") if i%2 else Color("ffac2d"))
+   st.add_vertex(Vector3(a.x,-a.y,0))
+   st.add_vertex(Vector3(b.x,-b.y,0))
+   st.set_color(Color.WHITE)
+   st.add_vertex(Vector3(0,0,.36*side))
+ var mesh=st.commit()
+ var material=StandardMaterial3D.new()
+ material.vertex_color_use_as_albedo=true
+ material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ material.cull_mode=BaseMaterial3D.CULL_DISABLED
+ mesh.surface_set_material(0,material)
+ return mesh
+
+func add_star(mesh):
+ var star=MeshInstance3D.new()
+ star.mesh=mesh
+ star.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ star.visible=false
+ add_child(star)
+ return star
+
+func build_pact():
+ load_pact()
+ sites=[floor_at(Vector3(road(-5.),0,-5.)),wall+Vector3(0,5.,.43)]
+ for i in [0,3,4]:sites.append(columns[i]+Vector3(0,5.49,.89))
+ var mesh=star_mesh()
+ for site in sites:stars.append(add_star(mesh))
+ for i in 12:
+  sparks.append(add_star(mesh))
+  spark_age.append(1.)
+
+func earn_star(i):
+ collected|=1<<i
+ var data=ConfigFile.new()
+ data.set_value("pacto","estrellas",collected)
+ var saved=data.save(pact_file)==OK
+ notice_left=3.5
+ pact_notice="Estrella del "+SITE_NAMES[i]
+ if collected==FULL_PACT:pact_notice="¡Pacto sellado! Esquiva con estela dorada"
+ if not saved:pact_notice="Estrella obtenida · Sin guardar"
+
+func update_pact(dt):
+ notice_left=maxf(0.,notice_left-dt)
+ var closest=INF
+ nearest_star=-1
+ for i in sites.size():
+  var star=stars[i]
+  if collected & (1<<i):
+   star.visible=false
+   continue
+  var delta:Vector3=sites[i]-hero.position
+  var d=delta.length()
+  if route<0 and absf(delta.y)<.65 and Vector2(delta.x,delta.z).length()<1.05:
+   earn_star(i)
+   star.visible=false
+   continue
+  if d<closest:
+   closest=d
+   nearest_star=i
+  star.visible=d<=dist
+  if star.visible:
+   star.position=sites[i]+Vector3.UP*(1.12+.09*sin(2.6*t+i))
+   star.rotation=Vector3(0,yaw+.48*sin(2.*t+i),.08*sin(t*3.))
+   star.scale=Vector3.ONE*(.31+.023*sin(3.*t+i))
+ if collected!=FULL_PACT:return
+ spark_clock-=dt
+ if dash_time>0. and spark_clock<=0.:
+  spark_clock=.022
+  spark_index=(spark_index+1)%sparks.size()
+  spark_age[spark_index]=0.
+  sparks[spark_index].position=hero.position+hero.basis*Vector3(.2*sin(spark_index*2.),.84+.24*cos(spark_index*3.),.37)
+ for i in sparks.size():
+  if spark_age[i]>=1.:continue
+  spark_age[i]=minf(1.,spark_age[i]+dt/.32)
+  var spark=sparks[i]
+  spark.visible=spark_age[i]<1.
+  spark.position.y+=dt*.42
+  spark.rotation=Vector3(0,yaw,spark_age[i]*2.)
+  spark.scale=Vector3.ONE*maxf(.001,.12*(1.-spark_age[i]))

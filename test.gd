@@ -3,6 +3,7 @@ func _initialize():
  call_deferred("run")
 func run():
  var w=preload("res://valle.tscn").instantiate()
+ w.pact_file="user://test-pacto-"+str(Time.get_ticks_usec())+".cfg"
  root.add_child(w)
  w.hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
  w.hud.size=Vector2(1280,640)
@@ -418,5 +419,45 @@ func run():
  w.yaw=0.
 
  print("PASS locomotion")
+ w.collected=0
+ w.reset_motion()
+ w.hero.position=Vector3.ZERO
+ w.update_pact(.016)
+ assert(w.nearest_star==0 and w.collected==0)
+ for i in [0,1,2,4,3]:
+  var pos=w.sites[i]
+  var before=w.collected
+  w.hero.position=pos-Vector3.UP*4.
+  w.update_pact(.016)
+  assert(w.collected==before)
+  if i>0:
+   var idx=[-1,0,1,4,5][i]
+   w.reset_motion()
+   w.yaw=0.
+   w.hero.position=w.routes[idx][0][0]+Vector3.BACK*1.4
+   for tick in 35:w.locomotion(Vector3.FORWARD,1./60)
+   w.grip_requested=true
+   for tick in 800:
+    w.locomotion(Vector3.FORWARD,1./60)
+    w.update_pact(1./60)
+    if w.route<0:break
+  else:w.hero.position=pos
+  w.update_pact(.016)
+  assert(w.collected==(before|(1<<i)) and not w.stars[i].visible)
+  w.collected=0
+  w.load_pact()
+  assert(w.collected==(before|(1<<i)))
+ assert(w.nearest_star==-1 and w.collected==31)
+ w.reset_motion()
+ w.dash_requested=true
+ w.locomotion(Vector3.RIGHT,.016)
+ w.update_pact(.016)
+ assert(w.sparks.any(func(s):return s.visible))
+ for tick in 40:
+  w.locomotion(Vector3.ZERO,.016)
+  w.update_pact(.016)
+ assert(w.sparks.all(func(s):return not s.visible))
+ DirAccess.remove_absolute(ProjectSettings.globalize_path(w.pact_file))
+ print("PASS pact")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()
