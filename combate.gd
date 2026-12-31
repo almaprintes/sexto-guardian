@@ -149,49 +149,91 @@ func animate(dt):
   if not connected and phase>=hit:
    connected=true
    impact()
- if kicking and stage>=0:
-  kick_pose(phase,strike,heavy)
- else:
-  var load=windup*(1.55 if heavy else 1.)
-  w.torso.rotation.y+=side*(strike*(.96 if heavy else .53)-.41*load)
-  w.torso.rotation.x+=.16*load-(.29 if heavy else .19)*strike
-  w.head.rotation.y=-w.torso.rotation.y*.75
-  for l in w.limbs:
-   var active=l[3]==side
-   var reach=strike if active else 0.
-   var bend=load if active else 0.
-   l[2].rotation.x=lerpf(l[2].rotation.x,.44+reach*(1.43 if heavy else 1.03)-.58*bend,guard)
-   l[5].rotation.x=lerpf(l[5].rotation.x,2.13-1.98*reach-.61*bend,guard)
+ var kick=kicking and stage>=0
+ var load=sin(PI*smoothstep(0.,.39,phase))
+ var drive=smoothstep(.15,.48,phase)*(1.-smoothstep(.50,.96,phase))
+ var spin=0.
+ var leg_side=1. if stage==1 else -1.
+ var raised=0.
+ var hip_angle=side*(.43*drive-.19*load)
+ var twist=side*((.87 if heavy else .67)*drive-.37*load)
+ var shift=Vector3(-side*.047*drive,-.048-.056*load,-.07*drive)
+ if kick:
+  raised=smoothstep(.0,.32,phase)*(1.-smoothstep(.71,1.,phase))
+  # Carry the turn through the strike rather than rewinding it.
+  if heavy:
+   spin=PI*(smoothstep(.035,.55,phase)+smoothstep(.61,1.,phase))
+  hip_angle=spin if heavy else leg_side*(.84*drive-.27*load)
+  twist=spin if heavy else leg_side*(.51*drive-.35*load)
+  shift=Vector3(-leg_side*.105*raised,-.048+.025*raised,-.042*strike)
+ elif stage<0:
+  twist=0.
+  hip_angle=0.
+ shift*=guard
+ w.torso.position+=shift
+ w.torso.rotation.y+=twist*guard
+ w.torso.rotation.x+=(-.10+(.31*raised*cos(spin) if kick else -.05*drive))*guard
+ w.torso.rotation.z+=(-leg_side*.26*raised if kick else side*.11*load)
+ w.head.rotation.y=(-.94*sin(spin) if kick and heavy else -.82*twist)*guard
+ var pelvis=Basis(Vector3.UP,hip_angle)
+ for l in w.limbs:
+  var s=l[3]
+  var foot=l[4].global_position
+  var sole=l[4].global_basis
+  var stance=guard*(1.-w.speed)
+  foot+=w.hero.basis*Vector3(.059*s,0.,.103*s)*stance
+  var hip=Vector3(.124*s,0,0)
+  l[0].position+=shift+pelvis*hip-hip
+  var active=kick and s==leg_side
+  if active:
+   round_kick(l,phase,heavy,foot,sole,raised)
+  else:
+   var swivel=hip_angle*.65
+   if kick:swivel=1.95*raised if heavy else leg_side*1.25*raised
+   w.solve_pair(l[0],l[1],foot,w.hero.basis*Vector3(.37*s,0,-1).rotated(Vector3.UP,swivel),true)
+   l[4].global_basis=Basis(Vector3.UP,swivel)*sole
+  var punching=not kick and stage>=0 and s==side
+  pose_arm(l,phase,punching,heavy,kick,raised)
  if phase>=1.:
   window=.52 if stage<2 and combo>0 and respawn==0. else 0.
   stage=-1
 
-func kick_pose(phase,strike,heavy):
- # Pivot around the planted leg. Camera and targeting keep their own heading.
- var side=1. if stage==1 else -1.
- var chamber=smoothstep(.02,.31,phase)*(1.-smoothstep(.76,1.,phase))
- var spin=smoothstep(.08,.54,phase)*(1.-smoothstep(.66,1.,phase)) if heavy else 0.
- var angle=PI*spin if heavy else side*.13*strike
- var turn=Basis(Vector3.UP,angle)
- var support=Vector3(-side*.124,0,0)
- var hips=support+turn*(-support)*(1.-.55*chamber)
- w.torso.position+=hips
- w.torso.rotation.y+=angle
- w.torso.rotation.x+=(.22*chamber+.15*strike)*(1.-2.*spin)
- w.head.rotation.y=-.83*spin-angle*.16
- for l in w.limbs:
-  var active=l[3]==side
-  l[2].rotation.x=lerpf(l[2].rotation.x,.44+(-.87 if active else .35)*chamber,guard)
-  l[5].rotation.x=lerpf(l[5].rotation.x,2.13-(1.4 if active else .67)*chamber,guard)
-  if not active:
-   l[4].rotation.y=angle*.8
-   continue
-  var hip=hips+turn*Vector3(side*.124,0,0)
-  l[0].position.x=hip.x
-  l[0].position.z=hip.z
-  var thigh=lerpf(1.43+.56*strike,.49-2.16*strike,spin)
-  var knee=lerpf(-1.85+1.69*strike,-1.28+1.14*strike,spin)
-  var flex=lerpf(l[0].rotation.x,thigh,chamber)
-  l[0].basis=turn*Basis(Vector3.UP,.38*spin*strike)*Basis(Vector3.BACK,side*.24*chamber*(1.-strike))*Basis(Vector3.RIGHT,flex)
-  l[1].rotation.x=lerpf(l[1].rotation.x,knee,chamber)
-  l[4].rotation.x=lerpf(l[4].rotation.x,-.52+.72*spin,chamber)
+func pose_arm(l,phase,punching,heavy,kick,raised):
+ var s=l[3]
+ var rest=l[5].to_global(Vector3(0,-.295,0))
+ var fist=w.torso.to_global(Vector3(s*.207,.55,-.32))
+ var pole=w.torso.global_basis*Vector3(s*.32,-1,.18)
+ if punching:
+  var open=smoothstep(0.,.24,phase)*(1.-smoothstep(.27,.53,phase))
+  var hit=smoothstep(.17,.43,phase)*(1.-smoothstep(.52,.92,phase))
+  var sweep=sin(PI*smoothstep(.015,.49,phase))
+  var depth=clampf(offset().length()-.44,.36,.755)
+  var height=1.31 if heavy else 1.15 if stage==1 else 1.25
+  # The fist sweeps across the pad while the elbow stays outside the wrist.
+  var arc=Vector3(s*(.21+.27*sweep-.25*hit),1.33-(.31 if heavy else .11)*open+(height-1.33)*hit,-.32+.14*open-(depth-.32)*hit)
+  fist=w.hero.to_global(arc)
+  pole=w.hero.basis*Vector3(s*(.46+1.1*hit+.42*sweep),-.97+.94*hit,.18-.14*hit)
+ elif not kick:
+  fist=w.hero.to_global(Vector3(s*.23,1.37,-.31))
+  pole=w.hero.basis*Vector3(s*.4,-1.,.04)
+ elif kick and s==(1 if stage==1 else -1):
+  fist=w.torso.to_global(Vector3(s*(.207+.39*raised),.55-.42*raised,-.32+.36*raised))
+  pole=w.torso.global_basis*Vector3(s*.25,-1.,.72)
+ w.solve_pair(l[2],l[5],rest.lerp(fist,guard),pole,false)
+
+func round_kick(l,phase,heavy,foot,sole,raised):
+ var side=l[3]
+ var contact=.57 if heavy else .47
+ var open=smoothstep(.02,contact-.17,phase)
+ var sweep=smoothstep(contact-.20,contact+.025,phase)
+ var fold=smoothstep(contact+.075,.91,phase)
+ var extension=sweep*(1.-fold)
+ var width=side*(.12+.40*open-.52*sweep-.24*fold)
+ var lift=(.41 if heavy else .52)*open+(.52 if heavy else .45)*extension
+ var depth=clampf(offset().length()-.42,.48,.78)
+ var ankle=Vector3(width,.085+lift,-.07-.09*open-(depth-.16)*extension)
+ var aim=foot.lerp(w.hero.to_global(ankle),raised)
+ var pole=Vector3(side*(.99-.67*extension),.35+.64*open,-.78)
+ if heavy:pole.z+=1.36*extension
+ w.solve_pair(l[0],l[1],aim,w.hero.basis*pole,true)
+ l[4].global_basis=sole*Basis(Vector3.UP,-side*.74*raised)*Basis(Vector3.BACK,side*1.24*raised)*Basis(Vector3.RIGHT,-.31*extension)

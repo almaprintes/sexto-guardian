@@ -280,6 +280,12 @@ func landscape():
     piece(0,center,Vector3(width,bed[j+1]-bed[j]-.018,width),"c3b4ab" if j%2 else "b7afad",Vector3.ZERO,1)
    piece(0,p+Vector3(0,3.8,-.721),Vector3(1.12,2.9,.008),"57378c",Vector3.ZERO,1)
    piece(0,p+Vector3(0,4,-.729),Vector3(.47,.47,.008),"ffdd54",Vector3(0,0,.785),1)
+  # Gold keystone and inlaid star on each side of the arch.
+  for face in [-1,1]:
+   var keystone=base+Vector3(0,9.4,.813*face)
+   piece(0,keystone,Vector3(.78,.78,.055),"4c417c",Vector3(0,0,PI/4),1)
+   for arm in 4:
+    piece(0,keystone+Vector3(0,0,.038*face),Vector3(.087,.71 if arm%2==0 else .44,.022),"ffcf56",Vector3(0,0,arm*PI/4),1)
   for j in 17:
    var a=j*PI/16.
    piece(0,base+Vector3(3.75*cos(a),5.65+3.75*sin(a),0),Vector3(1.08,.75,1.6),"e3d4c3" if j%2 else "c5b5b3",Vector3(0,0,a),1)
@@ -303,6 +309,15 @@ func part(parent,k,p,s,c,r=Vector3.ZERO):
  m.roughness=1.
  a.material_override=m
  return a
+# Reuse the eight-sided profile for the jacket, sleeves and boots.
+func tapered(parent,at,scale3,tint,top,bottom):
+ var item=part(parent,1,at,scale3,tint)
+ var shape=meshes[1].duplicate()
+ shape.top_radius=top
+ shape.bottom_radius=bottom
+ item.mesh=shape
+ return item
+
 func avatar():
  add_child(hero)
 
@@ -313,7 +328,11 @@ func avatar():
  var white="e2ecff"
  torso=joint(hero,Vector3(0,.82,0))
  var chest=joint(torso,Vector3(0,-.82,0))
- part(chest,1,Vector3(0,1.04,0),Vector3(.47,.52,.33),navy)
+ tapered(chest,Vector3(0,1.04,0),Vector3(.49,.52,.34),navy,.56,.395)
+ tapered(chest,Vector3(0,.808,0),Vector3(.46,.13,.35),"303b80",.46,.57)
+ part(chest,0,Vector3(0,.883,-.19),Vector3(.092,.092,.032),gold,Vector3(0,0,.785))
+ for side in [-1,1]:
+  part(chest,0,Vector3(side*.088,1.175,-.159),Vector3(.043,.29,.03),"4574bb",Vector3(0,0,-side*.61))
  part(chest,1,Vector3(0,.88,0),Vector3(.51,.095,.37),"275bd6")
  part(chest,0,Vector3(0,1.09,.178),Vector3(.139,.139,.014),gold,Vector3(0,0,.785))
  part(chest,0,Vector3(0,1.09,.187),Vector3(.038,.304,.014),gold)
@@ -328,8 +347,11 @@ func avatar():
   add_lock(face_root,Vector3(.209*sin(a),1.647+rnd(-.05,.05),.213*cos(a)+.045),Vector3(.175,rnd(.31,.44),.17),white if i%3 else "adbde4",Vector3(2.62,a,.45))
  for i in 8:
   add_lock(face_root,Vector3(rnd(-.15,.15),1.82,rnd(-.09,.18)),Vector3(.21,.25,.19),white,Vector3(.64,.1,.56))
+ part(face_root,0,Vector3(0,1.464,-.201),Vector3(.061,.009,.012),"9c5145")
  for s in [-1,1]:
-  part(face_root,0,Vector3(.089*s,1.55,-.202),Vector3(.055,.058,.019),navy)
+  part(face_root,2,Vector3(.088*s,1.55,-.2),Vector3(.085,.074,.034),"fff4ed")
+  part(face_root,0,Vector3(.085*s,1.55,-.216),Vector3(.047,.06,.012),navy)
+  part(face_root,0,Vector3(.085*s-.009,1.565,-.224),Vector3(.015,.017,.007),white)
   part(face_root,0,Vector3(.09*s,1.599,-.195),Vector3(.095,.015,.022),navy,Vector3(0,0,.18*s))
   var leg=joint(hero,Vector3(.124*s,.82,0))
   var knee=joint(leg,Vector3(0,-.37,0))
@@ -339,17 +361,21 @@ func avatar():
   elbow.rotation.x=.44
   var ankle=joint(knee,Vector3(0,-.37,0))
   limbs.append([leg,knee,arm,s,ankle,elbow,0.])
-  part(leg,1,Vector3(0,-.155,0),Vector3(.225,.432,.245),navy)
-  part(knee,1,Vector3(0,-.15,0),Vector3(.189,.345,.2),"313367")
+  tapered(leg,Vector3(0,-.155,0),Vector3(.225,.432,.245),"1b224d",.53,.39)
+  part(knee,2,Vector3(0,-.007,-.021),Vector3(.20,.202,.21),"303770")
+  tapered(knee,Vector3(0,-.15,0),Vector3(.189,.345,.2),"313367",.52,.38)
   part(knee,1,Vector3(0,-.29,0),Vector3(.206,.246,.21),"543543")
   part(knee,1,Vector3(0,-.214,0),Vector3(.22,.045,.225),gold)
   part(ankle,0,Vector3(0,-.023,-.046),Vector3(.203,.115,.319),"382937")
-  part(arm,1,Vector3(0,-.09,0),Vector3(.198,.23,.213),navy)
+  tapered(arm,Vector3(0,-.09,0),Vector3(.198,.23,.213),navy,.54,.42)
+  part(arm,2,Vector3(0,-.03,0),Vector3(.235,.2,.26),"35428a")
+  part(arm,0,Vector3(.105*s,-.03,0),Vector3(.022,.082,.082),gold,Vector3(.785,0,0))
   part(arm,1,Vector3(0,-.18,0),Vector3(.205,.042,.225),gold)
   part(arm,1,Vector3(0,-.259,0),Vector3(.134,.155,.142),skin)
-  part(elbow,1,Vector3(0,-.138,0),Vector3(.147,.226,.155),"432939")
+  tapered(elbow,Vector3(0,-.138,0),Vector3(.159,.226,.163),"583752",.565,.4)
+  part(elbow,2,Vector3(0,0,0),Vector3(.147,.151,.152),skin)
   part(elbow,1,Vector3(0,-.219,0),Vector3(.164,.04,.16),"66f6ff")
-  part(elbow,2,Vector3(0,-.295,0),Vector3(.175,.18,.18),navy)
+  part(elbow,2,Vector3(0,-.295,0),Vector3(.185,.198,.194),"293e77")
 var torso:Node3D
 var velocity=Vector3.ZERO
 var bank=0.
@@ -417,7 +443,7 @@ func secondary(step,motion,turn):
   var response=.68+(i%7)*.078
   locks[i].rotation=Vector3(hair_bend.x*response+sin(phase)*breeze,0,hair_bend.y*response+cos(phase*.93)*breeze)
  var anchor=collar.global_position
- var rear=hero.basis.z
+ var rear=torso.global_basis.z if combat.stage>=0 else hero.basis.z
  var right=hero.basis.x
  if scarf.is_empty() or scarf[0].distance_to(anchor)>1.3:
   scarf.clear()
@@ -837,6 +863,7 @@ func climb(axis:Vector2,step:float):
  lift=maxf(0.,feet_y-support_y)
  var twist=sign_side*sin(phase*TAU)*shift
  torso.position.z=0.
+ torso.position.y=.82
  torso.position.x=0.
  torso.rotation=Vector3(-.12-.12*tuck-.21*sin(PI*progress)*float(mantle),-.24*twist,-.12*twist)*(1.-stand)
  head.rotation=Vector3(.32-.09*tuck,.24*twist,.06*twist)*(1.-stand)
@@ -1048,6 +1075,7 @@ func locomotion(move:Vector3,dt:float):
  var drive=clampf(-acceleration.dot(hero.basis.z)*.0028,-.095,.095)
  var sway=shift*weight*lerpf(.028,.012,run)
  torso.position.z=0.
+ torso.position.y=.82
  torso.position.x=sway
  torso.rotation=Vector3(-.16*run-drive-.28*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),-.14*swing_wave,bank-sway*.85)
  head.rotation=Vector3(-torso.rotation.x*.64,-torso.rotation.y*.74+clampf(turn*.12,-.19,.19),-torso.rotation.z*.48)
@@ -1090,6 +1118,7 @@ func locomotion(move:Vector3,dt:float):
   l[1].rotation.x=-2.*bend
   var roll=arc*(.26*cos(PI*(1.-u))-.17)*weight
   l[4].rotation=Vector3(2.*bend-hip+roll-.28*air+l[6],0,0)
+  l[2].rotation=Vector3(0.,0.,side*.15)
   l[2].rotation.x=-side*swing_wave*lerpf(.32,.77,run)-.14-.35*air*side-.20*landing+.46*kick*side
   l[5].rotation.x=.34+.65*run+.24*air-.13*side*swing_wave
  combat.animate(step)

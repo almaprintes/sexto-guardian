@@ -547,5 +547,41 @@ func run():
   w.locomotion(Vector3.ZERO,dt)
   assert(fighter.stage==-1 and fighter.queued.is_empty() and fighter.hp==100)
  print("PASS kick combos")
+ # Check lateral wind-up, elbow bend, guard and kick recovery across frame rates.
+ for hz in [30,60,120]:
+  var dt=1./hz
+  var opponent=w.combat
+  for kicks in [false,true]:
+   w.reset_motion()
+   w.hero.rotation.y=0.
+   w.hero.position=opponent.target.position+Vector3.BACK*1.04
+   opponent.hp=100
+   w.locomotion(Vector3.ZERO,dt)
+   for i in 3:opponent.attack(kicks)
+   var widths=[0.,0.,0.]
+   var impacts=0
+   for tick in hz*2:
+    w.locomotion(Vector3.ZERO,dt)
+    var index=opponent.stage
+    if index<0:continue
+    var which=1 if index==1 or (not kicks and index==2) else 0
+    var limb=w.limbs[which]
+    var tip=limb[4].global_position if kicks else limb[5].to_global(Vector3(0,-.295,0))
+    var local=w.hero.to_local(tip)
+    if not opponent.connected:widths[index]=maxf(widths[index],absf(local.x))
+    if opponent.flash==.25:
+     impacts+=1
+     assert(widths[index]>(.35 if kicks else .295))
+     assert(absf(local.x)<.12 and local.z<-.47)
+     if not kicks:
+      assert(limb[5].rotation.x>1.)
+      var other=w.limbs[1-which][5].to_global(Vector3(0,-.295,0))
+      assert(w.hero.to_local(other).y>1.24)
+   assert(impacts==3)
+   for tick in hz:w.locomotion(Vector3.ZERO,dt)
+   assert(absf(w.torso.position.y-.82)<.001)
+   assert(w.hero.basis.z.dot(Vector3.BACK)>.999)
+   opponent.hp=100
+ print("PASS hooks and lateral kicks")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()

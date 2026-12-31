@@ -17,9 +17,11 @@ float strata(vec2 uv){
  return mix(mix(fleck(cell),fleck(cell+vec2(1,0)),f.x),
             mix(fleck(cell+vec2(0,1)),fleck(cell+vec2(1,1)),f.x),f.y);
 }
+varying float local_height;
 varying vec3 wp;
 varying vec3 n;
 void vertex(){
+ local_height=VERTEX.y+.5;
  wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
  float phase=TIME*2.1+wp.x*0.7+wp.z*0.54;
@@ -45,6 +47,15 @@ void fragment(){
   vec3 p=floor(wp*8.);
   float noise=fract(sin(dot(mod(p,vec3(119.)),vec3(12.9898,78.233,33.23)))*4375.5);
   c*=0.91+floor(noise*4.)*0.055;
+ }
+ // Fade from shaded roots to sunlit tips. One extra fleck per canopy pixel.
+ if(wind>.2){
+  c*=mix(vec3(.64,.74,.72),vec3(1.09,1.06,.94),smoothstep(.0,.85,local_height));
+ }else if(wind>0.){
+  float leaf=fleck(floor(wp.xz*15.)+floor(wp.y*17.));
+  float light=smoothstep(.13,.96,local_height+.19*(leaf-.5));
+  c*=mix(vec3(.83,.63,.74),vec3(1.08,1.06,.93),light);
+  c+=vec3(.11,.095,.044)*step(.83,leaf)*light;
  }
  vec3 offset=wp-contact_center.xyz;
  vec2 footprint=offset.xz/vec2(.51,.36);

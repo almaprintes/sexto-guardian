@@ -1,4 +1,4 @@
-# El sexto guardián 0.10.0
+# El sexto guardián 0.11.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
 Los pies se apoyan en las caras de las piedras y la sombra se dibuja sobre el escenario. Las bases cuadradas de las columnas bloquean también las esquinas. Puedes saltar por encima, aterrizar en la parte superior y volver a saltar desde ella. Los troncos y pilares siguen bloqueando el paso.
@@ -40,3 +40,9 @@ Desde el inicio sigue el camino. El muñeco con sombrero de paja está a la dere
 Acércate hasta que aparezca «¡En alcance!» y pulsa Golpe (F) tres veces. Se pueden anticipar las siguientes pulsaciones. Cada impacto comprueba el alcance y la dirección. El combo de puños suma 60 puntos (12, 16 y 32). Pulsa Patada (G) tres veces para golpear con la izquierda, luego con la derecha y rematar con una patada de media vuelta (14, 18 y 36). Cambiar de botón inicia la otra secuencia. Cada remate provoca un destello circular y un retroceso mayor del muñeco. El muñeco recupera sus 100 puntos tras caer. Saltar o esquivar interrumpe el ataque. El entrenamiento es independiente del pacto.
 
 Al reunir las cinco estrellas, cada esquiva despliega cinco cintas de luz desde la espalda y una lluvia de estrellas que se apaga al terminar. Las partidas de la versión anterior conservan la recompensa.
+
+## Animación de combate y primera revisión visual
+
+Los puños describen un gancho con el codo flexionado y la mano contraria junto a la cara. La patada se prepara por fuera y barre hacia el muñeco mientras pivota el pie de apoyo. El remate continúa el giro tras el impacto. El movimiento de la cámara es independiente. Se conservan el daño y el ritmo de los combos.
+
+El guardián lleva chaqueta entallada, hombreras y protecciones articuladas. La pradera incorpora variación de luz en la vegetación y estrellas doradas en la clave de los arcos.
