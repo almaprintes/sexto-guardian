@@ -1,4 +1,4 @@
-# El sexto guardián 0.13.0
+# El sexto guardián 0.14.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 Tras el primer arco del camino hacia el norte, el Centinela de ribetes turquesa patrulla la pradera. Acércate y pulsa «Desafiar patrulla» (R) para luchar allí mismo. Puedes retirarte con el botón o alejándote del puesto. Tras una victoria vuelve cuando lleves 30 segundos fuera de su zona.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
@@ -57,3 +57,9 @@ El aviso de ataque se llena hasta el impacto. Mantén Guardia (B) frente al riva
 ## Daño flotante
 
 Cada impacto confirmado muestra su propia cifra con contorno oscuro. Los puños usan amarillo y las patadas turquesa. Los remates tienen mayor tamaño y duran 1,25 segundos. El resto dura un segundo. Las cifras se alternan a ambos lados del impacto y siguen visibles aunque termine el duelo.
+
+## Progreso del guardián
+
+Toca el nivel en la esquina superior izquierda fuera del combate para asignar puntos o recuperarlos gratis. Ganar al Centinela concede 40 XP, a Colmillo 60 XP y a la patrulla 50 XP. Cada rival derrotado cuenta una sola vez por encuentro, incluso si sales antes de la siguiente ronda. El muñeco, las retiradas y las derrotas no dan XP.
+
+El primer nivel cuesta 100 XP y cada siguiente, 20 más. El excedente se conserva. Cada nivel concede un punto. Puños y Patadas suman 1 de daño a cada impacto de su tipo por punto. Vitalidad añade 5 de vida inicial por punto en cada combate. El juego guarda las victorias y las mejoras en el almacenamiento local de la aplicación, por separado del pacto y de los gráficos. No hay sincronización entre dispositivos.

@@ -736,5 +736,44 @@ func run():
  for i in 601:guard.tick(.05)
  assert(guard.rest==0.)
  print("PASS patrol")
+ # Three full duel pairs, another Centinela and one patrol win.
+ var growth=w.growth
+ assert(growth.level==4 and growth.xp==30 and growth.available()==3 and growth.saved)
+ var skill_touch=InputEventScreenTouch.new()
+ skill_touch.index=7
+ skill_touch.pressed=true
+ skill_touch.position=w.hud.level_rect().get_center()
+ w.hud._input(skill_touch)
+ assert(w.hud.open and w.hud.skills_open)
+ var panel=w.hud.size/2-Vector2(319,245)
+ for i in [0,1,2,0]:
+  skill_touch.position=panel+Vector2(543,153+83*i)
+  w.hud._input(skill_touch)
+ assert(growth.ranks==[1,1,1] and growth.available()==0)
+ skill_touch.position=panel+Vector2(463,436)
+ w.hud._input(skill_touch)
+ assert(not w.hud.open)
+ var reload_growth=preload("res://progresion.gd").new()
+ reload_growth.restore(growth.path)
+ assert(reload_growth.level==4 and reload_growth.xp==30 and reload_growth.ranks==[1,1,1])
+ guard.start()
+ assert(guard.life==105)
+ w.hero.position=guard.enemy.position+Vector3.BACK
+ for kick in [false,true]:
+  w.combat.kicking=kick
+  w.combat.stage=0
+  w.combat.impact()
+  assert(w.combat.last_hit==(15 if kick else 13))
+ w.combat.hp=0
+ guard.on_hit()
+ guard.on_hit()
+ assert(growth.xp==70)
+ guard.leave()
+ growth.refund()
+ assert(growth.available()==3 and growth.max_life()==100)
+ reload_growth.restore(growth.path)
+ assert(reload_growth.available()==3 and reload_growth.xp==70)
+ DirAccess.remove_absolute(ProjectSettings.globalize_path(growth.path))
+ print("PASS progression")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
  quit()

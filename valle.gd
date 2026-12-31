@@ -23,6 +23,7 @@ var stick=Vector2.ZERO
 var joystick=-1
 var orbit=-1
 var hud
+var growth=preload("res://progresion.gd").new()
 var duel=preload("res://duelo.gd").new()
 var combat=preload("res://combate.gd").new()
 var auto_mode=true
@@ -1168,6 +1169,7 @@ func _ready():
  add_child(combat)
  combat.setup(self)
  duel.setup(self)
+ growth.restore(pact_file.get_basename()+"-progreso.cfg")
  var cfg=ConfigFile.new()
  if cfg.load("user://vista.cfg")==OK:
   auto_mode=cfg.get_value("video","auto",true)

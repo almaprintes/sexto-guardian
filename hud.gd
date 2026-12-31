@@ -94,14 +94,61 @@ func grip_button(p,caption):
  draw_circle(p,58,Color("145264"))
  draw_arc(p,61,0,TAU,80,Color("74fbe9"),6,true)
  centered(caption,p,21,Color.WHITE)
+var skills_open=false
+var mint=Color("74fbe9")
+
+func level_rect():
+ return Rect2(left_pad+44,23,275,69)
+
+func draw_level():
+ var g=w.growth
+ var origin_at=level_rect().position
+ var accent=mint if g.available()>0 else gold
+ centered("Nv. %d"%g.level+(" +" if g.available()>0 else ""),origin_at+Vector2(216,46),19,accent)
+ var line=origin_at+Vector2(20,61)
+ draw_line(line,line+Vector2(235,0),Color("435477"),4)
+ draw_line(line,line+Vector2(235.*g.xp/g.needed(),0),accent,4)
+
+func draw_skills(a):
+ var g=w.growth
+ var points=g.available()
+ label("Guardián   ·   Nivel %d"%g.level,a+Vector2(32,52),30,gold)
+ centered("%d punto%s libre%s"%[points,"" if points==1 else "s","" if points==1 else "s"],a+Vector2(506,41),22,mint)
+ label("%d / %d XP"%[g.xp,g.needed()],a+Vector2(34,91),20)
+ var bar=a+Vector2(213,84)
+ draw_line(bar,bar+Vector2(389,0),Color("435477"),10)
+ draw_line(bar,bar+Vector2(389.*g.xp/g.needed(),0),mint,10)
+ for i in 3:
+  var row=a+Vector2(32,116+83*i)
+  box(row,Vector2(574,74),Color("27395c"))
+  label(["Puños","Patadas","Vitalidad"][i],row+Vector2(19,31),23,Color.WHITE)
+  label(["+1 de daño por puñetazo","+1 de daño por patada","+5 de vida al iniciar el combate"][i],row+Vector2(19,58),18,Color("c4d2ec"))
+  centered("Rango %d"%g.ranks[i],row+Vector2(374,37),19,gold)
+  box(row+Vector2(456,7),Vector2(110,60),mint if points else Color("405274"))
+  centered("+ 1",row+Vector2(511,37),25,dark if points else Color("a6b1c8"))
+ centered("Gana duelos o vence a la patrulla para conseguir XP." if g.saved else "No se ha podido guardar el progreso local.",a+Vector2(319,383),19,Color.WHITE if g.saved else Color("ff9980"))
+ box(a+Vector2(32,407),Vector2(274,59),Color("34466a"))
+ centered("Recuperar puntos",a+Vector2(169,436),21,Color.WHITE)
+ box(a+Vector2(320,407),Vector2(286,59),gold)
+ centered("Volver",a+Vector2(463,436),23,dark)
+
+func skills_input(q):
+ for i in 3:
+  if Rect2(488,123+83*i,110,60).has_point(q):w.growth.improve(i)
+ if Rect2(32,407,274,59).has_point(q):w.growth.refund()
+ if Rect2(320,407,286,59).has_point(q):
+  skills_open=false
+  open=false
+
 func _draw():
  if portrait():
   box(Vector2(32,40),Vector2(620,72),dark)
   label("Gira el móvil para explorar Aetheria",Vector2(60,86),29,gold)
   return
  var m=size/2
- box(Vector2(44+left_pad,23),Vector2(275,65),dark)
- label("AETHERIA",Vector2(65+left_pad,51),21,gold)
+ box(level_rect().position,level_rect().size,dark)
+ draw_level()
+ label("AETHERIA" if w.growth.saved else "Sin guardar",Vector2(65+left_pad,51),21,gold if w.growth.saved else Color("ff9980"))
  label("Pradera del Alba",Vector2(65+left_pad,76),18)
  if not open:
   if not w.duel.active:draw_pact()
@@ -139,6 +186,9 @@ func _draw():
  draw_rect(Rect2(Vector2.ZERO,size),Color("0a122788"))
  var a=m-Vector2(319,245)
  box(a,Vector2(638,490),dark)
+ if skills_open:
+  draw_skills(a)
+  return
  label("Gráficos",a+Vector2(38,59),34,gold)
  label("v"+str(ProjectSettings.get_setting("application/config/version")),a+Vector2(517,54),19)
  for i in 4:
@@ -196,6 +246,9 @@ func _input(e):
   return
  if open:
   var q=p-size/2+Vector2(319,245)
+  if skills_open:
+   if not drag:skills_input(q)
+   return
   if not drag and q.x>30 and q.x<610:
    if q.y>=92 and q.y<=160:
     var i=clampi(int((q.x-32)/145.),0,3)
@@ -223,6 +276,10 @@ func _input(e):
  if not drag:
   if p.y<106 and p.x>size.x-right_pad-330:
    reset()
+   open=true
+  elif level_rect().has_point(p) and not w.duel.active and w.route<0 and w.lift==0.:
+   reset()
+   skills_open=true
    open=true
   elif w.duel.can_challenge() and patrol_rect().has_point(p):
    reset()
@@ -369,7 +426,7 @@ func draw_duel():
   var left=pos+Vector2(-203+i*212,10)
   centered(("Tú" if i==0 else d.NAMES[d.round_id])+"  "+str(hp),left+Vector2(96,-19),16,Color.WHITE)
   draw_rect(Rect2(left,Vector2(194,11)),Color("533248"))
-  draw_rect(Rect2(left,Vector2(hp*1.94,11)),Color("48e5ce") if i==0 else Color("ff7558"))
+  draw_rect(Rect2(left,Vector2(194.*hp/(w.growth.max_life() if i==0 else 100),11)),Color("48e5ce") if i==0 else Color("ff7558"))
  var text=""
  var tone=gold
  if d.over():
@@ -385,6 +442,9 @@ func draw_duel():
  if text!="":
   box(pos+Vector2(-163,51),Vector2(326,47),dark)
   centered(text,pos+Vector2(0,73),19,tone)
+ if d.state=="won":
+  box(pos+Vector2(-186,104),Vector2(372,47),dark)
+  centered(w.growth.reward,pos+Vector2(0,127),21,mint)
  if d.state=="windup":
   draw_rect(Rect2(pos+Vector2(-142,92),Vector2(284*(1.-d.timer/d.duration),4)),tone)
  if d.hurt>0.:draw_rect(Rect2(Vector2.ZERO,size),Color(1,.17,.08,d.hurt*.62),false,19.)

@@ -127,6 +127,7 @@ func impact():
  knock_axis=Vector3.UP.cross(v.normalized())
  impact_point=target.position+Vector3.UP*(.99 if kicking else 1.21)-v.normalized()*.4
  last_hit=KICK_POWER[stage] if kicking else POWER[stage]
+ last_hit+=w.growth.ranks[1 if kicking else 0]
  w.hud.show_damage(impact_point,last_hit,kicking,finisher)
  hp=maxi(0,hp-last_hit)
  damage+=last_hit

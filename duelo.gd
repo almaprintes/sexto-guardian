@@ -128,7 +128,7 @@ func challenge():
  c.respawn=0.
  c.result_time=0.
  c.locked=true
- life=100
+ life=w.growth.max_life()
  count=0
  heavy=false
  hurt=0.
@@ -159,7 +159,7 @@ func begin_round(index):
  enemy.rotation.x=0.
  enemy.scale=Vector3.ONE*(1. if index==0 else .96)
  trim.albedo_color=Color("b83849" if index==0 else "7356bc")
- life=100
+ life=w.growth.max_life()
  c.hp=100
  c.respawn=0.
  c.flash=0.
@@ -245,8 +245,10 @@ func strike():
  change("recover",.86 if round_id==0 else .56)
 
 func on_hit():
+ if not active or over():return
  if c.hp==0:
   change("won",2.)
+  w.growth.victory(50 if field else 40 if round_id==0 else 60)
   block(false)
   c.queued.clear()
  elif c.finisher:
