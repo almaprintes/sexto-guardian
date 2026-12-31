@@ -1,0 +1,339 @@
+extends Node3D
+var groups={}
+var tiles=[]
+var blocks=[]
+var meshes=[]
+var rng=RandomNumberGenerator.new()
+var hero=Node3D.new()
+var cam=Camera3D.new()
+var limbs=[]
+var scarf=[]
+var t=0.0
+var yaw=0.0
+var pitch=0.16
+var travel=0.0
+var speed=0.0
+var stick=Vector2.ZERO
+var joystick=-1
+var orbit=-1
+var hud
+var auto_mode=true
+var dist=64
+var timer=0.0
+var frames=0
+var fps=0
+var high=0
+var low=0
+var check_time=0.0
+var shade=Node3D.new()
+func rnd(a,b):
+ return rng.randf_range(a,b)
+func height(x,z):
+ return 0.64*sin(z*.135)+0.5*sin(x*.21+z*.074)+2.2*sin(x*.086)*sin(z*.093)
+func floor_at(p):
+ return Vector3(p.x,height(p.x,p.z),p.z)
+func road(z):
+ return 3.2*sin(-z*.105)
+func mat(wind=0.,grain=false):
+ var m=ShaderMaterial.new()
+ m.shader=preload("res://world.gdshader")
+ m.set_shader_parameter("wind",wind)
+ m.set_shader_parameter("grain",grain)
+ return m
+func piece(k,p,s,c,r=Vector3.ZERO,kind=0):
+ var cell=Vector2i(floor(p.x/16),floor(p.z/16)) if kind>0 else Vector2i.ZERO
+ var key=Vector4i(k,kind,cell.x,cell.y)
+ if not groups.has(key):groups[key]=[]
+ groups[key].append([Transform3D(Basis.from_euler(r).scaled_local(s),p),Color(c)])
+func batch():
+ for key in groups:
+  var items=groups[key]
+  var mm=MultiMesh.new()
+  mm.transform_format=MultiMesh.TRANSFORM_3D
+  mm.use_colors=true
+  mm.mesh=meshes[key.x]
+  mm.instance_count=items.size()
+  for i in items.size():
+   mm.set_instance_transform(i,items[i][0])
+   mm.set_instance_color(i,items[i][1])
+  var node=MultiMeshInstance3D.new()
+  node.multimesh=mm
+  node.material_override=mat(.31 if key.y==2 else .045 if key.y==3 else 0.,key.y!=2)
+  add_child(node)
+  if key.y>0:tiles.append([node,Vector3(key.z*16+8,0,key.w*16+8),key.y])
+ groups.clear()
+func ground():
+ var st=SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var colors=["83b039","90ba42","89b638","97bd44","749f36"]
+ for x in range(-90,90,2):
+  for z in range(-90,90,2):
+   var u=sin(x*.39+z*.23)*cos(z*.56)
+   var col=Color(colors[rng.randi_range(0,4)]).lerp(Color("d3c743"),.42*max(u,0.))
+   for q in [Vector3(0,0,0),Vector3(1,0,0),Vector3(0,0,1),Vector3(1,0,1),Vector3(0,0,1),Vector3(1,0,0)]:
+    var p=floor_at(Vector3(x,0,z)+q*2)
+    st.set_color(col)
+    st.set_normal(Vector3(height(p.x-.5,p.z)-height(p.x+.5,p.z),1,height(p.x,p.z-.5)-height(p.x,p.z+.5)).normalized())
+    st.add_vertex(p)
+ var a=MeshInstance3D.new()
+ a.mesh=st.commit()
+ a.material_override=mat(0.,true)
+ add_child(a)
+ for i in range(-145,146):
+  var z=i*.52
+  for j in range(-3,4):
+   if abs(j)==3 and rnd(0,1)<.47:continue
+   var x=road(z)+(j+(i%2)*.22)*.69
+   var rot=Vector3(height(x,z-.5)-height(x,z+.5),rnd(-.05,.05),height(x+.5,z)-height(x-.5,z))
+   piece(0,floor_at(Vector3(x,-0,z))-Vector3(0,.046,0),Vector3(.68,.16,.51),["d1b995","bea888","e2c6a2","c7a982","ead3ae"].pick_random(),rot,1)
+func tree(x,z,h):
+ var p=floor_at(Vector3(x,0,z))
+ blocks.append([p,.38*h])
+ piece(1,p+Vector3(0,1.8,0)*h,Vector3(.73,4.2,.7)*h,"654045",Vector3(0,0,.07),1)
+ for i in 5:
+  var b=i*TAU/5
+  var q=Vector3(sin(b),0,cos(b))
+  piece(1,p+(Vector3(0,2.7,0)+q*.63)*h,Vector3(.32,2.2,.32)*h,"73453b",Vector3(.78,b,0),1)
+  for j in 3:
+   var y=rnd(3.2,4.6)+j*.5
+   var tone=["ce621d","f39a14","ffca25","ffe55a"][clampi(int((y-3.1)*1.6),0,3)]
+   piece(2,p+(Vector3(0,y,0)+q*rnd(.65,2.3))*h,Vector3(rnd(2.,3.8),rnd(1.1,2.1),2.6)*h,tone,Vector3(0,b,0),3)
+ piece(2,p+Vector3(0,5.6,0)*h,Vector3(3.6,1.8,3.8)*h,"ffdc37",Vector3.ZERO,3)
+ piece(2,p+Vector3(0,.02,0),Vector3(6*h,.09,5*h),"668538",Vector3.ZERO,1)
+func castle(p,s):
+ for i in 24:
+  var a=i*TAU/24
+  var q=Vector3(sin(a),0,cos(a))
+  var h=rnd(6,15)
+  piece(1,p+(q*8-Vector3(0,h*.5,0))*s,Vector3(5,h,5)*s,"59648d")
+  piece(1,p+(q*8+Vector3(0,.1,0))*s,Vector3(5.2,.65,5.2)*s,"96bb54")
+  if i%6==1:
+   for j in 4:
+    piece(0,p+(q*(10.3+j*.18)-Vector3(0,12,j*.21))*s,Vector3(.95,24,.75)*s,["77c7f5","a7edff","efffff","59adee"][j])
+ piece(1,p,Vector3(18,2,18)*s,"e8d7b6")
+ for i in 18:
+  var x=rnd(-6,6)
+  var z=rnd(-5,5)
+  var h=13-abs(x)-abs(z)*.7+rnd(-2,3)
+  var q=p+Vector3(x,0,z)*s
+  for d in [[h*.5,2.,h,"ffeed0"],[h,2.4,.6,"f2b34e"],[h*.7,2.04,.45,"b88755"]]:
+   piece(1,q+Vector3(0,d[0],0)*s,Vector3(d[1],d[2],d[1])*s,d[3])
+  piece(3,q+Vector3(0,h+1.9,0)*s,Vector3(2.55,3.7,2.55)*s,"4255aa")
+  piece(1,q+Vector3(0,h+4,0)*s,Vector3(.13,1.7,.13)*s,"ffda54")
+func landscape():
+ ground()
+ castle(Vector3(13,10,-112),1.25)
+ castle(Vector3(-62,14,-129),.52)
+ castle(Vector3(103,14,61),.94)
+ tree(-4.9,-4,1.3)
+ tree(6,-13,1.)
+ for i in 155:
+  var x=rnd(-74,74)
+  var z=rnd(-74,74)
+  if abs(x-road(z))>5 and Vector2(x,z).length()>13:tree(x,z,rnd(.65,1.52))
+ for i in 10500:
+  var x=rnd(-65,65)
+  var z=rnd(-65,65)
+  if i<3200:
+   x*=.32
+   z*=.32
+  if abs(x-road(z))<rnd(1.7,2.4):continue
+  var p=floor_at(Vector3(x,0,z))
+  if i%67==0:
+   var s=rnd(.32,1.4)
+   piece(2,p,Vector3(1.5,s,1.3)*s,"838298",Vector3(0,x,0),1)
+   blocks.append([p,.62*s])
+   continue
+  var h=rnd(.18,.5)
+  for j in 3:
+   piece(4,p+Vector3((j-1)*.12,h*.4,0),Vector3(.14,h,.08),["638b20","bad935","d7e74b","97cd35"].pick_random(),Vector3(.2,x,.5-j*.5),2)
+  if i%5==1:
+   piece(2,p+Vector3(0,h,0),Vector3(.19,.13,.19),["fbf8dc","8297ff","ffd042","7163ed"].pick_random(),Vector3.ZERO,2)
+ for z in [-22,22,-49]:
+  var base=Vector3(road(z),height(road(z),z),z)
+  for side in [-1,1]:
+   var p=base+Vector3(3.75*side,0,0)
+   blocks.append([p,1.])
+   for j in 7:
+    var w=2. if j in [0,1,6] else 1.44
+    piece(0,p+Vector3(0,j-1.,0),Vector3(w,.98,w),"d1c0b3" if j%2 else "b7afad",Vector3.ZERO,1)
+   piece(0,p+Vector3(0,3.8,.78),Vector3(1.12,2.9,.09),"57378c",Vector3.ZERO,1)
+   piece(0,p+Vector3(0,4,.86),Vector3(.47,.47,.07),"ffdd54",Vector3(0,0,.785),1)
+  for j in 17:
+   var a=j*PI/16.
+   piece(0,base+Vector3(3.75*cos(a),5.65+3.75*sin(a),0),Vector3(1.08,.75,1.6),"e3d4c3" if j%2 else "c5b5b3",Vector3(0,0,a),1)
+ batch()
+func joint(parent,p):
+ var n=Node3D.new()
+ parent.add_child(n)
+ n.position=p
+ return n
+func part(parent,k,p,s,c,r=Vector3.ZERO):
+ var a=MeshInstance3D.new()
+ a.mesh=meshes[k]
+ parent.add_child(a)
+ a.position=p
+ a.scale=s
+ a.rotation=r
+ var m=StandardMaterial3D.new()
+ m.specular_mode=BaseMaterial3D.SPECULAR_DISABLED
+ m.albedo_color=Color(c)
+ m.roughness=1.
+ a.material_override=m
+ return a
+func avatar():
+ add_child(hero)
+ add_child(shade)
+ part(shade,2,Vector3.ZERO,Vector3(.96,.038,.61),"39405b")
+ var navy="202451"
+ var red="e32821"
+ var gold="ffbf42"
+ var skin="efaa79"
+ var white="e2ecff"
+ part(hero,1,Vector3(0,1.04,0),Vector3(.47,.52,.33),navy)
+ part(hero,1,Vector3(0,.88,0),Vector3(.51,.095,.37),"275bd6")
+ part(hero,0,Vector3(0,1.09,.178),Vector3(.139,.139,.014),gold,Vector3(0,0,.785))
+ part(hero,0,Vector3(0,1.09,.187),Vector3(.038,.304,.014),gold)
+ part(hero,1,Vector3(0,1.31,0),Vector3(.52,.129,.45),red)
+ for i in 6:
+  scarf.append(part(hero,0,Vector3.ZERO,Vector3(.16,.042,.192),red if i!=4 else gold))
+ part(hero,2,Vector3(0,1.55,0),Vector3(.442,.481,.442),skin)
+ part(hero,2,Vector3(0,1.67,.04),Vector3(.536,.42,.53),white)
+ for i in 17:
+  var a=i*TAU/17
+  part(hero,3,Vector3(.209*sin(a),1.647+rnd(-.05,.05),.213*cos(a)+.045),Vector3(.175,rnd(.31,.44),.17),white if i%3 else "adbde4",Vector3(2.62,a,.45))
+ for i in 8:
+  part(hero,3,Vector3(rnd(-.15,.15),1.82,rnd(-.09,.18)),Vector3(.21,.25,.19),white,Vector3(.64,.1,.56))
+ for s in [-1,1]:
+  part(hero,0,Vector3(.089*s,1.55,-.202),Vector3(.055,.058,.019),navy)
+  part(hero,0,Vector3(.09*s,1.599,-.195),Vector3(.095,.015,.022),navy,Vector3(0,0,.18*s))
+  var leg=joint(hero,Vector3(.124*s,.82,0))
+  var knee=joint(leg,Vector3(0,-.37,0))
+  var arm=joint(hero,Vector3(.275*s,1.227,0))
+  arm.rotation.z=s*.15
+  var elbow=joint(arm,Vector3(0,-.29,0))
+  elbow.rotation.x=.44
+  limbs.append([leg,knee,arm,s])
+  part(leg,1,Vector3(0,-.155,0),Vector3(.225,.432,.245),navy)
+  part(knee,1,Vector3(0,-.15,0),Vector3(.189,.345,.2),"313367")
+  part(knee,1,Vector3(0,-.29,0),Vector3(.206,.246,.21),"543543")
+  part(knee,1,Vector3(0,-.214,0),Vector3(.22,.045,.225),gold)
+  part(knee,0,Vector3(0,-.393,-.046),Vector3(.203,.115,.319),"382937")
+  part(arm,1,Vector3(0,-.09,0),Vector3(.198,.23,.213),navy)
+  part(arm,1,Vector3(0,-.18,0),Vector3(.205,.042,.225),gold)
+  part(arm,1,Vector3(0,-.259,0),Vector3(.134,.155,.142),skin)
+  part(elbow,1,Vector3(0,-.138,0),Vector3(.147,.226,.155),"432939")
+  part(elbow,1,Vector3(0,-.219,0),Vector3(.164,.04,.16),"66f6ff")
+  part(elbow,2,Vector3(0,-.295,0),Vector3(.175,.18,.18),navy)
+func _ready():
+ seed(42)
+ rng.seed=1234
+ var sphere=SphereMesh.new()
+ sphere.radial_segments=8
+ sphere.rings=4
+ meshes=[BoxMesh.new(),CylinderMesh.new(),sphere,CylinderMesh.new(),QuadMesh.new()]
+ for j in [1,3]:
+  meshes[j].height=1.
+  meshes[j].radial_segments=8 if j==1 else 5
+ meshes[3].top_radius=0.
+ get_viewport().scaling_3d_scale=clampf(720.0/maxf(1,DisplayServer.window_get_size().y),.48,1.)
+ var sky=Sky.new()
+ sky.radiance_size=Sky.RADIANCE_SIZE_32
+ var sky_mat=PanoramaSkyMaterial.new()
+ sky_mat.panorama=preload("res://sky.png")
+ sky.sky_material=sky_mat
+ var env=Environment.new()
+ env.background_mode=Environment.BG_SKY
+ env.sky=sky
+ env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+ env.ambient_light_color=Color("e1e6ff")
+ env.ambient_light_energy=.79
+ cam.environment=env
+ cam.fov=57
+ cam.far=350
+ add_child(cam)
+ var sun=DirectionalLight3D.new()
+ sun.rotation_degrees=Vector3(-50,-37,0)
+ sun.light_color=Color("ffedcc")
+ add_child(sun)
+ landscape()
+ avatar()
+ var cfg=ConfigFile.new()
+ if cfg.load("user://vista.cfg")==OK:
+  auto_mode=cfg.get_value("video","auto",true)
+  dist=clampi(cfg.get_value("video","metros",64),24,120)
+ hud=preload("res://hud.gd").new()
+ add_child(hud)
+ update_tiles()
+func update_tiles():
+ for row in tiles:
+  var d=dist*(.42 if row[2]==2 else 1.)
+  row[0].visible=row[1].distance_to(hero.position)<d+11
+  row[0].material_override.set_shader_parameter("cutoff",d+11)
+func save():
+ var cfg=ConfigFile.new()
+ cfg.set_value("video","auto",auto_mode)
+ cfg.set_value("video","metros",dist)
+ cfg.save("user://vista.cfg")
+ high=0
+ low=0
+ update_tiles()
+func benchmark(rate):
+ if not auto_mode:return
+ low=low+1 if rate<29 else 0
+ high=high+1 if rate>=53 else 0
+ if low>=3 or high>=7:
+  dist=clampi(dist+(-8 if low>=3 else 8),24,120)
+  high=0
+  low=0
+  update_tiles()
+func _process(dt):
+ frames+=1
+ timer+=dt
+ if timer>=1:
+  fps=roundi(frames/timer)
+  if not hud.open and t>3:benchmark(fps)
+  frames=0
+  timer=0
+ if hud.open:return
+ t+=dt
+ var input=(stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))).limit_length()
+ var move=Vector3(input.x,0,input.y).rotated(Vector3.UP,yaw)
+ speed=move_toward(speed,move.length(),dt*6.)
+ if move.length()>.02:
+  hero.rotation.y=lerp_angle(hero.rotation.y,atan2(-move.x,-move.z),minf(1,dt*13))
+  var p=hero.position+move.normalized()*speed*minf(dt,.05)*5.
+  p.y=0
+  for row in blocks:
+   var off=p-Vector3(row[0].x,0,row[0].z)
+   if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
+  hero.position=floor_at(p.limit_length(64))
+ travel+=dt*speed*11
+ var h=height(hero.position.x,hero.position.z)
+ hero.position.y=h+.10+abs(sin(travel))*.068*speed
+ shade.position=Vector3(hero.position.x,h+.073,hero.position.z)
+ for l in limbs:
+  var f=sin(travel)*l[3]
+  l[0].rotation.x=(f*.68+.2)*speed
+  l[1].rotation.x=-max(0.,cos(travel)*l[3])*speed*1.12
+  l[2].rotation.x=(-f*.76-.21)*speed-.1
+ for i in 6:
+  var n=scarf[i]
+  n.position=Vector3(-i*.081,1.34-i*.034+sin(t*5-i)*.045,.22+i*.129)
+  n.rotation=Vector3(.23+cos(t*5-i)*.27,-.55,.18)
+ var focus=hero.position+Vector3(0,1.21,0)
+ var back=Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)
+ var reach=4.65
+ for row in blocks:
+  var rel=row[0]-focus
+  rel.y=0
+  var proj=rel.dot(back)
+  if proj>.3 and proj<5.5 and Vector2(rel.x-back.x*proj,rel.z-back.z*proj).length()<row[1]+.25:
+   reach=minf(reach,maxf(.72,proj-row[1]-.28))
+ cam.position=focus+back*reach
+ cam.position.y=maxf(cam.position.y,height(cam.position.x,cam.position.z)+.38)
+ cam.look_at(focus)
+ check_time+=dt
+ if check_time>.2:
+  check_time=0
+  update_tiles()

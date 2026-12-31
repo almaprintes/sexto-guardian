@@ -1,0 +1,47 @@
+name: Pradera del Alba
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar Godot
+        run: |
+          cd "$RUNNER_TEMP"
+          url=https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable
+          curl -fLsS --retry 3 "${url}_linux.x86_64.zip" -o godot.zip
+          curl -fLsS --retry 3 "${url}_export_templates.tpz" -o templates.zip
+          unzip -q godot.zip
+          mv Godot_v4.8-stable_linux.x86_64 godot
+          chmod +x godot
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          unzip -jq templates.zip 'templates/web*' -d "$HOME/.local/share/godot/export_templates/4.8.stable"
+      - name: Validar y exportar
+        run: |
+          godot --headless --import
+          timeout 90 godot --headless -s test.gd 2>&1 | tee /tmp/check.log
+          grep -q 'PASS 8 checks' /tmp/check.log
+          if grep -q 'ERROR:' /tmp/check.log; then exit 1; fi
+          mkdir -p ../web
+          godot --headless --export-release Web ../web/index.html
+          test -s ../web/index.wasm && test -s ../web/index.pck
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ../web
+      - id: deploy
+        uses: actions/deploy-pages@v4
