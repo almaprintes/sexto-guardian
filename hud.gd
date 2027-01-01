@@ -41,11 +41,57 @@ func _process(_dt):
  queue_redraw()
 func label(s,p,px=23,c=Color.WHITE):
  draw_string(ThemeDB.fallback_font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,c)
+func facet(p,sz,top,base,edge,cut=9.):
+ var x=sz.x
+ var y=sz.y
+ var k=minf(cut,minf(x,y)*.4)
+ var pts=PackedVector2Array([p+Vector2(k,0),p+Vector2(x-k,0),p+Vector2(x,k),p+Vector2(x,y-k),p+Vector2(x-k,y),p+Vector2(k,y),p+Vector2(0,y-k),p+Vector2(0,k)])
+ draw_polygon(pts,PackedColorArray([top,top,top,base,base,base,base,top]))
+ pts.append(pts[0])
+ draw_polyline(pts,edge,1.4,true)
+ draw_line(p+Vector2(k+2,2),p+Vector2(x-k-2,2),Color(1,1,1,.12),1,true)
+
 func box(p,sz,c):
- var style=StyleBoxFlat.new()
- style.bg_color=c
- style.set_corner_radius_all(16)
- draw_style_box(style,Rect2(p,sz))
+ var bright=c.v>.79 and c.a>.94
+ var top=c.lightened(.23) if bright else c.lerp(Color("334881"),.28)
+ var base=c.darkened(.14 if bright else .39)
+ facet(p,sz,top,base,Color("fff1bf") if bright else Color("8295be88"))
+
+func celestial(a):
+ facet(a-Vector2(6,6),Vector2(650,502),Color("674b36"),Color("201937"),gold,23)
+ facet(a,Vector2(638,490),Color("233663"),Color("0b1027"),Color("dda566"),19)
+ var mid=a+Vector2(319,0)
+ for s in [-1,1]:
+  draw_line(mid+Vector2(62*s,0),mid+Vector2(237*s,0),Color("ffe7ac"),2,true)
+  for y in [0,490]:
+   var corner=mid+Vector2(298*s,y)
+   loot_spark(corner,9,gold)
+ for i in range(-2,3):
+  var at=mid+Vector2(i*24,-4-abs(i)*2)
+  loot_spark(at,22 if not i else 12,Color("101733"))
+  loot_spark(at,16 if not i else 8,gold if not i else Color("ffe6bc"))
+  loot_spark(at,6 if not i else 3,Color.WHITE)
+ for i in 34:
+  var at=a+Vector2(15+(i*137)%608,18+(i*83)%450)
+  draw_circle(at,1.+i%2,Color(.84,.9,1.,.16))
+
+const SIGILS=[
+ ["....xx...","...x##x..","..x#+##x.",".x##+###x","x###+##xx","xx##+#xx.",".xx#+xx..","..xxxx..."],
+ [".....####","....#+##.","...#+###.","..#+#....",".#+####..",".+##.....","+#.......","x........"],
+ ["..##.#...",".#######.",".#++####.","x######x.","xx#xxx#x.",".xx###x..","..++++x..","..xxxxx.."],
+ ["...#####.","...+++++.","...x###x.","...x###x.","..xx###x.",".##++##x.","#######x.","xxxxxxxx."],
+ [".##...##.","####.####","#+#######","#########",".#######.","..#####..","...###...","....#...."]]
+
+func sigil(at,index,tone):
+ var icon=SIGILS[index]
+ facet(at-Vector2(23,23),Vector2(46,46),tone.darkened(.66),Color("0c1228"),tone,10)
+ for y in icon.size():
+  for x in icon[y].length():
+   var ch=icon[y][x]
+   if ch==".":continue
+   var ink=Color("ffefc0") if ch=="+" else tone.darkened(.36) if ch=="x" else tone
+   draw_rect(Rect2(at+Vector2(x*4-18,y*4-16),Vector2(4,4)),ink)
+
 func action_center(i):
  return size-Vector2(right_pad,bottom_pad)-(Vector2(123,142) if i==0 else Vector2(280,105))
 func centered(text,at,px,color):
@@ -115,9 +161,10 @@ func draw_bag(a):
   var id=category*5+i
   var qty=g.bag.get(id,0)
   var tone=Color(g.TONES[i])
-  box(row,Vector2(589,55),Color("27395c"))
-  loot_spark(row+Vector2(25,27),12,tone)
-  label(g.GRADES[i],row+Vector2(46,35),20,tone)
+  facet(row,Vector2(589,55),Color("1e2947").lerp(tone,.19 if qty else .06),Color("111934"),Color(tone,.82 if id in g.worn else .28))
+  sigil(row+Vector2(30,27),category,tone)
+  for j in i+1:loot_spark(row+Vector2(71+j*15,43),6,tone)
+  label(g.GRADES[i],row+Vector2(65,26),19,tone)
   centered("× %d"%qty,row+Vector2(245,27),21,Color.WHITE)
   if category>=2:
    centered("+%d daño"%(i+1),row+Vector2(362,27),18,tone)
@@ -163,11 +210,14 @@ func draw_skills(a):
  var bar=a+Vector2(213,84)
  draw_line(bar,bar+Vector2(389,0),Color("435477"),10)
  draw_line(bar,bar+Vector2(389.*g.xp/g.needed(),0),mint,10)
+ loot_spark(bar+Vector2(389.*g.xp/g.needed(),0),12,gold)
  for i in 3:
   var row=a+Vector2(32,116+83*i)
-  box(row,Vector2(574,74),Color("27395c"))
-  label(["Puños","Patadas","Vitalidad"][i],row+Vector2(19,31),23,Color.WHITE)
-  label(["+1 de daño por puñetazo","+1 de daño por patada","+5 de vida al iniciar el combate"][i],row+Vector2(19,58),18,Color("c4d2ec"))
+  var tone=[gold,mint,Color("ff8b99")][i]
+  facet(row,Vector2(574,74),Color("27395c"),Color("131b36"),Color(tone,.44))
+  sigil(row+Vector2(36,37),2+i,tone)
+  label(["Puños","Patadas","Vitalidad"][i],row+Vector2(75,31),23,tone)
+  label(["+1 de daño por puñetazo","+1 de daño por patada","+5 de vida máxima"][i],row+Vector2(75,58),17,Color("c4d2ec"))
   centered("Rango %d"%g.ranks[i],row+Vector2(374,37),19,gold)
   box(row+Vector2(456,7),Vector2(110,60),mint if points else Color("405274"))
   centered("+ 1",row+Vector2(511,37),25,dark if points else Color("a6b1c8"))
@@ -305,29 +355,38 @@ func _draw():
   draw_damage()
   draw_incoming()
  if not open:return
- draw_rect(Rect2(Vector2.ZERO,size),Color("0a122788"))
+ draw_rect(Rect2(Vector2.ZERO,size),Color("06091cbb"))
  var a=m-Vector2(319,245)
- box(a,Vector2(638,490),dark)
+ celestial(a)
  if bag_open:
   draw_bag(a)
   return
  if skills_open:
   draw_skills(a)
   return
- label("Gráficos",a+Vector2(38,59),34,gold)
+ label("Gráficos",a+Vector2(38,55),32,gold)
+ for i in 12:
+  var summit=a+Vector2(190+26*i,64)
+  var h=15+(i*37)%33
+  draw_colored_polygon(PackedVector2Array([summit+Vector2(-30,0),summit+Vector2(0,-h),summit+Vector2(31,0)]),Color("425883") if i%2 else Color("364973"))
+  draw_colored_polygon(PackedVector2Array([summit+Vector2(-8,-h*.73),summit+Vector2(0,-h),summit+Vector2(8,-h*.73)]),Color("adc4e4"))
+ loot_spark(a+Vector2(381,23),8,gold)
  label("v"+str(ProjectSettings.get_setting("application/config/version")),a+Vector2(517,54),19)
  for i in 4:
   var active=w.auto_mode if i==0 else not w.auto_mode and w.dist==[0,32,64,112][i]
   var p=a+Vector2(32+145*i,92)
   box(p,Vector2(137,68),gold if active else Color("34466a"))
-  label(["Auto","Bajo","Medio","Alto"][i],p+Vector2(22,43),23,dark if active else Color.WHITE)
+  centered(["Auto","Bajo","Medio","Alto"][i],p+Vector2(68,34),22,dark if active else Color.WHITE)
+  if active:loot_spark(p+Vector2(15,34),7,dark)
  label("Distancia de visión",a+Vector2(38,217),25)
  label(str(w.dist)+" m",a+Vector2(498,217),25,gold)
  var l=a+Vector2(52,266)
  draw_line(l,l+Vector2(534,0),Color("627596"),9)
  var end=l+Vector2(534*(w.dist-24)/96.,0)
  draw_line(l,end,gold,9)
- draw_circle(end,18,gold)
+ draw_circle(end,19,Color("101832"))
+ loot_spark(end,22,gold)
+ loot_spark(end,10,Color.WHITE)
  label("24 m",l+Vector2(-16,47),19)
  label("120 m",l+Vector2(488,47),19)
  label("Auto ajusta la distancia según los FPS." if w.auto_mode else "Ajuste manual. La ciudad sigue visible.",a+Vector2(38,359),22)

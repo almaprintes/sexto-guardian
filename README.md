@@ -1,4 +1,4 @@
-# El sexto guardián 0.17.1
+# El sexto guardián 0.18.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 En la pradera el combate comienza al acercarte a un enemigo. Puedes retirarte con el botón o alejándote del puesto. Al retirarte o perder, sal a más de 5,2 m del puesto para reactivar el encuentro. Los duelos de entrenamiento siguen siendo voluntarios.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
@@ -88,3 +88,7 @@ Común, inusual, raro, épico y legendario tienen probabilidades del 49 %, 30 %,
 ## Aspecto del equipo
 
 Al equipar una pieza en Mochila se sustituye el modelo de ambas manos o ambos pies. Las piezas comunes tienen refuerzos de acero, las inusuales añaden bandas verdes y las raras incorporan runas azules que brillan al atacar. Las épicas dejan chispas violetas y las legendarias combinan tres alas doradas con una estela de brasas más larga. Al quitar el equipo vuelve la ropa original.
+
+## Arte de interfaz
+
+Mochila, Guardián y Gráficos comparten el marco de las cinco estrellas. El [prompt para Dots](DOTS.md) describe la colección y sus identificadores.
