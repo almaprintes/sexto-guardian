@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled,ambient_light_disabled,specular_disabled;
+global uniform vec4 guardian_focus;
 global uniform vec4 solar_path;
 uniform sampler2D leaves : repeat_disable, filter_linear_mipmap;
 uniform float cutoff=120.;
@@ -20,6 +21,14 @@ void vertex(){
  VERTEX+=transpose(MODEL_NORMAL_MATRIX)*sway;
 }
 void fragment(){
+ vec3 sight=guardian_focus.xyz-CAMERA_POSITION_WORLD;
+ vec3 offset_cam=world_pos-CAMERA_POSITION_WORLD;
+ float t_cam=dot(offset_cam,sight)/max(.001,dot(sight,sight));
+ if(guardian_focus.w>.5 && t_cam>0. && t_cam<.996 && true){
+  float radial=length(offset_cam-sight*t_cam);
+  float mask=smoothstep(.45,1.22,radial/max(.36,t_cam));
+  if(mask<1. && mask<fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711,.005837))))+.001)discard;
+ }
  float d=distance(world_pos,CAMERA_POSITION_WORLD);
  float closeup=1.-smoothstep(8.,29.,d);
  vec2 uv=UV+vec2(.003,.0015)*flutter*closeup;

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode ambient_light_disabled,specular_disabled,cull_disabled;
+global uniform vec4 guardian_focus;
 global uniform vec4 contact_center;
 global uniform vec4 solar_path;
 uniform float wind = 0.0;
@@ -31,6 +32,14 @@ void vertex(){
  VERTEX.x+=wind*(sin(phase)+0.4*sin(2.6*phase))*max(0.,VERTEX.y+0.5);
 }
 void fragment(){
+ vec3 sight=guardian_focus.xyz-CAMERA_POSITION_WORLD;
+ vec3 offset_cam=wp-CAMERA_POSITION_WORLD;
+ float t_cam=dot(offset_cam,sight)/max(.001,dot(sight,sight));
+ if(guardian_focus.w>.5 && t_cam>0. && t_cam<.996 && finish==2){
+  float radial=length(offset_cam-sight*t_cam);
+  float mask=smoothstep(.45,1.22,radial/max(.36,t_cam));
+  if(mask<1. && mask<fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711,.005837))))+.001)discard;
+ }
  float d=distance(wp,CAMERA_POSITION_WORLD);
  vec3 l=normalize(vec3(-0.65,0.82,-0.35));
  float a=dot(n,l);

@@ -18,6 +18,11 @@ func run():
  for i in 30:w.adapt_scale(60)
  assert(w.scale_step==0)
  print("PASS body and scaling")
+ for style in [1,2,3,4,5,0,1]:
+  w.wardrobe.select(style)
+  assert(w.wardrobe.original[0].visible==(style==0))
+  if style:assert(w.wardrobe.fall.get_child_count()==1 and w.wardrobe.curls.get_child_count()==1)
+ print("PASS five guardians")
  var rig=w.portrait_rig
  assert(rig.eyes.size()==2 and w.head.scale.x<.9)
  rig.pose(3.1,.1,0.,0.,0.)
@@ -99,6 +104,15 @@ func run():
   for n in 14:w.locomotion(Vector3.ZERO,.05)
   assert(absf(w.feet_y-house.floor_level(point,point.y+9.,-INF))<.01 and w.lift==0.)
  print("PASS inn and arches")
+ w.zoom_distance=10.
+ w.hero.position=house.inn+Vector3.UP*6.22
+ w.feet_y=w.hero.position.y
+ w.yaw=0.
+ for frame in 130:w._process(.016)
+ assert(w.reach>9.9)
+ w.zoom_distance=4.35
+ w.reach=4.35
+ print("PASS roof zoom")
  for idx in 6:
   var outward=Vector3.LEFT if idx%2==0 else Vector3.RIGHT
   var base=w.columns[idx]
@@ -115,6 +129,7 @@ func run():
   w.grab(w.available_grip())
   for n in 400:
    w.climb(Vector2.UP,.016)
+   if w.arch_step>1. and w.arch_step<7.:assert(w.hero.basis.z.dot(outward)>.99)
    if w.route<0:break
   for n in 30:w.locomotion(Vector3.ZERO,.016)
   assert(w.route<0 and w.feet_y>base.y+9.85 and w.lift==0.)

@@ -1,4 +1,5 @@
 extends Node3D
+var wardrobe=preload("res://guardianes.gd").new()
 var route_art=preload("res://ruta.gd").new()
 var pet=preload("res://companero.gd").new()
 var groups={}
@@ -234,6 +235,10 @@ func sole_surface(p:Vector3):
 func resolve_column(p:Vector3,c:Vector3,feet:float):
  if feet>=c.y+5.489:
   return p
+ if feet+1.9>c.y+5.35:
+  var side=-1. if columns.find(c)%2==0 else 1.
+  var shift=c+Vector3(.18*side,0,0)
+  return shift+box_out(p-shift,1.18+BODY_RADIUS,1.16+BODY_RADIUS)
  var half_width=1. if feet<c.y+.49-.001 or feet+1.9>c.y+4.51 else .72
  var d=Vector2(p.x-c.x,p.z-c.z)
  var limit=Vector2.ONE*half_width
@@ -372,7 +377,7 @@ func avatar():
  part(chest,0,Vector3(0,.92,-.19),Vector3(.092,.092,.032),gold,Vector3(0,0,.785))
  for side in [-1,1]:
   part(chest,0,Vector3(side*.088,1.175,-.17),Vector3(.043,.29,.03),"4574bb",Vector3(0,0,-side*.61))
- Tailor.fuse(chest,"RosaAstral")
+ wardrobe.original.append(Tailor.fuse(chest,"RosaAstral"))
  setup_cloth(chest)
  head=joint(chest,Vector3(0,1.36,0))
  head.scale=Vector3(.83,.86,.84)
@@ -380,7 +385,7 @@ func avatar():
  tapered(chest,Vector3(0,1.377,0),Vector3(.187,.147,.178),skin,.51,.6)
  var face_root=joint(head,Vector3(0,-1.36,0))
  Tailor.garment(face_root,[[1.355,.042,.055,skin,-.05],[1.405,.126,.159,skin,-.028],[1.49,.195,.214,skin],[1.56,.216,.213,skin],[1.64,.218,.209,skin],[1.76,.17,.17,skin]])
- part(face_root,2,Vector3(0,1.67,.04),Vector3(.536,.42,.53),white)
+ wardrobe.original.append(part(face_root,2,Vector3(0,1.67,.04),Vector3(.536,.42,.53),white))
  for i in 17:
   var a=i*TAU/17
   add_lock(face_root,Vector3(.209*sin(a),1.662-.071*maxf(0.,cos(a))+.069*maxf(0.,-cos(a))+rnd(-.05,.05),.213*cos(a)+.045),Vector3(.175,rnd(.31,.44),.17),white if i%3 else "adbde4",Vector3(2.69,a,.63))
@@ -407,11 +412,12 @@ func avatar():
   Tailor.sleeve(arm)
   part(arm,0,Vector3(.119*s,-.03,0),Vector3(.018,.056,.056),gold,Vector3(.785,0,0))
   Tailor.garment(arm,[[-.318,.064,.061,skin],[-.266,.071,.072,skin,-.005],[-.219,.074,.081,skin],[-.174,.081,.086,"e7a174"],[-.139,.072,.08,"c4805e"]])
-  Tailor.fuse(arm,"Manga")
+  wardrobe.original.append(Tailor.fuse(arm,"Manga"))
   starter[0].append(Tailor.garment(elbow,[[-.245,.067,.067,"1a1936"],[-.217,.073,.075,"452644"],[-.168,.078,.082,"393262"],[-.155,.079,.083,"ecad47"],[-.087,.085,.087,"302540"],[-.064,.088,.09,"ffcc60"],[-.059,.064,.067,"241937"]]))
   part(elbow,2,Vector3(0,0,0),Vector3(.147,.151,.152),skin)
   starter[0].append(part(elbow,1,Vector3(0,-.219,0),Vector3(.153,.022,.154),"66f6ff"))
   starter[0].append(Tailor.fist(self,elbow,s))
+ wardrobe.bind(self,chest,face_root)
 var torso:Node3D
 var velocity=Vector3.ZERO
 var bank=0.
@@ -449,6 +455,7 @@ func setup_cloth(chest):
  collar=joint(chest,Vector3(-.132,1.32,.206))
  var ribbon=MeshInstance3D.new()
  ribbon.mesh=cloth
+ wardrobe.original.append(ribbon)
  fabric.vertex_color_use_as_albedo=true
  fabric.cull_mode=BaseMaterial3D.CULL_DISABLED
  fabric.roughness=1.
@@ -464,6 +471,7 @@ func add_lock(parent,pos,scale3,color,angles):
  locks.append(pivot)
 
 func secondary(step,motion,turn):
+ wardrobe.animate(t,speed)
  portrait_rig.pose(t,step,1. if combat.stage>=0 or duel.defending else .64 if route>=0 or duel.active else speed*.27,clampf(duel.hurt/.21,0.,1.),speed)
  var a=(motion-last_velocity)/step
  acceleration=acceleration.lerp(a.limit_length(55.),1.-exp(-16.*step))
@@ -912,6 +920,10 @@ func climb(axis:Vector2,step:float):
    var radius=contact.z-center.z
    var along=ring+traverse*smoothstep(0.,1.,u)+(contact.x-center.x)/radius
    contact=center+rim(along)*radius+Vector3.UP*(contact.y-center.y)
+   var side_out=-1. if route%2 else 1.
+   var lip_factor=smoothstep(4.05,4.52,mid.y-center.y)
+   contact.x+=side_out*.36*lip_factor*smoothstep(.62,.95,side_out*rim(along).x)
+   contact.z+=signf(contact.z-center.z)*.16*lip_factor*smoothstep(.62,.95,absf(rim(along).z))
    if k%2:contact.y=maxf(contact.y,height(contact.x,contact.z))
   if k%2:foot_arc[k/2]=arc
   contact+=frame*Vector3(signf(k-1.5)*.032*arc,0.,arc*(.069 if k%2 else .06))
@@ -929,7 +941,7 @@ func climb(axis:Vector2,step:float):
  if mantle:
   stand=smoothstep(.36,1.,progress)
   body.y=top.y-HANG*(1.-smoothstep(0.,.78,progress))
-  body.z=top.z+lerpf(GAP,-.13 if route!=0 else -.41,smoothstep(.57,1.,progress))
+  body.z=top.z+lerpf(GAP,-.13 if route!=0 else -.41,smoothstep(.76 if route else .57,1.,progress))
   body.x=lerpf(hip_x,top.x,stand)
  if route:
   var offset=body.z-front
@@ -939,8 +951,12 @@ func climb(axis:Vector2,step:float):
    var side_z=1. if body.z>=center.z else -1.
    var outward=-1. if route%2 else 1.
    if (body.x-center.x)*outward>.72 and absf(body.z-center.z)<.84:
-    body.x=lerpf(body.x,center.x+outward*1.08,stand)
-   else:body.z=lerpf(body.z,center.z+side_z*1.085,stand)
+    body.x=lerpf(body.x,center.x+outward*1.08,smoothstep(.76,1.,progress))
+   else:body.z=lerpf(body.z,center.z+side_z*1.085,smoothstep(.76,1.,progress))
+  var edge=smoothstep(4.05,4.52,mid.y-center.y)*(1.-smoothstep(.76,1.,progress) if mantle else 1.)
+  var outward_sign=-1. if route%2 else 1.
+  body.x+=outward_sign*.36*edge*smoothstep(.62,.95,outward_sign*rim(travel).x)
+  body.z+=signf(body.z-center.z)*.16*edge*smoothstep(.62,.95,absf(rim(travel).z))
   if lateral:yaw+=angle-heading(ring+traverse*prior_phase)
  if mounting:
   body=grab_start.lerp(body,smoothstep(0.,1.,progress))
@@ -1301,6 +1317,7 @@ func _ready():
  drop_rng.randomize()
  var cfg=ConfigFile.new()
  if cfg.load("user://vista.cfg")==OK:
+  wardrobe.select(clampi(cfg.get_value("video","aspecto",1),0,5))
   auto_mode=cfg.get_value("video","auto",true)
   dist=clampi(cfg.get_value("video","metros",64),24,120)
  hud=preload("res://hud.gd").new()
@@ -1317,6 +1334,7 @@ func save():
  var cfg=ConfigFile.new()
  cfg.set_value("video","auto",auto_mode)
  cfg.set_value("video","metros",dist)
+ cfg.set_value("video","aspecto",wardrobe.index)
  cfg.save("user://vista.cfg")
  high=0
  low=0
@@ -1369,6 +1387,7 @@ func _process(dt):
  camera_rise=lerpf(camera_rise,feet_y-h,1.-exp(-12.*minf(dt,.05)))
  follow_height=lerpf(follow_height,maxf(0.,feet_y-h-1.25)*.46,1.-exp(-14.*minf(dt,.05)))
  var focus=Vector3(hero.position.x,h+1.36+camera_rise*.62+follow_height,hero.position.z)
+ RenderingServer.global_shader_parameter_set("guardian_focus",Vector4(hero.position.x,hero.position.y+.9,hero.position.z,1.))
  if pet.flying:focus.y=maxf(focus.y,hero.position.y+.9)
  if duel.active and combat.locked:
   focus+=combat.offset().limit_length(2.)*.38
@@ -1385,6 +1404,12 @@ func _process(dt):
   var side=absf(rel.cross(axis))
   if side>=radius+.85:continue
   var entry=(along-sqrt(maxf(0.,radius*radius-side*side)))/cos(pitch)
+  var ceiling=row[0].y+(5.5 if row.size()>2 else 2.85 if row[1]<.2 else row[1]*10.)
+  if row.size()>2 and row[1]>1.:
+   var hit_point=focus+back*maxf(0.,entry)
+   ceiling=route_art.inn.y+route_art.roof(hit_point.x-route_art.inn.x)
+   if focus.y>route_art.inn.y+route_art.roof(focus.x-route_art.inn.x) and absf(focus.x-route_art.inn.x)<3.8 and absf(focus.z-route_art.inn.z)<4.7:continue
+  if focus.y+back.y*maxf(0.,entry)>ceiling+.12:continue
   var weight=(1.-smoothstep(radius,radius+.85,side))*smoothstep(0.,.45,along)
   target=minf(target,lerpf(zoom_distance,clampf(entry,.72,zoom_distance),weight))
  # Follow inward faster than outward, with a speed cap even on a long frame.
@@ -1913,26 +1938,26 @@ func climb_arch(axis,dt):
  var pace=5. if vault else -signf(axis.y)*1.62 if absf(axis.y)>=CLIMB_EDGE else 0.
  arch_step=clampf(arch_step+dt*pace,0.,8.)
  if arch_step>=vault_until:vault_until=0.
- arch_lane=clampf(arch_lane-axis.x*side*dt,-.49,.49)
+ arch_lane=clampf(arch_lane+axis.x*side*dt,-.49,.49)
  var a=arch_step*PI/16.
  var center=c+Vector3(-side*3.75,5.65,arch_lane)
- var p=center+Vector3(side*4.83*cos(a),4.83*sin(a)-.16,0.)
+ var p=center+Vector3(side*4.66*cos(a),4.66*sin(a)-.16,0.)
  var stand=smoothstep(5.,8.,arch_step)
- p.y-=.38*stand
+ p.y-=.21*stand
  p=grab_start.lerp(p,smoothstep(0.,.65,arch_step))
- var angle=-side*PI*.5
+ var angle=side*PI*.5
  hero.rotation.y=lerp_angle(grab_yaw,angle,smoothstep(0.,.65,arch_step))
  hero.position=p
  feet_y=p.y
  support_y=surface(p)
  lift=maxf(0.,feet_y-support_y)
  var frame=Basis(Vector3.UP,angle)
- torso.rotation.x=-.19*(1.-stand)
+ torso.rotation.x=-(.19+.83*a)*(1.-stand)
  for j in 2:
   var l=limbs[j]
   var s=l[3]
   var phase=arch_step*PI+j*PI
-  var palm=p+frame*Vector3(.22*s,1.43+.19*sin(phase),-.39+.1*cos(phase))
+  var palm=p+frame*(Vector3(0,.82,0)+Vector3(.22*s,.61+.15*sin(phase),-.39+.07*cos(phase)).rotated(Vector3.RIGHT,torso.rotation.x))
   var toe=p+frame*Vector3(.15*s,.12-.11*sin(phase),-.22-.085*cos(phase))
   solve_pair(l[2],l[5],palm,frame*Vector3(s,-1.,.72),false)
   solve_pair(l[0],l[1],toe,frame*Vector3(s,-.2,-.8),true)

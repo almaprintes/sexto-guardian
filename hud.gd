@@ -517,6 +517,8 @@ func _draw():
   draw_colored_polygon(PackedVector2Array([summit+Vector2(-30,0),summit+Vector2(0,-h),summit+Vector2(31,0)]),Color("425883") if i%2 else Color("364973"))
   draw_colored_polygon(PackedVector2Array([summit+Vector2(-8,-h*.73),summit+Vector2(0,-h),summit+Vector2(8,-h*.73)]),Color("adc4e4"))
  loot_spark(a+Vector2(381,23),8,gold)
+ box(a+Vector2(185,19),Vector2(310,52),Color("34466a"))
+ centered("Personaje  ·  "+w.wardrobe.names[w.wardrobe.index]+"  ›",a+Vector2(340,45),20,gold)
  label("v"+str(ProjectSettings.get_setting("application/config/version")),a+Vector2(517,54),19)
  for i in 5:
   var active=w.auto_mode if i==0 else not w.auto_mode and w.dist==[0,32,64,112,120][i]
@@ -600,6 +602,9 @@ func _input(e):
    if not drag:skills_input(q)
    return
   if not drag and q.x>30 and q.x<610:
+   if Rect2(185,19,310,52).has_point(q):
+    w.wardrobe.select((w.wardrobe.index+1)%6)
+    return
    if q.y>=92 and q.y<=160:
     var i=clampi(int((q.x-32)/116.),0,4)
     w.auto_mode=i==0

@@ -64,6 +64,8 @@ jobs:
           grep -q "PASS six arch approaches" /tmp/check.log
           grep -q "PASS free altitude" /tmp/check.log
           grep -q "PASS pinch zoom" /tmp/check.log
+          grep -q "PASS five guardians" /tmp/check.log
+          grep -q "PASS roof zoom" /tmp/check.log
           grep -q "PASS progression" /tmp/check.log
           grep -q "PASS automatic encounters" /tmp/check.log
           grep -q "PASS critical loot recovery" /tmp/check.log
