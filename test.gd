@@ -48,6 +48,20 @@ func run():
  assert(w.detail_map.get_width()==256 and w.detail_map.get_image().has_mipmaps())
  var crowns=w.tiles.filter(func(row):return row[2]==3)
  assert(not crowns.is_empty() and crowns[0][0].multimesh.mesh.get_faces().size()<w.meshes[2].get_faces().size())
+ var leaves=crowns[0][0].material_override.get_shader_parameter("leaves")
+ var sheet=leaves.get_image()
+ assert(sheet.has_mipmaps() and sheet.get_pixel(0,0).a==0.)
+ var leaf_coverage=0
+ for y in range(0,256,4):
+  for x in range(0,256,4):
+   if sheet.get_pixel(x,y).a>.5:leaf_coverage+=1
+ assert(leaf_coverage>1500 and leaf_coverage<3000)
+ for row in crowns:
+  var canopy=row[0]
+  assert(canopy.material_override.get_shader_parameter("leaves")==leaves)
+  assert(canopy.multimesh.mesh.get_faces().size()==72)
+  assert(canopy.extra_cull_margin>=.4)
+ print("PASS wind foliage")
  w.reset_motion()
  w.hero.position=Vector3.ZERO
  w.t=.7

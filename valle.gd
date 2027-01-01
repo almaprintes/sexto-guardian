@@ -71,9 +71,8 @@ func piece(k,p,s,c,r=Vector3.ZERO,kind=0):
  if not groups.has(key):groups[key]=[]
  groups[key].append([Transform3D(Basis.from_euler(r).scaled_local(s),p),Color(c)])
 func batch():
- var crown=SphereMesh.new()
- crown.radial_segments=7
- crown.rings=2
+ var crown=preload("res://follaje.gd").mesh()
+ var leaves=preload("res://follaje.gd").atlas()
  var timber=CylinderMesh.new()
  timber.height=1.
  timber.radial_segments=6
@@ -96,6 +95,11 @@ func batch():
   node.multimesh=mm
   if key.y==2:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   node.material_override=mat(.31 if key.y==2 else .045 if key.y==3 else 0.,key.y!=2)
+  if key.y==3:
+   node.material_override.shader=preload("res://hojas.gdshader")
+   node.material_override.set_shader_parameter("leaves",leaves)
+   node.extra_cull_margin=.45
+   node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
   if key.y==1:node.material_override.set_shader_parameter("finish",2 if key.x==1 else 3)
   if key.y==4:node.material_override.set_shader_parameter("cliff",true)
   add_child(node)
