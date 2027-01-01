@@ -146,6 +146,68 @@ var category=0
 func bag_rect():
  return Rect2(left_pad+222,153,106,54)
 
+func bag_scale():
+ return minf(1.,minf((size.x-left_pad-right_pad-28.)/1010.,(size.y-bottom_pad-50.)/490.))
+
+func bag_origin():
+ return (size+Vector2(left_pad-right_pad,-bottom_pad))*.5-Vector2(133,245)*bag_scale()
+
+func gear_slot(i):
+ return Vector2(-186+(-124 if i%2==0 else 124),103+130*(i/2))
+
+func outfit():
+ var g=w.growth
+ var a=Vector2(-186,0)
+ facet(a-Vector2(170,5),Vector2(340,500),Color("263965"),Color("0a122a"),gold,18)
+ centered("Guardián   ·   Nv. %d"%g.level,a+Vector2(0,34),24,gold)
+ var c=a+Vector2(0,232)
+ draw_circle(c,121,Color("304876"))
+ for r in [115,121]:draw_arc(c,r,0,TAU,64,Color("7696c3"),1,true)
+ for i in 12:loot_spark(c+Vector2.UP.rotated(i*TAU/12)*115,5,gold)
+ var ink=Color("111934")
+ var rim=Color("90aede")
+ var hands=g.worn[0]
+ var feet=g.worn[1]
+ var glove=Color(g.TONES[hands%5]) if hands>=0 else ink
+ var boot=Color(g.TONES[feet%5]) if feet>=0 else ink
+ for s in [-1,1]:
+  var shoulder=c+Vector2(33*s,-59)
+  var wrist=c+Vector2(60*s,18)
+  var hip=c+Vector2(15*s,25)
+  var ankle=c+Vector2(26*s,126)
+  for layer in 2:
+   draw_line(shoulder,wrist,rim if layer==0 else ink,25-4*layer,true)
+   draw_line(hip,ankle,rim if layer==0 else ink,31-4*layer,true)
+  draw_line(wrist,wrist+Vector2(-6*s,-26),glove,24,true)
+  draw_circle(wrist,14,glove,true,-1,true)
+  draw_line(ankle,ankle+Vector2(-4*s,-37),boot,31,true)
+  draw_line(ankle+Vector2(-14*s,4),ankle+Vector2(25*s,4),boot,19,true)
+  if hands>=0:loot_spark(wrist,9,Color.WHITE)
+  if feet>=0:loot_spark(ankle+Vector2(0,-24),9,Color.WHITE)
+ facet(c-Vector2(35,76),Vector2(70,107),ink,Color("243059"),rim,15)
+ draw_line(c+Vector2(-32,6),c+Vector2(32,6),gold,7)
+ loot_spark(c-Vector2(0,36),18,gold)
+ draw_circle(c-Vector2(0,100),31,ink,true,-1,true)
+ for i in 7:
+  var tip=c+Vector2(i*9-27,-116+abs(i-3)*3)
+  draw_colored_polygon(PackedVector2Array([tip+Vector2(-8,8),tip+Vector2(-7+i*2,-25+i%2*9),tip+Vector2(10,8)]),ink)
+ draw_line(c+Vector2(-30,-75),c+Vector2(30,-75),Color("ed4158"),14)
+ draw_colored_polygon(PackedVector2Array([c+Vector2(21,-80),c+Vector2(87,-53),c+Vector2(66,-45),c+Vector2(21,-67)]),Color("ed4158"))
+ for i in 6:
+  var p=gear_slot(i)
+  var active=i==2 or i==5
+  var id=hands if i==2 else feet
+  var tone=Color(g.TONES[id%5]) if active and id>=0 else mint if active else Color("8293b7")
+  facet(p-Vector2(32,32),Vector2(64,64),Color("263257"),ink,tone)
+  if active:
+   if id>=0:sigil(p,2 if i==2 else 3,tone)
+   else:centered("+",p,32,tone)
+  else:
+   draw_arc(p-Vector2(0,4),8,PI,TAU,14,tone,3,true)
+   draw_rect(Rect2(p-Vector2(11,4),Vector2(22,16)),tone)
+  centered(["Casco","Amuleto","Guantes","Coraza","Anillo","Botas"][i],p+Vector2(0,47),16,tone)
+ centered("Toca guantes o botas para elegir",a+Vector2(0,453),18,Color.WHITE)
+
 func draw_bag(a):
  var g=w.growth
  label("Mochila",a+Vector2(30,48),30,gold)
@@ -176,6 +238,8 @@ func draw_bag(a):
  centered("Cristales %d / 10   ·   Crítico %d%%"%[g.chance()-10,g.chance()] if g.saved else "Sin guardar",a+Vector2(319,462),18,gold)
 
 func bag_input(q):
+ if q.distance_to(gear_slot(2))<43:category=2
+ if q.distance_to(gear_slot(5))<43:category=3
  if Rect2(504,12,110,49).has_point(q):
   bag_open=false
   open=false
@@ -357,10 +421,14 @@ func _draw():
  if not open:return
  draw_rect(Rect2(Vector2.ZERO,size),Color("06091cbb"))
  var a=m-Vector2(319,245)
- celestial(a)
  if bag_open:
-  draw_bag(a)
+  draw_set_transform(bag_origin(),0.,Vector2.ONE*bag_scale())
+  outfit()
+  celestial(Vector2.ZERO)
+  draw_bag(Vector2.ZERO)
+  draw_set_transform(Vector2.ZERO)
   return
+ celestial(a)
  if skills_open:
   draw_skills(a)
   return
@@ -430,7 +498,7 @@ func _input(e):
  if open:
   var q=p-size/2+Vector2(319,245)
   if bag_open:
-   if not drag:bag_input(q)
+   if not drag:bag_input((p-bag_origin())/bag_scale())
    return
   if skills_open:
    if not drag:skills_input(q)

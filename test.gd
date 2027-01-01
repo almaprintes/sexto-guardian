@@ -911,6 +911,11 @@ func run():
  skill_touch.position=w.hud.bag_rect().get_center()
  w.hud._input(skill_touch)
  assert(w.hud.bag_open and w.hud.open)
+ panel=w.hud.bag_origin()
+ for slot_index in [5,2]:
+  skill_touch.position=panel+w.hud.gear_slot(slot_index)*w.hud.bag_scale()
+  w.hud._input(skill_touch)
+  assert(w.hud.category==(3 if slot_index==5 else 2))
  skill_touch.position=panel+Vector2(80+149*(gear_id/5),96)
  w.hud._input(skill_touch)
  skill_touch.position=panel+Vector2(530,165+61*(gear_id%5))
