@@ -1172,6 +1172,7 @@ func _ready():
  growth.restore(pact_file.get_basename()+"-progreso.cfg")
  duel.life=growth.max_life()
  build_loot()
+ drop_rng.randomize()
  var cfg=ConfigFile.new()
  if cfg.load("user://vista.cfg")==OK:
   auto_mode=cfg.get_value("video","auto",true)
@@ -1455,6 +1456,7 @@ func gather(dt):
   var d=obj.position.distance_squared_to(hero.position)
   obj.visible=d<dist*dist and t>=item.ready and (growth.gems & item.bit)==0
   if not obj.visible:continue
+  if item.has("items"):continue
   if item.bit:
    obj.rotation.y=t*1.7
    continue
@@ -1468,9 +1470,9 @@ func gather(dt):
   loot_text="Bayas  ·  +%d de vida"%heal
 
 func loot_at(item):
- if not item.bit or not item.node.visible or route>=0 or lift>.1 or (duel.active and (not duel.field or duel.over())):return null
- var point=item.node.position+Vector3.UP*(.35 if item.bit else .18)
- if point.distance_squared_to(hero.position)>9. or cam.is_position_behind(point):return null
+ if (not item.bit and not item.has("items")) or not item.node.visible or route>=0 or lift>.1 or (duel.active and (not duel.field or duel.over())):return null
+ var point=item.node.position+Vector3.UP*(.35 if item.bit else .32)
+ if point.distance_squared_to(hero.position)>(36. if item.has("items") else 9.) or cam.is_position_behind(point):return null
  return cam.unproject_position(point)
 
 func collect_at(p):
@@ -1483,8 +1485,38 @@ func collect_at(p):
    best=p.distance_to(at)
  if selected==null:return false
  loot_time=2.
+ if selected.has("items"):
+  growth.deposit(selected.items)
+  loot_text=growth.TYPES[selected.items[0]/5]+" · "+growth.GRADES[selected.grade]
+  if selected.items.size()>1:loot_text+=" + "+growth.TYPES[selected.items[1]/5]
+  loot.erase(selected)
+  selected.node.queue_free()
+  return true
  growth.gems|=selected.bit
  growth.persist()
  loot_text="Cristal  ·  Crítico %d%%"%growth.chance()
  selected.node.visible=false
  return true
+
+var drop_rng=RandomNumberGenerator.new()
+
+func rarity(roll,boss):
+ if boss:return 4 if roll<12 else 3 if roll<45 else 2
+ return 4 if roll<1 else 3 if roll<6 else 2 if roll<21 else 1 if roll<51 else 0
+
+func drop_chest(pos,flying,boss):
+ var grade=rarity(drop_rng.randi_range(0,99),boss)
+ var items=[grade+(5 if flying else 0)]
+ if boss or drop_rng.randf()<.35:
+  items.append(grade+(10 if drop_rng.randf()<.5 else 15))
+ var root=joint(self,Vector3(pos.x,sole_surface(pos),pos.z))
+ var tint=growth.TONES[grade]
+ part(root,0,Vector3(0,.19,0),Vector3(.65,.38,.46),"422844")
+ part(root,0,Vector3(0,.43,0),Vector3(.68,.14,.49),tint)
+ for s in [-1,1]:
+  part(root,0,Vector3(.23*s,.26,0),Vector3(.062,.52,.51),"f3c477")
+  part(root,0,Vector3(0,.31,.248*s),Vector3(.13,.13,.04),tint,Vector3(0,0,PI/4))
+ part(root,0,Vector3(0,.77,0),Vector3(.16,.16,.16),tint,Vector3(.61,0,.78)).material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ loot.append({"node":root,"bit":0,"ready":0.,"items":items,"grade":grade})
+ loot_text="Botín · "+growth.GRADES[grade]
+ loot_time=3.

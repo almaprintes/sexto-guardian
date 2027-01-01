@@ -29,6 +29,13 @@ func restore(file):
  if cfg.load(path)!=OK:
   saved=false
   return
+ bag.clear()
+ for id in 20:
+  var qty=int(cfg.get_value("bag",str(id),0))
+  if qty>0:bag[id]=qty
+ for i in 2:
+  var gear=int(cfg.get_value("gear",str(i),-1))
+  worn[i]=gear if gear>=10+5*i and gear<15+5*i and bag.has(gear) else -1
  gems=int(cfg.get_value("hero","gems",0))&1023
  level=maxi(1,int(cfg.get_value("hero","level",1)))
  xp=clampi(int(cfg.get_value("hero","xp",0)),0,needed()-1)
@@ -38,6 +45,8 @@ func restore(file):
 
 func persist():
  var cfg=ConfigFile.new()
+ for id in bag:cfg.set_value("bag",str(id),bag[id])
+ for i in 2:cfg.set_value("gear",str(i),worn[i])
  cfg.set_value("hero","level",level)
  cfg.set_value("hero","gems",gems)
  cfg.set_value("hero","xp",xp)
@@ -62,4 +71,24 @@ func improve(i):
 
 func refund():
  ranks=[0,0,0]
+ persist()
+
+const TYPES=["Mineral","Pluma","Guantes","Botas"]
+const GRADES=["Común","Inusual","Raro","Épico","Legendario"]
+const TONES=["d0dae8","73efa1","69c8ff","d699ff","ffcb58"]
+var bag={}
+var worn=[-1,-1]
+
+func equip(id):
+ if id<10 or id>=20 or not bag.has(id):return
+ var slot=0 if id<15 else 1
+ worn[slot]=-1 if worn[slot]==id else id
+ persist()
+
+func bonus(kick):
+ var id=worn[1 if kick else 0]
+ return 0 if id<0 else id%5+1
+
+func deposit(items):
+ for id in items:bag[id]=bag.get(id,0)+1
  persist()

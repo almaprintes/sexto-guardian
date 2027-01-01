@@ -94,6 +94,49 @@ func grip_button(p,caption):
  draw_circle(p,58,Color("145264"))
  draw_arc(p,61,0,TAU,80,Color("74fbe9"),6,true)
  centered(caption,p,21,Color.WHITE)
+var bag_open=false
+var category=0
+
+func bag_rect():
+ return Rect2(left_pad+222,153,106,54)
+
+func draw_bag(a):
+ var g=w.growth
+ label("Mochila",a+Vector2(30,48),30,gold)
+ centered("Puños +%d    Patadas +%d"%[g.bonus(false),g.bonus(true)],a+Vector2(340,37),19,mint)
+ box(a+Vector2(504,12),Vector2(110,49),gold)
+ centered("Volver",a+Vector2(559,36),19,dark)
+ for i in 4:
+  var tab=a+Vector2(24+149*i,73)
+  box(tab,Vector2(142,54),mint if i==category else Color("35446a"))
+  centered(g.TYPES[i],tab+Vector2(71,27),20,dark if i==category else Color.WHITE)
+ for i in 5:
+  var row=a+Vector2(24,139+61*i)
+  var id=category*5+i
+  var qty=g.bag.get(id,0)
+  var tone=Color(g.TONES[i])
+  box(row,Vector2(589,55),Color("27395c"))
+  loot_spark(row+Vector2(25,27),12,tone)
+  label(g.GRADES[i],row+Vector2(46,35),20,tone)
+  centered("× %d"%qty,row+Vector2(245,27),21,Color.WHITE)
+  if category>=2:
+   centered("+%d daño"%(i+1),row+Vector2(362,27),18,tone)
+   if qty>0:
+    var used=id in g.worn
+    box(row+Vector2(438,4),Vector2(145,47),tone if used else Color("475985"))
+    centered("Quitar" if used else "Equipar",row+Vector2(510,27),19,dark if used else Color.WHITE)
+  else:centered("Material",row+Vector2(502,27),18,Color("abbcdc"))
+ centered("Cristales %d / 10   ·   Crítico %d%%"%[g.chance()-10,g.chance()] if g.saved else "Sin guardar",a+Vector2(319,462),18,gold)
+
+func bag_input(q):
+ if Rect2(504,12,110,49).has_point(q):
+  bag_open=false
+  open=false
+ for i in 4:
+  if Rect2(24+149*i,73,142,54).has_point(q):category=i
+ for i in 5:
+  if Rect2(462,143+61*i,145,47).has_point(q):w.growth.equip(category*5+i)
+
 var skills_open=false
 var mint=Color("74fbe9")
 
@@ -204,7 +247,13 @@ func _draw():
  if not open:
   for item in w.loot:
    var at=w.loot_at(item)
-   if at!=null:loot_marker(at,item.bit!=0)
+   if at==null:continue
+   if item.has("items"):
+    var tint=Color(w.growth.TONES[item.grade])
+    box(at-Vector2(83,101),Vector2(166,40),dark)
+    centered(w.growth.GRADES[item.grade],at-Vector2(0,81),19,tint)
+    loot_spark(at-Vector2(0,52),10+2*sin(w.t*4.),tint)
+   else:loot_marker(at,true)
  box(level_rect().position,level_rect().size,dark)
  draw_level()
  var hp_at=Vector2(left_pad+44,96)
@@ -216,7 +265,7 @@ func _draw():
  label("Crít. %d%%"%w.growth.chance(),hp_at+Vector2(171,22),17,gold)
  if w.loot_time>0.:
   box(hp_at+Vector2(0,116),Vector2(275,40),dark)
-  centered(w.loot_text,hp_at+Vector2(137,136),19,gold)
+  centered(w.loot_text,hp_at+Vector2(137,136),16,gold)
  label("AETHERIA" if w.growth.saved else "Sin guardar",Vector2(65+left_pad,51),21,gold if w.growth.saved else Color("ff9980"))
  label("Pradera del Alba",Vector2(65+left_pad,76),18)
  if not open:
@@ -257,6 +306,9 @@ func _draw():
  draw_rect(Rect2(Vector2.ZERO,size),Color("0a122788"))
  var a=m-Vector2(319,245)
  box(a,Vector2(638,490),dark)
+ if bag_open:
+  draw_bag(a)
+  return
  if skills_open:
   draw_skills(a)
   return
@@ -316,6 +368,9 @@ func _input(e):
   return
  if open:
   var q=p-size/2+Vector2(319,245)
+  if bag_open:
+   if not drag:bag_input(q)
+   return
   if skills_open:
    if not drag:skills_input(q)
    return
@@ -351,6 +406,10 @@ func _input(e):
    reset()
    skills_open=true
    open=true
+  elif not w.duel.active and w.route<0 and w.lift==0. and bag_rect().has_point(p):
+   reset()
+   open=true
+   bag_open=true
   elif w.route<0 and duel_rect().has_point(p):
    if w.duel.active:
     reset()
@@ -490,6 +549,9 @@ func draw_duel():
  var r=duel_rect()
  if not d.active:draw_rivals()
  if not d.active and w.lift>0.:return
+ if not d.active:
+  box(bag_rect().position,bag_rect().size,dark)
+  centered("Mochila",bag_rect().get_center(),19,mint)
  box(r.position,r.size,dark)
  centered("Retirarse" if d.field else "Salir del duelo" if d.active else "Duelos",r.get_center(),20,gold)
  if not d.active:return

@@ -57,6 +57,7 @@ func setup(world):
 
 const POST=Vector3(1.,0.,-26.)
 var field=false
+var prizes=[]
 var arena
 var rivals=[]
 var actor
@@ -171,6 +172,8 @@ func leave():
   return
  w.reset_motion()
  w.hero.position=saved[0]
+ for index in prizes:w.drop_chest(w.hero.position+Vector3((index*2-1)*.86,0,-1.45).rotated(Vector3.UP,saved[2]),index==1,false)
+ prizes.clear()
  w.hero.rotation.y=saved[1]
  w.yaw=saved[2]
  w.pitch=saved[3]
@@ -229,6 +232,8 @@ func on_hit():
  if not active or over():return
  if c.hp==0:
   change("won",2.)
+  if field:w.drop_chest(enemy.position,actor.wings,actor.boss)
+  else:prizes.append(round_id)
   w.growth.victory(actor.reward if field else 40 if round_id==0 else 60)
   block(false)
   c.queued.clear()
