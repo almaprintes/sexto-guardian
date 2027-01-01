@@ -11,6 +11,10 @@ var hidden=[]
 var saved=[]
 var neck
 var boot_laces=[]
+var tails=[]
+var swing=0.
+var rate=0.
+var last_time=0.
 
 func prepare(g,on):
  var w=g.w
@@ -26,13 +30,22 @@ func prepare(g,on):
   for slot in w.starter:
    for n in slot:saved.append([n,n.scale])
  for n in hidden:n.visible=not on
- neck.scale=Vector3(.126,.148,.136) if on else Vector3(.187,.147,.178)
+ neck.scale=Vector3(.121,.148,.135) if on else Vector3(.187,.147,.178)
  boot_laces.clear()
+ tails.clear()
+ swing=0.
+ rate=0.
+ w.leg_segment=.407 if on else .37
+ g.chest.position.y=-.775 if on else -.82
+ for l in w.limbs:
+  l[1].position.y=-w.leg_segment
+  l[4].position.y=-w.leg_segment
+  l[0].position.y=.08+2.*w.leg_segment
  w.portrait_rig.soft=on
  for pair in saved:pair[0].scale=pair[1]*(Vector3(.695,.96,.695) if on and pair[0] in w.starter[0] else Vector3(.8,1.,.92) if on else Vector3.ONE)
- for l in w.limbs:l[2].position.x=l[3]*(.211 if on else .275)
- for eye in w.portrait_rig.eyes:eye.scale.x=.89 if on else 1.
- if on:w.head.scale=Vector3(.532,.562,.55)
+ for l in w.limbs:l[2].position.x=l[3]*(.182 if on else .275)
+ for eye in w.portrait_rig.eyes:eye.scale.x=.85 if on else 1.
+ if on:w.head.scale=Vector3(.513,.529,.534)
 
 func begin():
  st=SurfaceTool.new()
@@ -106,12 +119,12 @@ func patch(x,y,z,dx,dy,c):
 func build(g):
  var w=g.w
  begin()
- profile([[1.352,.027,.039,skin,-.092],[1.381,.095,.114,skin,-.075],[1.414,.149,.153,skin,-.049],[1.477,.19,.192,skin,-.021],[1.53,.207,.206,skin,-.006],[1.589,.212,.211,skin],[1.667,.206,.208,skin],[1.76,.152,.156,skin],[1.8,.002,.003,skin]],0.,28)
+ profile([[1.352,.041,.052,skin,-.09],[1.381,.099,.124,skin,-.07],[1.414,.151,.164,skin,-.042],[1.477,.185,.199,skin,-.018],[1.53,.207,.206,skin,-.006],[1.589,.212,.211,skin],[1.667,.206,.208,skin],[1.76,.152,.156,skin],[1.8,.002,.003,skin]],0.,36)
  for s in [-1,1]:
   tube([Vector3(s*.032,1.554,-.231),Vector3(s*.084,1.573,-.237),Vector3(s*.139,1.567,-.207),Vector3(s*.164,1.58,-.19)],.008,"321e23",5,true)
   line(Vector3(s*.04,1.535,-.225),Vector3(s*.126,1.53,-.216),.003,"b86850")
- tri(Vector3(.015,1.502,-.23),Vector3(-.017,1.501,-.229),Vector3(0,1.549,-.221),Color("c97b59"))
- line(Vector3(-.017,1.421,-.207),Vector3(-.012,1.421,-.207),.005,"4c2827")
+ tri(Vector3(.021,1.496,-.239),Vector3(-.019,1.495,-.239),Vector3(0,1.549,-.221),Color("c97b59"))
+ line(Vector3(-.017,1.421,-.215),Vector3(-.012,1.421,-.215),.005,"4c2827")
  finish(g.node(g.face),"Mandíbula")
  g.curls=g.node(g.face)
  begin()
@@ -122,27 +135,29 @@ func build(g):
   var a=j*2.39996
   var radius=sqrt((j+.4)/59.)
 
-  var origin=Vector3(.204*radius*sin(a),1.838-.135*radius*radius+.027*sin(3.*a),.229*radius*cos(a))
+  var origin=Vector3(.204*radius*sin(a),1.828-.138*radius*radius+.034*sin(3.*a)+rng.randf_range(-.012,.013),.229*radius*cos(a))
   var across=Vector3(cos(a),0,-sin(a))
   var outside=Vector3(sin(a),0,cos(a))
   var pts=[]
   var light=[]
-  var span=rng.randf_range(.04,.068)
+  var span=rng.randf_range(.034,.074)
+  var winding=rng.randf_range(4.3,6.6)
+  var tilt=rng.randf_range(-.48,.48)
   for k in 13:
    var f=k/12.
-   var b=f*5.45-.95
-   var point=origin+across*(cos(b)*span+.048*(f-.5))+Vector3.UP*(sin(b)*span-.019*f)+outside*(.048*f)
+   var b=f*winding-.95+tilt
+   var point=origin+across*(cos(b)*span+.058*(f-.5))+Vector3.UP*(sin(b)*span-.019*f)+outside*(.048*f)
    pts.append(point)
    if k>=2 and k<=8:light.append(point+(.024-.016*f*f)*(outside*.77+Vector3.UP*.66))
-  tube(pts,.024 if j%3 else .033,["241620","321d22","1c131c","41262a"][j%4],7,true)
-  if j%3:tube(light,.006,"ac6e43" if j%5==1 else "623832",4,true)
- for j in 7:
-  var x=(j-3)*.056
+  tube(pts,.021 if j%3 else .029,["241620","321d22","1c131c","41262a"][j%4],7,true)
+  if j%3:tube(light,.004,"b47851" if j%5==1 else "623832",4,true)
+ for j in 8:
+  var x=(j-3.5)*.047
   var path=[]
   for k in 15:
    var a=k*.35
-   path.append(Vector3(x+.034*sin(a+j*.7),1.713+.054*cos(a)-.023*sin(j),-.208+x*x*2.+.018*cos(a)))
-  tube(path,.014,"2c1919",6,true)
+   path.append(Vector3(x+.034*sin(a+j*.7),1.701+.049*cos(a)-.029*sin(j*1.7),-.229+x*x*2.+.018*cos(a)))
+  tube(path,.017,"2c1919",6,true)
  finish(g.curls,"Rizos")
  jacket(g)
  for l in w.limbs:limb(g,l)
@@ -161,18 +176,24 @@ func jacket(g):
   tri(Vector3(.087*s,1.043,-.119),Vector3(.153*s,1.094,-.095),Vector3(.129*s,1.064,-.12),Color("ae8367"))
   tube([Vector3(.178*s,1.29,-.06),Vector3(.122*s,1.349,-.099),Vector3(.058*s,1.26,-.148)],.019,cloth)
   # Flared coat tails, split at the spine and open over the thighs.
+  var coat=st
+  begin()
   var last=[]
   for j in 5:
    var f=[0.,.71,.89,.95,1.][j]
    var row=[]
    for k in 15:
     var a=.04+k*.176
-    var hem=.615+.137*exp(-k*.86)+.068*sin(a)
-    var x=s*(sin(a)*(.18+.097*f)+.035*f*exp(-k*.7))
-    var z=cos(a)*(.14+.078*f)+.013*sin(a*6.)*f
-    row.append(Vector3(x,lerpf(.956,hem,f),z))
+    var hem=.574+.171*exp(-k*.86)+.09*sin(a)+.022*cos(4.*a)
+    var x=s*(sin(a)*(.167+.091*f)+.035*f*exp(-k*.7))
+    var z=cos(a)*(.151+.07*f)+.013*sin(a*6.)*f
+    row.append(Vector3(x,lerpf(.956,hem,f)-.956,z))
     if k and j:quad(last[k-1],row[k-1],row[k],last[k],Color([cloth,cloth,ice if k in [3,5,10,11] else cloth,gold,dark][j]))
    last=row
+  var panel=finish(g.node(g.chest),"Faldón")
+  panel.position.y=.956
+  tails.append(panel)
+  st=coat
  profile([[.88,.18,.145,dark],[.897,.191,.15,"663c2d"],[.937,.194,.154,"532f2a"],[.948,.195,.156,gold],[.96,.205,.157,dark],[.984,.204,.163,blue],[1.009,.187,.15,"18205c"],[1.031,.197,.159,"354bb2"],[1.042,.174,.14,blue]],.033)
  var strap=[]
  for j in 15:
@@ -193,12 +214,12 @@ func jacket(g):
   if j%9==2:continue
   patch(.071*cos(a),1.117+.071*sin(a),.179,.009,.009,gold)
  for s in [-1,1]:line(Vector3(0,1.114,.188),Vector3(s*.074,1.114+s*.092,.189),.016,gold)
- finish(root,"Chaqueta")
+ finish(root,"Chaqueta").scale.x=.878
  g.fall=g.node(g.chest)
  begin()
  for k in 2:
   var a=Vector3(-.086,.0,-.165)
-  var b=Vector3(-.146+.084*k,-.416+.09*k,-.21)
+  var b=Vector3(-.138+.084*k,-.416+.09*k,-.203)
   var e=Vector3(.048,.019,0)
   var m=a.lerp(b,.6)-Vector3.BACK*.024
   quad(a-e,a+e,m+e,m-e,Color(blue if k==0 else "1a275e"))
@@ -208,7 +229,7 @@ func jacket(g):
  finish(g.fall,"Faja")
  g.fall.position=Vector3(0,.98,0)
  begin()
- var h=Vector3(.217,.947,-.091)
+ var h=Vector3(.202,.947,-.091)
  var end=h+Vector3(.038,-.413,.222)
  line(h,end,.036,dark)
  line(end,end+Vector3(0,-.024,.012),.038,gold)
@@ -225,17 +246,17 @@ func limb(g,l):
   var x=s*(.038+.011*(j%2))
   for side in [-1,1]:patch(x,-.119+.021*j,side*.084,.011,.011,ice)
  line(Vector3(s*.069,.013,-.042),Vector3(s*.083,-.044,-.042),.009,dark)
- finish(g.node(l[2]),"Manga corta")
+ finish(g.node(l[2]),"Manga corta").scale.x=.895
  begin()
  profile([[-.215,.041,.045,skin],[-.131,.046,.048,skin],[-.079,.057,.058,skin],[-.011,.053,.05,skin],[.024,.044,.042,skin]])
  finish(g.node(l[5]),"Antebrazo")
  begin()
  profile([[-.405,.074,.079,dark],[-.377,.094,.1,"26243b"],[-.343,.101,.117,"343148"],[-.29,.097,.097,dark],[-.187,.105,.118,"302d45"],[-.106,.113,.132,"222238"],[.022,.123,.123,"29293e"],[.069,.095,.101,dark]],.108)
  line(Vector3(.101*s,-.239,0),Vector3(.113*s,-.094,0),.005,ice)
- finish(g.node(l[0]),"Bombacho")
+ finish(g.node(l[0]),"Bombacho").scale=Vector3(.937,1.1,.96)
  begin()
  profile([[-.24,.072,.077,dark],[-.196,.081,.084,"242134"],[-.169,.099,.098,"363048"],[-.143,.085,.081,dark],[-.11,.107,.099,"302c45"],[-.056,.089,.092,"211f34"],[.009,.093,.099,"302e49"],[.044,.076,.084,"242036"]],.123)
- finish(g.node(l[1]),"Pliegues")
+ finish(g.node(l[1]),"Pliegues").scale=Vector3(.94,1.24,.97)
  begin()
  for j in 4:
   for sign_x in [-1,1]:
@@ -243,8 +264,18 @@ func limb(g,l):
  boot_laces.append(finish(g.node(l[1]),"Cordones"))
 
 func move(g,t,speed):
- g.fall.rotation.x=.027*sin(t*3.)+.09*speed
- g.fall.rotation.z=.049*sin(t*2.3)
+ var dt=clampf(t-last_time,0.,.05)
+ last_time=t
+ var target=clampf(speed*.29-g.w.acceleration.z*.003,-.12,.41)
+ rate+=dt*(target-swing)*74.
+ rate*=exp(-10.*dt)
+ swing+=rate*dt
+ for i in tails.size():
+  var stride=g.w.limbs[i][0].rotation.x
+  tails[i].rotation.x=-swing*.52+clampf(stride*.17,-.14,.2)
+  tails[i].rotation.z=(2*i-1)*(.012+.048*speed)+.012*sin(t*3.+i)
+ g.fall.rotation.x=clampf(g.w.limbs[0][0].rotation.x*.38,0.,.49)-swing*.19
+ g.fall.rotation.z=.035*sin(t*2.3)-.19*swing
  g.curls.position.y=.003*sin(t*2.6)+.012*speed*sin(t*15.)
  g.curls.rotation.x=clampf(g.w.hair_bend.x*.024,-.008,.008)
  for lace in boot_laces:lace.visible=g.w.fitted[1]<0

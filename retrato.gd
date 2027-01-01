@@ -33,8 +33,8 @@ func pose(time,dt,effort,hurt,running):
  for i in 2:
   var s=2*i-1
   eyes[i].scale.y=maxf(.065,(1.-blink)*(1.-.24*tension-.84*flinch))
-  if soft:eyes[i].scale.y*=.82
-  brows[i].rotation.z=s*((.012 if soft else .07)+.32*tension-.45*flinch)
+  if soft:eyes[i].scale.y*=.8
+  brows[i].rotation.z=s*((.006 if soft else .07)+.32*tension-.45*flinch)
   brows[i].position.y=1.61-.017*tension+.012*flinch
   mouth[i].rotation.z=s*((.035 if soft else .15)-.26*tension-.28*flinch)
   mouth[i].scale.y=.009+.022*flinch+.012*breath*(.6+.4*sin(time*8.))

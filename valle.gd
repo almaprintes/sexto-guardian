@@ -42,6 +42,7 @@ var columns=[]
 var rock_planes=[]
 var path_tiles={}
 const BOOT_HEIGHT=.0805
+var leg_segment=.37
 const BODY_RADIUS=.28
 func rnd(a,b):
  return rng.randf_range(a,b)
@@ -819,8 +820,8 @@ func release_grip(push):
 func solve_pair(root:Node3D,hinge:Node3D,end:Vector3,pole:Vector3,leg:bool):
  var delta=end-root.global_position
  var axis=delta.normalized()
- var first=.37 if leg else .29
- var second=.37 if leg else .295
+ var first=leg_segment if leg else .29
+ var second=leg_segment if leg else .295
  var span=clampf(delta.length(),.02,first+second-.00001)
  var cosine=clampf((span*span+first*first-second*second)/(2.*first*span),-1.,1.)
  var bend_dir=pole.slide(axis).normalized()
@@ -979,13 +980,13 @@ func climb(axis:Vector2,step:float):
   var centers=[]
   for j in 2:
    centers.append(targets[2*j]+frame*Vector3(0.,-.012,.048)-(limbs[j][2].global_position-body))
-   centers.append(targets[2*j+1]+frame*Vector3(-limbs[j][3]*.124,-.739,.203))
+   centers.append(targets[2*j+1]+frame*Vector3(-limbs[j][3]*.124,-(leg_segment*2.-.001),.203))
   var fit=body
   for iteration in 24:
    var before=fit
    for k in 4:
     var delta:Vector3=fit-centers[k]
-    var reach=.738 if k%2 else .583
+    var reach=leg_segment*2.-.002 if k%2 else .583
     if delta.length_squared()>reach*reach:
      fit=centers[k]+delta.normalized()*reach
    if before.distance_squared_to(fit)<.00000001:break
@@ -998,7 +999,7 @@ func climb(axis:Vector2,step:float):
   var side=limb[3]
   var arm=limb[2]
   var leg=limb[0]
-  leg.position=Vector3(.124*side,.82,0.)
+  leg.position=Vector3(.124*side,.08+2.*leg_segment,0.)
   var palm=targets[2*j]+frame*Vector3(0.,-.012,.048)
   var ankle=targets[2*j+1]+frame*Vector3(0.,.081,.203)
   if mantle:
@@ -1240,9 +1241,9 @@ func locomotion(move:Vector3,dt:float):
      ankle_floor=maxf(ankle_floor,sole_surface(foot+edge)-edge.y)
   var ankle_y=lerpf(clampf(ankle_floor,h-.14+BOOT_HEIGHT,h+.18+BOOT_HEIGHT)+rise,h+lift+.31+.074*side,air)
   l[0].position.x=.124*side+sway*.5
-  l[0].position.y=.82+side*sway*.38
+  l[0].position.y=.08+2.*leg_segment+side*sway*.38
   var down=hero.position.y+l[0].position.y-ankle_y
-  var bend=acos(clampf(Vector2(down,forward).length()/.74,0.,1.))
+  var bend=acos(clampf(Vector2(down,forward).length()/(leg_segment*2.),0.,1.))
   var hip=atan2(forward,down)+bend
   l[0].position.z=0.
   l[0].rotation=Vector3(hip,0,0)

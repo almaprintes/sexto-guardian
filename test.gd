@@ -27,6 +27,8 @@ func run():
  assert(w.wardrobe.curls.get_child(0).mesh.surface_get_array_len(0)>2000)
  assert(w.wardrobe.hugo.boot_laces.size()==2)
  for limb in w.limbs:assert(absf(limb[2].position.x)<.22)
+ assert(w.wardrobe.hugo.tails.size()==2 and is_equal_approx(w.leg_segment,.407))
+ for limb in w.limbs:assert(absf(limb[2].position.x)<.19 and is_equal_approx(limb[4].position.y,-w.leg_segment))
  print("PASS Hugo proportions and tailoring")
  var rig=w.portrait_rig
  assert(rig.eyes.size()==2 and w.head.scale.x<.9)
