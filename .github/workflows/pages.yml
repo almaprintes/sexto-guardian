@@ -61,6 +61,7 @@ jobs:
           grep -q "PASS Dots 3D" /tmp/check.log
           grep -q "PASS Dots boots" /tmp/check.log
           grep -q "PASS Dots gloves" /tmp/check.log
+          grep -q "PASS Dots minerals" /tmp/check.log
           if grep -q 'ERROR:' /tmp/check.log; then exit 1; fi
           mkdir -p ../web
           build="guardian-${GITHUB_SHA:0:12}"

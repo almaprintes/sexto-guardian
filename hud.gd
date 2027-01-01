@@ -209,6 +209,7 @@ func outfit():
   centered(["Casco","Amuleto","Guantes","Coraza","Anillo","Botas"][i],p+Vector2(0,47),16,tone)
  centered("Toca guantes o botas para elegir",a+Vector2(0,453),18,Color.WHITE)
 
+var minerals=preload("res://minerales.gd").new()
 var boots_ui=preload("res://botas_ui.gd").new()
 var gloves=preload("res://guantes.gd").new()
 var preview=-1
@@ -221,16 +222,16 @@ func gear_detail():
  var p=Vector2(-186,226)
  var tone=Color(w.growth.TONES[preview])
  facet(p-Vector2(170,231),Vector2(340,500),tone.darkened(.68),Color("0b1129"),tone,20)
- centered(gloves.NAMES[preview],p-Vector2(0,181),27,Color.WHITE)
+ centered("Mineral" if category==0 else gloves.NAMES[preview],p-Vector2(0,181),27,Color.WHITE)
  centered(w.growth.GRADES[preview],p-Vector2(0,143),20,tone)
- var tex=(boots_ui if category==3 else gloves).art[preview]
+ var tex=(minerals if category==0 else boots_ui if category==3 else gloves).art[preview]
  var dims=tex.get_size()
  if preview>=3:
   draw_texture_rect(gloves.art[12+preview-3],Rect2(p-Vector2(150,75),Vector2(300,150)),false)
  draw_texture_rect(tex,Rect2(p-dims*.5,dims),false)
  if preview>=3:
   draw_texture_rect(gloves.art[10+preview-3],Rect2(p+Vector2(18,-102),Vector2(74,74)),false)
- centered(("+%d de daño por patada" if category==3 else "+%d de daño por puñetazo")%(preview+1),p+Vector2(0,143),20,tone)
+ centered("Guardianes terrestres" if category==0 else ("+%d de daño por patada" if category==3 else "+%d de daño por puñetazo")%(preview+1),p+Vector2(0,143),20,tone)
  centered("En mochila × %d"%w.growth.bag.get(category*5+preview,0),p+Vector2(0,177),18,Color.WHITE)
  box(p+Vector2(-123,202),Vector2(246,50),gold)
  centered("Ver guardián",p+Vector2(0,227),20,dark)
@@ -252,6 +253,7 @@ func draw_bag(a):
   var tone=Color(g.TONES[i])
   facet(row,Vector2(589,55),Color("1e2947").lerp(tone,.19 if qty else .06),Color("111934"),Color(tone,.82 if id in g.worn else .28))
   if category>=2:gear_icon(row+Vector2(30,27),i,category==3)
+  elif category==0:draw_texture_rect(minerals.art[5+i],Rect2(row+Vector2(-2,-5),Vector2(64,64)),false)
   else:sigil(row+Vector2(30,27),category,tone)
   for j in i+1:loot_spark(row+Vector2(71+j*15,43),6,tone)
   label(gloves.NAMES[i] if category>=2 else g.GRADES[i],row+Vector2(65,26),17,tone)
@@ -263,6 +265,7 @@ func draw_bag(a):
     var used=id in g.worn
     box(row+Vector2(438,4),Vector2(145,47),tone if used else Color("475985"))
     centered("Quitar" if used else "Equipar",row+Vector2(510,27),19,dark if used else Color.WHITE)
+  elif category==0:centered("Ver mineral",row+Vector2(502,27),18,tone)
   else:centered("Material",row+Vector2(502,27),18,Color("abbcdc"))
  centered("Cristales %d / 10   ·   Crítico %d%%"%[g.chance()-10,g.chance()] if g.saved else "Sin guardar",a+Vector2(319,462),18,gold)
 
@@ -271,9 +274,9 @@ func bag_input(q):
   preview=-1
   return
  preview=-1
- if category>=2:
+ if category!=1:
   for i in 5:
-   if Rect2(24,139+61*i,589,55).has_point(q) and (q.x<462 or not w.growth.bag.has(category*5+i)):
+   if Rect2(24,139+61*i,589,55).has_point(q) and (category==0 or q.x<462 or not w.growth.bag.has(category*5+i)):
     preview=i
     return
  if q.distance_to(gear_slot(2))<43:category=2
@@ -405,7 +408,9 @@ func _draw():
    if item.has("items"):
     var tint=Color(w.growth.TONES[item.grade])
     box(at-Vector2(83,101),Vector2(166,40),dark)
-    centered(w.growth.GRADES[item.grade],at-Vector2(0,81),19,tint)
+    var mineral=item.items[0]<5
+    if mineral:draw_texture_rect(minerals.art[5+item.grade],Rect2(at-Vector2(85,106),Vector2(50,50)),false)
+    centered(w.growth.GRADES[item.grade],at+Vector2(18 if mineral else 0,-81),19,tint)
     loot_spark(at-Vector2(0,52),10+2*sin(w.t*4.),tint)
    else:loot_marker(at,true)
  box(level_rect().position,level_rect().size,dark)

@@ -983,6 +983,18 @@ func run():
   w.hud.bag_input(Vector2(-186,450))
   assert(w.hud.preview==-1)
  print("PASS Dots gloves")
+ assert(w.hud.minerals.art.size()==10)
+ w.hud.category=0
+ var worn_before=growth.worn.duplicate()
+ for i in 5:
+  var tex=w.hud.minerals.art[i]
+  assert(tex.get_height()>=200 and tex.get_width()<=230)
+  assert(w.hud.minerals.art[i+5].get_size()==Vector2(64,64))
+  w.hud.bag_input(Vector2(534,167+61*i))
+  assert(w.hud.preview==i and growth.worn==worn_before)
+  w.hud.bag_input(Vector2(-186,450))
+  assert(w.hud.preview==-1)
+ print("PASS Dots minerals")
  DirAccess.remove_absolute(ProjectSettings.globalize_path(growth.path))
  print("PASS progression")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)

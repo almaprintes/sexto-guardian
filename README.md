@@ -1,4 +1,4 @@
-# El sexto guardián 0.18.4
+# El sexto guardián 0.18.5
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 En la pradera el combate comienza al acercarte a un enemigo. Puedes retirarte con el botón o alejándote del puesto. Al retirarte o perder, sal a más de 5,2 m del puesto para reactivar el encuentro. Los duelos de entrenamiento siguen siendo voluntarios.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
@@ -82,6 +82,7 @@ El daño recibido aparece en rojo sobre el guardián y muestra la vida perdida t
 ## Mochila y botín
 
 Toca el cofre a menos de 6 m para guardar todo su contenido. Cada victoria deja mineral o pluma y un 35 % de probabilidad de guantes o botas. Los jefes garantizan equipo. En entrenamiento los cofres esperan al volver a la pradera. El botín sin recoger dura la sesión.
+Los cofres de guardianes terrestres muestran el mineral de Dots v1. Toca cualquier fila de Mineral en la mochila para ver su ilustración ampliada y cantidad, incluso antes de conseguirlo.
 
 Común, inusual, raro, épico y legendario tienen probabilidades del 49 %, 30 %, 15 %, 5 % y 1 %. En jefes, raro 55 %, épico 33 % y legendario 12 %. Cada cofre comparte una rareza. En Mochila, junto a Duelos, equipa guantes o botas para sumar de 1 a 5 puntos por puñetazo o patada antes del crítico. El inventario y la selección se guardan en local. Los materiales se acumulan para uso futuro.
 
