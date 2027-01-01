@@ -229,6 +229,8 @@ func run():
    w.t+=dt
    w.locomotion(Vector3.RIGHT if i<hz*.5 else Vector3.LEFT,dt)
    assert(w.scarf[-1].is_finite() and w.hair_bend.length()<.6)
+ assert(w.hero.find_child("RosaAstral",true,false)!=null)
+ assert(w.cloth.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==432)
  print("PASS gait and cloth")
  # Keep the original single jump height above, then exercise the extra press.
  var ramp=w.rocks.filter(func(r):return r[0].distance_to(Vector3(5.84,1.46,5.56))<.1)[0]

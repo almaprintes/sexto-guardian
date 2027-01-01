@@ -321,41 +321,38 @@ func tapered(parent,at,scale3,tint,top,bottom):
  item.mesh=shape
  return item
 
+const Tailor=preload("res://sastre.gd")
 func avatar():
  add_child(hero)
 
  var navy="202451"
- var red="e32821"
  var gold="ffbf42"
  var skin="efaa79"
  var white="e2ecff"
  torso=joint(hero,Vector3(0,.82,0))
  var chest=joint(torso,Vector3(0,-.82,0))
- tapered(chest,Vector3(0,1.04,0),Vector3(.49,.52,.34),navy,.56,.395)
- tapered(chest,Vector3(0,.808,0),Vector3(.46,.13,.35),"303b80",.46,.57)
- part(chest,0,Vector3(0,.883,-.19),Vector3(.092,.092,.032),gold,Vector3(0,0,.785))
+ Tailor.coat(self,chest)
+ part(chest,0,Vector3(0,.883,-.21),Vector3(.092,.092,.032),gold,Vector3(0,0,.785))
  for side in [-1,1]:
-  part(chest,0,Vector3(side*.088,1.175,-.159),Vector3(.043,.29,.03),"4574bb",Vector3(0,0,-side*.61))
- part(chest,1,Vector3(0,.88,0),Vector3(.51,.095,.37),"275bd6")
- part(chest,0,Vector3(0,1.09,.178),Vector3(.139,.139,.014),gold,Vector3(0,0,.785))
- part(chest,0,Vector3(0,1.09,.187),Vector3(.038,.304,.014),gold)
- part(chest,1,Vector3(0,1.31,0),Vector3(.52,.129,.45),red)
+  part(chest,0,Vector3(side*.088,1.175,-.17),Vector3(.043,.29,.03),"4574bb",Vector3(0,0,-side*.61))
  setup_cloth(chest)
  head=joint(chest,Vector3(0,1.36,0))
  var face_root=joint(head,Vector3(0,-1.36,0))
- part(face_root,2,Vector3(0,1.55,0),Vector3(.442,.481,.442),skin)
+ Tailor.garment(face_root,[[1.346,.04,.05,skin],[1.405,.133,.153,skin,-.028],[1.495,.202,.212,skin],[1.62,.222,.215,skin],[1.76,.171,.171,skin]])
  part(face_root,2,Vector3(0,1.67,.04),Vector3(.536,.42,.53),white)
  for i in 17:
   var a=i*TAU/17
-  add_lock(face_root,Vector3(.209*sin(a),1.647+rnd(-.05,.05),.213*cos(a)+.045),Vector3(.175,rnd(.31,.44),.17),white if i%3 else "adbde4",Vector3(2.62,a,.45))
+  add_lock(face_root,Vector3(.209*sin(a),1.662-.071*maxf(0.,cos(a))+.069*maxf(0.,-cos(a))+rnd(-.05,.05),.213*cos(a)+.045),Vector3(.175,rnd(.31,.44),.17),white if i%3 else "adbde4",Vector3(2.69,a,.63))
  for i in 8:
-  add_lock(face_root,Vector3(rnd(-.15,.15),1.82,rnd(-.09,.18)),Vector3(.21,.25,.19),white,Vector3(.64,.1,.56))
- part(face_root,0,Vector3(0,1.464,-.201),Vector3(.061,.009,.012),"9c5145")
+  add_lock(face_root,Vector3(rnd(-.15,.15),1.83+.024*(i%3),rnd(-.09,.18)),Vector3(.21,.25,.19),white,Vector3(.62,.1,.74))
+ part(face_root,0,Vector3(0,1.464,-.212),Vector3(.061,.009,.012),"9c5145")
  for s in [-1,1]:
-  part(face_root,2,Vector3(.088*s,1.55,-.2),Vector3(.085,.074,.034),"fff4ed")
-  part(face_root,0,Vector3(.085*s,1.55,-.216),Vector3(.047,.06,.012),navy)
-  part(face_root,0,Vector3(.085*s-.009,1.565,-.224),Vector3(.015,.017,.007),white)
-  part(face_root,0,Vector3(.09*s,1.599,-.195),Vector3(.095,.015,.022),navy,Vector3(0,0,.18*s))
+  part(face_root,2,Vector3(.208*s,1.51,-.008),Vector3(.066,.103,.057),skin)
+  part(face_root,2,Vector3(.222*s,1.462,-.016),Vector3.ONE*.029,gold)
+  part(face_root,2,Vector3(.088*s,1.55,-.208),Vector3(.085,.074,.034),"fff4ed")
+  part(face_root,0,Vector3(.085*s,1.55,-.226),Vector3(.047,.06,.012),navy)
+  part(face_root,0,Vector3(.085*s-.009,1.565,-.234),Vector3(.015,.017,.007),white)
+  part(face_root,0,Vector3(.09*s,1.599,-.211),Vector3(.095,.015,.022),navy,Vector3(0,0,.18*s))
   var leg=joint(hero,Vector3(.124*s,.82,0))
   var knee=joint(leg,Vector3(0,-.37,0))
   var arm=joint(chest,Vector3(.275*s,1.227,0))
@@ -364,21 +361,19 @@ func avatar():
   elbow.rotation.x=.44
   var ankle=joint(knee,Vector3(0,-.37,0))
   limbs.append([leg,knee,arm,s,ankle,elbow,0.])
-  tapered(leg,Vector3(0,-.155,0),Vector3(.225,.432,.245),"1b224d",.53,.39)
+  Tailor.pants(leg)
   part(knee,2,Vector3(0,-.007,-.021),Vector3(.20,.202,.21),"303770")
-  tapered(knee,Vector3(0,-.15,0),Vector3(.189,.345,.2),"313367",.52,.38)
-  starter[1].append(part(knee,1,Vector3(0,-.29,0),Vector3(.206,.246,.21),"543543"))
+  tapered(knee,Vector3(0,-.15,0),Vector3(.178,.315,.186),"313367",.52,.38)
+  starter[1].append(Tailor.garment(knee,[[-.415,.101,.108,"231727"],[-.39,.109,.114,"392336"],[-.373,.108,.112,"d89142"],[-.33,.092,.097,"6d3941"],[-.302,.104,.11,"392136"],[-.28,.101,.104,"c58347"],[-.2,.106,.114,"64343a"],[-.168,.109,.112,"23172c"]]))
   starter[1].append(part(knee,1,Vector3(0,-.214,0),Vector3(.22,.045,.225),gold))
   starter[1].append(part(ankle,0,Vector3(0,-.023,-.046),Vector3(.203,.115,.319),"382937"))
-  tapered(arm,Vector3(0,-.09,0),Vector3(.198,.23,.213),navy,.54,.42)
-  part(arm,2,Vector3(0,-.03,0),Vector3(.235,.2,.26),"35428a")
-  part(arm,0,Vector3(.105*s,-.03,0),Vector3(.022,.082,.082),gold,Vector3(.785,0,0))
-  part(arm,1,Vector3(0,-.18,0),Vector3(.205,.042,.225),gold)
+  Tailor.sleeve(arm)
+  part(arm,0,Vector3(.126*s,-.03,0),Vector3(.018,.056,.056),gold,Vector3(.785,0,0))
   part(arm,1,Vector3(0,-.259,0),Vector3(.134,.155,.142),skin)
   starter[0].append(tapered(elbow,Vector3(0,-.138,0),Vector3(.159,.226,.163),"583752",.565,.4))
   part(elbow,2,Vector3(0,0,0),Vector3(.147,.151,.152),skin)
   starter[0].append(part(elbow,1,Vector3(0,-.219,0),Vector3(.164,.04,.16),"66f6ff"))
-  starter[0].append(part(elbow,2,Vector3(0,-.295,0),Vector3(.185,.198,.194),"293e77"))
+  starter[0].append(Tailor.garment(elbow,[[-.39,.01,.012,"241d3c"],[-.36,.083,.086,"211b37"],[-.318,.092,.096,"34366b"],[-.304,.095,.098,"be8846"],[-.266,.091,.092,"272443"],[-.244,.079,.081,"493655"],[-.223,.049,.05,"221a36"]]))
 var torso:Node3D
 var velocity=Vector3.ZERO
 var bank=0.
@@ -412,7 +407,7 @@ const LINKS=10
 const LENGTH=.083
 
 func setup_cloth(chest):
- collar=joint(chest,Vector3(-.084,1.32,.206))
+ collar=joint(chest,Vector3(-.132,1.32,.206))
  var ribbon=MeshInstance3D.new()
  ribbon.mesh=cloth
  fabric.vertex_color_use_as_albedo=true
@@ -426,7 +421,7 @@ func add_lock(parent,pos,scale3,color,angles):
  var axis=Basis.from_euler(angles).y
  var arm=axis*scale3.y*.34
  var pivot=joint(parent,pos-arm)
- part(pivot,3,arm,scale3,color,angles)
+ Tailor.lock_mesh(pivot,arm,scale3,angles,color)
  locks.append(pivot)
 
 func secondary(step,motion,turn):
@@ -457,7 +452,7 @@ func secondary(step,motion,turn):
    previous.append(point)
  # World-space Verlet chain. Interpolate the moving attachment between substeps.
  var start:Vector3=scarf[0]
- var wind=right*(sin(t*2.4)*.52-.44)+rear*(.48+speed*speed*1.8)
+ var wind=right*(sin(t*2.4)*.52-.64-speed*.86)+rear*(.48+speed*speed*1.8)
  for j in count:
   scarf[0]=start.lerp(anchor,float(j+1)/count)
   for i in range(1,LINKS+1):
@@ -483,6 +478,7 @@ func secondary(step,motion,turn):
    scarf[i]=scarf[i-1]+(scarf[i]-scarf[i-1]).normalized()*LENGTH
  draw_cloth(right)
 
+const FABRIC_TONES=[Color("88142e"),Color("da2037"),Color("f33237"),Color("a51931")]
 var cloth_dt=1./90.
 func draw_cloth(right:Vector3):
  cloth.clear_surfaces()
@@ -496,11 +492,19 @@ func draw_cloth(right:Vector3):
   edge=edge.rotated(tangent,.16*sin(i*.49-t*3.)*i/LINKS)
   var normal=edge.cross(tangent).normalized()
   if i>0:
-   cloth.surface_set_color(Color("ffbf42") if i==LINKS-1 else Color("e32821"))
-   for k in [0,1,2,2,1,3]:
-    var width=last_edge if k<2 else edge
-    cloth.surface_set_normal(prev_normal if k<2 else normal)
-    cloth.surface_add_vertex(scarf[i-1 if k<2 else i]+width*(.082 if k%2 else -.082))
+   for strip in 2:
+    if strip and i>8:continue
+    for lane in 4:
+     var pattern=i>=7-strip*2 and (i+lane)%2==0
+     cloth.surface_set_color(Color("ffbd51") if pattern else FABRIC_TONES[lane])
+     for k in [0,1,2,2,1,3]:
+      var width=last_edge if k<2 else edge
+      var idx=i-1 if k<2 else i
+      var u=idx/10.
+      var delta=width*((lane+k%2-2)*(.032 if strip else .041)-strip*(.051+u*.16))
+      delta+=Vector3.UP*strip*u*(.13+.057*sin(t*5.-u*3.))
+      cloth.surface_set_normal(prev_normal if k<2 else normal)
+      cloth.surface_add_vertex(scarf[idx]+delta)
   prev_normal=normal
   last_edge=edge
  cloth.surface_end()
