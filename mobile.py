@@ -15,7 +15,7 @@ head = """
 <meta name="theme-color" content="#101831">
 <style>
 html,body { position:fixed; inset:0; overflow:hidden; overscroll-behavior:none; }
-#canvas { position:fixed; top:0; left:0; width:var(--gw,100%) !important; height:var(--gh,100%) !important; }
+#canvas { touch-action:none; position:fixed; top:0; left:0; width:var(--gw,100%) !important; height:var(--gh,100%) !important; }
 #safe { position:fixed; visibility:hidden; pointer-events:none;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 #turn { display:none; }

@@ -99,6 +99,26 @@ func run():
   for n in 14:w.locomotion(Vector3.ZERO,.05)
   assert(absf(w.feet_y-house.floor_level(point,point.y+9.,-INF))<.01 and w.lift==0.)
  print("PASS inn and arches")
+ for idx in 6:
+  var outward=Vector3.LEFT if idx%2==0 else Vector3.RIGHT
+  var base=w.columns[idx]
+  w.reset_motion()
+  w.hero.position=base+outward*1.35+Vector3.UP*3.98
+  w.feet_y=w.hero.position.y
+  w.grab(idx+1)
+  for n in 180:
+   w.climb(Vector2.UP,.016)
+   if w.route<0:break
+  for n in 30:w.locomotion(Vector3.ZERO,.016)
+  assert(w.arch_entry()==idx and absf(w.hero.position.z-base.z)<.02)
+  w.departure=0.
+  w.grab(w.available_grip())
+  for n in 400:
+   w.climb(Vector2.UP,.016)
+   if w.route<0:break
+  for n in 30:w.locomotion(Vector3.ZERO,.016)
+  assert(w.route<0 and w.feet_y>base.y+9.85 and w.lift==0.)
+ print("PASS six arch approaches")
  w.reset_motion()
  w.hero.position=Vector3.ZERO
  w.t=.7
@@ -159,6 +179,26 @@ func run():
  e.index=0
  w.hud._input(e)
  assert(w.joystick==-1 and w.stick==Vector2.ZERO)
+ var saved_yaw=w.yaw
+ e.pressed=true
+ for finger in [0,1]:
+  e.index=finger
+  e.position=Vector2(560+finger*170,250)
+  w.hud._input(e)
+ drag.index=1
+ drag.position=Vector2(900,250)
+ w.hud._input(drag)
+ assert(w.zoom_distance<2.2 and w.yaw==saved_yaw)
+ drag.position=Vector2(645,250)
+ w.hud._input(drag)
+ assert(w.zoom_distance>8. and w.yaw==saved_yaw)
+ e.pressed=false
+ for finger in [0,1]:
+  e.index=finger
+  w.hud._input(e)
+ assert(w.orbit==-1 and w.hud.pinch_id==-1)
+ w.zoom_distance=4.35
+ print("PASS pinch zoom")
  e.index=8
  e.pressed=true
  w.hud._input(e)
@@ -1146,6 +1186,16 @@ func run():
  w.pet.toggle()
  for tick in 90:w.locomotion(Vector3.ZERO,1./60)
  assert(w.lift>2.)
+ w.pet.thrust=1.
+ for tick in 150:w.locomotion(Vector3.ZERO,1./60)
+ w.pet.thrust=0.
+ for tick in 90:w.locomotion(Vector3.ZERO,1./60)
+ assert(w.lift>15. and absf(w.feet_y-w.pet.altitude)<.02)
+ w.pet.thrust=-1.
+ for tick in 150:w.locomotion(Vector3.ZERO,1./60)
+ w.pet.thrust=0.
+ assert(w.lift<6.)
+ print("PASS free altitude")
  w.duel.nearby_enemy=sentry.enemy
  w.locomotion(Vector3.ZERO,.016)
  assert(not w.pet.flying and not w.pet.allowed())

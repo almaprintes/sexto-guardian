@@ -1,6 +1,8 @@
 extends Control
 var open=false
 var last_orbit=Vector2.ZERO
+var pinch_id=-1
+var pinch_point=Vector2.ZERO
 var touch_start=Vector2.ZERO
 var origin=Vector2.ZERO
 var slider=-1
@@ -479,6 +481,9 @@ func _draw():
    grip_button(action_center(1),"Soltar")
    box(Vector2(m.x-184,22),Vector2(368,56),dark)
    centered("Sube o baja hasta el borde",Vector2(m.x,50),21,gold)
+  elif w.pet.flying:
+   grip_button(action_center(0),"Subir")
+   grip_button(action_center(1),"Bajar")
   else:
    draw_jump(action_center(0))
    draw_dash(action_center(1))
@@ -535,7 +540,11 @@ func _draw():
  label("Volver al inicio",a+Vector2(61,435),22)
  box(a+Vector2(291,392),Vector2(310,68),gold)
  label("Guardar y volver",a+Vector2(345,436),23,dark)
+var altitude_id=-1
 func reset():
+ pinch_id=-1
+ altitude_id=-1
+ w.pet.thrust=0.
  blocking_id=-1
  w.stop_motion()
  w.joystick=-1
@@ -545,6 +554,9 @@ func reset():
 func _notification(what):
  if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():reset()
 func _input(e):
+ if w.pet.flying and e is InputEventKey and e.keycode in [KEY_SPACE,KEY_SHIFT]:
+  w.pet.thrust=(1. if e.keycode==KEY_SPACE else -1.) if e.pressed else 0.
+  return
  if portrait():return
  if e is InputEventKey and e.keycode==KEY_B and not e.echo and not open:w.duel.block(e.pressed)
  if e is InputEventKey and e.pressed and not e.echo and not open:
@@ -559,6 +571,17 @@ func _input(e):
  var id=e.index if e is InputEventScreenTouch or e is InputEventScreenDrag else 100
  var drag=e is InputEventMouseMotion or e is InputEventScreenDrag
  if not drag and not e.pressed:
+  if id==pinch_id:
+   pinch_id=-1
+   return
+  if id==w.orbit and pinch_id>=0:
+   w.orbit=pinch_id
+   last_orbit=pinch_point
+   pinch_id=-1
+   return
+  if id==altitude_id:
+   altitude_id=-1
+   w.pet.thrust=0.
   if id==blocking_id:
    blocking_id=-1
    w.duel.block(false)
@@ -629,9 +652,18 @@ func _input(e):
   elif w.combat.can_fight() and p.distance_to(grip_center())<=68:w.combat.attack()
   elif w.combat.can_fight() and p.distance_to(kick_center())<=65:w.combat.attack(true)
   elif w.combat.nearby() and p.distance_to(lock_center())<=52:w.combat.toggle_lock()
+  elif w.pet.flying and (p.distance_to(action_center(0))<=68 or p.distance_to(action_center(1))<=68):
+   altitude_id=id
+   w.pet.thrust=1. if p.distance_to(action_center(0))<=68 else -1.
   elif p.distance_to(action_center(0))<=68:w.jump_requested=true
   elif p.distance_to(action_center(1))<=68:w.dash_requested=true
   elif w.collect_at(p):return
+  elif e is InputEventScreenTouch and w.orbit>=0 and pinch_id<0 and (p.x>=size.x*.45 or (p.x>size.x*.26 and p.y<size.y*.6)):
+   pinch_id=id
+   pinch_point=p
+  elif e is InputEventScreenTouch and w.orbit<0 and p.x>size.x*.26 and p.y<size.y*.6:
+   w.orbit=id
+   last_orbit=p
   elif p.x<size.x*.45 and w.joystick==-1:
    w.joystick=id
    origin=p
@@ -641,6 +673,12 @@ func _input(e):
   elif p.x>=size.x*.45 and w.orbit==-1:
    w.orbit=id
    last_orbit=p
+ elif pinch_id>=0 and (id==pinch_id or id==w.orbit):
+  var before=maxf(36.,last_orbit.distance_to(pinch_point))
+  if id==pinch_id:pinch_point=p
+  else:last_orbit=p
+  var after=maxf(36.,last_orbit.distance_to(pinch_point))
+  w.zoom_distance=clampf(w.zoom_distance*before/after,1.65,10.)
  elif id==w.joystick:w.stick=((p-touch_start)/73).limit_length()
  elif id==w.orbit:
   # Track only the captured finger, even across the screen midpoint.

@@ -5,6 +5,8 @@ const SIZE=[.48,.61,.65,.76,.76,.95,1.06,1.16,1.39,1.48,1.38]
 const COLORS=["ffcf38","dc854c","bf7846","fff0cf","85554a","704328","948180","c37e4b","5d3540","788ba3","335880"]
 var form=-1
 var flying=false
+var altitude=0.
+var thrust=0.
 var limbs=[]
 var wings=[]
 var stride=0.
@@ -86,8 +88,11 @@ func allowed():
  return not w.duel.active and w.duel.nearby_enemy==null and not w.combat.nearby() and w.combat.stage<0 and w.combat.queued.is_empty() and not w.duel.defending and w.route<0
 
 func toggle():
+ thrust=0.
  if flying:flying=false
- elif form>=4 and allowed() and w.lift==0. and w.dash_time<=0.:flying=true
+ elif form>=4 and allowed() and w.lift==0. and w.dash_time<=0.:
+  flying=true
+  altitude=minf(24.,w.feet_y+3.6)
 
 func follow(dt,travel):
  var g=w.growth

@@ -1,4 +1,6 @@
-# El sexto guardián 0.18.16
+# El sexto guardián 0.18.17
+Separa dos dedos en la vista para acercar la cámara y júntalos para alejarla.
+Desde la cara exterior del capitel, pulsa Agarrar y sube por el arco. En vuelo mantén Subir o Bajar para cambiar de altura. Brisa suave en las copas.
 Escalada de fachadas y salto de alcance. Saltar busca una presa superior, Soltar deja caer al guardián. El toldo y el tejado sirven de apoyo.
 Árboles del Alba. Los racimos de hojas se recortan en tres superficies curvadas por grupo. El viento recorre la pradera y agita las puntas con una segunda oscilación. Se comparte una textura de 256 px con mipmaps.
 Pradera con textura compartida, vetas de madera, juntas erosionadas y copas simplificadas. En reposo el guardián respira y desplaza el peso sin mover las botas.

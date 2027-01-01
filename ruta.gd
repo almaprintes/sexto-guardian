@@ -89,7 +89,7 @@ func tick(w,dt):
   var p=leaf.position
   if item[3]==0.:
    item[2]=minf(1.24,item[2]+dt*1.9)
-   var gust=sin(w.t*1.46-p.x*.52-p.z*.29)
+   var gust=sin(w.t*.64-p.x*.52-p.z*.29)
    p+=Vector3(.63+.52*gust+.59*sin(phase),-item[2]+.18*cos(phase),.32+.51*cos(phase*.83))*dt
    var floor_y=w.sole_surface(p)+.015
    leaf.rotation=Vector3(.68*sin(phase),phase*.61,.77*cos(phase*.82))

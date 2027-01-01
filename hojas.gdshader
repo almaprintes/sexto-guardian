@@ -11,18 +11,18 @@ void vertex(){
  vec3 anchor=MODEL_MATRIX[3].xyz;
  vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  float phase=dot(anchor.xz,vec2(.52,.29))+.51*anchor.y;
- float gust=sin(TIME*1.46-phase)+.43*sin(TIME*2.33-.56*phase);
+ float gust=sin(TIME*.64-phase)+.43*sin(TIME*.97-.56*phase);
  float tips=length(UV-.5);
- flutter=sin(TIME*4.6+dot(p,vec3(1.7,1.,2.3)));
+ flutter=sin(TIME*2.15+dot(p,vec3(1.7,1.,2.3)));
  altitude=clamp(.5+(p.y-anchor.y)*.52,0.,1.);
- vec3 sway=vec3(.105,.026,.057)*gust*(.64+altitude)+vec3(.034,.083,.05)*flutter*tips;
+ vec3 sway=vec3(.024,.006,.013)*gust*(.64+altitude)+vec3(.012,.025,.016)*flutter*tips;
  world_pos=p+sway;
  VERTEX+=transpose(MODEL_NORMAL_MATRIX)*sway;
 }
 void fragment(){
  float d=distance(world_pos,CAMERA_POSITION_WORLD);
  float closeup=1.-smoothstep(8.,29.,d);
- vec2 uv=UV+vec2(.009,.004)*flutter*closeup;
+ vec2 uv=UV+vec2(.003,.0015)*flutter*closeup;
  vec4 leaf=texture(leaves,uv);
  if(leaf.a<mix(.32,.54,closeup)){discard;}
  float glint=flutter*(leaf.g-.5)*closeup;
