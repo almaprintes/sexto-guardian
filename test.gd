@@ -637,11 +637,14 @@ func run():
   for tick in hz*4:
    w._process(dt)
    if duel.life<100:break
+  assert(w.hud.incoming.back().caption=="−14" and w.hud.incoming.back().px>=68)
+  var hit_stamp=w.hud.incoming.back().start
   assert(duel.life==86 and initial.distance_to(duel.enemy.position)>1.)
   press.position=w.hud.block_center()
   w.hud._input(press)
   assert(duel.defending)
   for tick in hz*3:w._process(dt)
+  assert(w.hud.incoming.is_empty() or w.hud.incoming.back().start==hit_stamp)
   assert(duel.life==86 and duel.count>=2)
   press.pressed=false
   w.hud._input(press)
@@ -861,15 +864,22 @@ func run():
  reload_growth.restore(growth.path)
  assert(reload_growth.gems==1)
  w.hero.position=w.loot[1].node.position+Vector3.BACK
- w.cam.position=w.hero.position+Vector3(0,2,4)
- w.cam.look_at(w.loot[1].node.position)
+ guard.life=100
+ w.gather(.01)
+ assert(w.loot[1].node.visible and w.loot_at(w.loot[1])==null)
+ guard.life=51
+ w.hero.position+=Vector3.BACK
+ w.gather(.01)
+ assert(guard.life==51 and w.loot[1].node.visible)
+ w.hero.position-=Vector3.BACK
  w.gather(.01)
  w.gather(.01)
- assert(growth.chance()==11 and guard.life==51 and w.loot[1].node.visible)
- skill_touch.position=w.loot_at(w.loot[1])
- w.hud._input(skill_touch)
- assert(not w.collect_at(skill_touch.position))
- assert(guard.life==63 and not w.loot[1].node.visible)
+ assert(guard.life==63 and not w.loot[1].node.visible and growth.chance()==11)
+ w.loot[1].ready=w.t
+ guard.life=98
+ w.gather(.01)
+ assert(guard.life==100 and not w.loot[1].node.visible)
+ print("PASS incoming and automatic healing")
  guard.start()
  w.hero.position=guard.enemy.position+Vector3.BACK
  w.combat.stage=0

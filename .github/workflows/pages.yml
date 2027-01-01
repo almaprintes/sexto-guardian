@@ -55,6 +55,7 @@ jobs:
           grep -q "PASS progression" /tmp/check.log
           grep -q "PASS automatic encounters" /tmp/check.log
           grep -q "PASS critical loot recovery" /tmp/check.log
+          grep -q "PASS incoming and automatic healing" /tmp/check.log
           if grep -q 'ERROR:' /tmp/check.log; then exit 1; fi
           mkdir -p ../web
           build="guardian-${GITHUB_SHA:0:12}"

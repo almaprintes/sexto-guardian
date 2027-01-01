@@ -214,7 +214,9 @@ func strike():
   message("Bloqueado")
  else:
   var loss=(actor.power if field else 14)+(10 if heavy else 0)
-  life=maxi(0,life-loss)
+  loss=mini(loss,life)
+  life-=loss
+  w.hud.show_incoming(loss,heavy)
   hurt=.28
   message("−%d de vida"%loss)
   if life==0:

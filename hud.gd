@@ -250,7 +250,9 @@ func _draw():
   box(Vector2(m.x-229,size.y-bottom_pad-76),Vector2(458,49),dark)
   label("Izquierda para andar   /   Derecha para mirar",Vector2(m.x-208,size.y-bottom_pad-44),19)
  if not open and w.combat.nearby():draw_combat()
- if not open:draw_damage()
+ if not open:
+  draw_damage()
+  draw_incoming()
  if not open:return
  draw_rect(Rect2(Vector2.ZERO,size),Color("0a122788"))
  var a=m-Vector2(319,245)
@@ -554,6 +556,32 @@ func show_damage(point,amount,kick,heavy,critical=false):
  var width=damage_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
  numbers.append({"critical":critical,"at":at,"side":side,"start":w.t,"life":1.25 if heavy else 1.,
   "caption":caption,"px":px,"kick":kick,"heavy":heavy,"width":width})
+
+var incoming=[]
+func show_incoming(loss,strong):
+ incoming.append({"start":w.t,"caption":"−%d"%loss,"px":80 if strong else 68})
+ if incoming.size()>3:incoming.pop_front()
+
+func draw_incoming():
+ while not incoming.is_empty() and w.t-incoming[0].start>=1.35:incoming.pop_front()
+ if incoming.is_empty():return
+ var point=w.hero.position+Vector3.UP*1.9
+ var base=size*.5 if w.cam.is_position_behind(point) else w.cam.unproject_position(point)
+ base.x=clampf(base.x,size.x*.38,size.x*.62)
+ base.y=clampf(base.y+35.,310.,size.y-150.)
+ for i in incoming.size():
+  var hit=incoming[i]
+  var age=w.t-hit.start
+  var opacity=1.-smoothstep(.96,1.35,age)
+  var pop=1.+.27*(1.-smoothstep(0.,.17,age))
+  var at=base+Vector2(0,92*(i+1-incoming.size())-94*smoothstep(0.,1.35,age))
+  var width=damage_font.get_string_size(hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px).x
+  var pos=Vector2(-width*.5,hit.px*.34)
+  draw_set_transform(at,0.,Vector2.ONE*pop)
+  draw_string_outline(damage_font,pos+Vector2(0,4),hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,13,Color(.12,.01,.05,opacity))
+  draw_string_outline(damage_font,pos,hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,4,Color(1.,.94,.88,opacity))
+  draw_string(damage_font,pos,hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,Color(1.,.08,.17,opacity))
+  draw_set_transform(Vector2.ZERO)
 
 func draw_damage():
  expire_damage()

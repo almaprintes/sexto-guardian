@@ -1455,10 +1455,20 @@ func gather(dt):
   var d=obj.position.distance_squared_to(hero.position)
   obj.visible=d<dist*dist and t>=item.ready and (growth.gems & item.bit)==0
   if not obj.visible:continue
-  if item.bit:obj.rotation.y=t*1.7
+  if item.bit:
+   obj.rotation.y=t*1.7
+   continue
+  if d>1.44 or route>=0 or lift>.1 or (duel.active and (not duel.field or duel.over())):continue
+  var heal=mini(12,growth.max_life()-duel.life)
+  if heal<=0 or duel.life<=0:continue
+  duel.life+=heal
+  item.ready=t+90.
+  obj.visible=false
+  loot_time=2.
+  loot_text="Bayas  ·  +%d de vida"%heal
 
 func loot_at(item):
- if not item.node.visible or route>=0 or lift>.1 or (duel.active and (not duel.field or duel.over())):return null
+ if not item.bit or not item.node.visible or route>=0 or lift>.1 or (duel.active and (not duel.field or duel.over())):return null
  var point=item.node.position+Vector3.UP*(.35 if item.bit else .18)
  if point.distance_squared_to(hero.position)>9. or cam.is_position_behind(point):return null
  return cam.unproject_position(point)
@@ -1473,17 +1483,8 @@ func collect_at(p):
    best=p.distance_to(at)
  if selected==null:return false
  loot_time=2.
- if selected.bit:
-  growth.gems|=selected.bit
-  growth.persist()
-  loot_text="Cristal  ·  Crítico %d%%"%growth.chance()
- else:
-  var heal=mini(12,growth.max_life()-duel.life)
-  if heal<=0:
-   loot_text="Vida completa"
-   return true
-  duel.life+=heal
-  selected.ready=t+90.
-  loot_text="Bayas  ·  +%d de vida"%heal
+ growth.gems|=selected.bit
+ growth.persist()
+ loot_text="Cristal  ·  Crítico %d%%"%growth.chance()
  selected.node.visible=false
  return true
