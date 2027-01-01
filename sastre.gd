@@ -11,12 +11,15 @@ static func garment(parent,rows,flare=false,segments=16):
   for i in segments:
    var a=TAU*i/float(segments)
    var fold=1.+(.05 if i%2 else -.014)
-   var hem=(.055*absf(sin(a))-.061*cos(a)+.027*sin(3.*a)) if flare and j<3 else 0.
+   var hem=(.062*absf(sin(a))-.069*cos(a)+.034*sin(3.*a)) if flare and j<3 else 0.
+   if flare and j in [3,4,5,6,7]:hem+=.043*sin(a+.45)
    ring.append(Vector3(sin(a)*row[1]*fold,row[0]+hem,cos(a)*row[2]*fold+(row[4] if row.size()>4 else 0.)))
   if j:
    for i in segments:
     var k=(i+1)%segments
     var tone=Color(row[3])
+    if flare and j==2 and i%2==0:tone=Color("89c6ed")
+    if flare and j==3 and i%4==1:tone=Color("373462")
     if i%4==2:tone=tone.darkened(.13)
     for pt in [prev[i],ring[i],prev[k],prev[k],ring[i],ring[k]]:
      st.set_color(tone)
@@ -33,10 +36,10 @@ static func garment(parent,rows,flare=false,segments=16):
 
 static func coat(w,chest):
  garment(chest,[
-  [.681,.322,.232,"15132e"],[.702,.319,.231,"f4ba52"],[.745,.297,.22,"4265ae"],
+  [.681,.336,.232,"15132e"],[.702,.333,.231,"f4ba52"],[.745,.297,.22,"4265ae"],
   [.844,.236,.171,"242446"],[.875,.229,.173,"53528a"],[.89,.234,.182,"d78c43"],
   [.944,.233,.185,"653632"],[.955,.234,.185,"efb557"],[.979,.217,.165,"485380"],
-  [1.025,.195,.145,"1a1735"],[1.16,.259,.188,"262445"],[1.254,.292,.177,"30305b"],
+  [1.025,.195,.145,"1a1735"],[1.16,.259,.188,"262445"],[1.254,.276,.177,"30305b"],
   [1.3,.189,.144,"5a5380"]],true)
  # Compass rose in relief, long vertical rays and alternating short points.
  var st=SurfaceTool.new()
@@ -59,16 +62,16 @@ static func coat(w,chest):
  for s in [-1,1]:
   w.part(chest,0,Vector3(.158*s,1.207,.155),Vector3(.017,.197,.025),"ffca60",Vector3(0,s*.44,-s*.75))
   if s>0:continue
-  w.part(chest,0,Vector3(.226*s,.858,.096),Vector3(.129,.133,.122),"562a29",Vector3(.05,s*.37,s*.22))
-  w.part(chest,0,Vector3(.225*s,.895,.131),Vector3(.139,.061,.084),"a65432",Vector3(.08,s*.37,s*.22))
-  w.part(chest,2,Vector3(.21*s,.883,.177),Vector3.ONE*.039,"ffd16b")
+  w.part(chest,0,Vector3(.226*s,.829,.096),Vector3(.129,.133,.122),"562a29",Vector3(.05,s*.37,s*.22))
+  w.part(chest,0,Vector3(.225*s,.87,.131),Vector3(.139,.061,.084),"a65432",Vector3(.08,s*.37,s*.22))
+  w.part(chest,2,Vector3(.21*s,.858,.177),Vector3.ONE*.039,"ffd16b")
  garment(chest,[[1.258,.235,.215,"571931"],[1.29,.257,.226,"881932"],[1.35,.248,.232,"de2639"],[1.37,.199,.206,"ff6146"]])
 
 static func sleeve(arm):
- garment(arm,[[-.182,.104,.116,"1e1937"],[-.17,.117,.141,"ffcb65"],[-.143,.111,.123,"5674bf"],[-.123,.105,.118,"1d1938"],[-.091,.122,.133,"34305f"],[-.076,.125,.139,"e9a546"],[.008,.111,.126,"393764"],[.057,.069,.081,"54517c"],[.07,.008,.01,"f5bc5c"]])
+ garment(arm,[[-.182,.104,.116,"1e1937"],[-.17,.117,.141,"ffcb65"],[-.143,.111,.123,"5674bf"],[-.123,.105,.118,"1d1938"],[-.091,.122,.133,"34305f"],[-.076,.125,.139,"e9a546"],[.008,.104,.119,"393764"],[.057,.069,.081,"54517c"],[.07,.008,.01,"f5bc5c"]])
 
 static func pants(leg):
- garment(leg,[[-.394,.082,.096,"24203c"],[-.355,.111,.115,"252039"],[-.326,.115,.118,"556bb1"],[-.31,.119,.122,"85bcdf"],[-.277,.125,.147,"353056"],[-.231,.128,.15,"484065"],[-.212,.117,.141,"211d3a"],[-.139,.124,.158,"333052"],[.04,.111,.103,"231f3c"]])
+ garment(leg,[[-.394,.082,.096,"24203c"],[-.355,.111,.115,"252039"],[-.326,.115,.118,"556bb1"],[-.31,.119,.122,"85bcdf"],[-.277,.129,.145,"353056"],[-.231,.123,.146,"484065"],[-.212,.117,.141,"211d3a"],[-.139,.124,.158,"333052"],[.04,.111,.103,"231f3c"]])
 
 static func lock_mesh(pivot,arm,scale3,angles,tint):
  var sweep=-1. if angles.x>2. else 1.

@@ -47,6 +47,10 @@ func run():
  print("PASS Ultra sky")
  w.auto_mode=true
  w.dist=64
+ for i in 2:w.adapt_scale(55)
+ assert(w.scale_step==1)
+ for i in 10:w.adapt_scale(60)
+ assert(w.scale_step==0)
  for i in 3:w.benchmark(22)
  assert(w.dist==56)
  for i in 7:w.benchmark(60)

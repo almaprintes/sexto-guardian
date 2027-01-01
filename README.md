@@ -1,5 +1,6 @@
-# El sexto guardián 0.18.11
-Silueta de carrera y vestuario revisados. La resolución 3D baja en pasos del 6 % tras dos segundos por debajo de 54 FPS, hasta un 18 %. Recupera un paso tras diez segundos a 59 FPS o más. Los controles conservan su resolución.
+# El sexto guardián 0.18.12
+Carrera con impulso de rodilla, recogida del talón y rotación de hombros. En Auto, la distancia solo aumenta con siete segundos a 59 FPS o más.
+Silueta de carrera y vestuario revisados. La resolución 3D baja en pasos del 6 % tras dos segundos por debajo de 57 FPS, hasta un 18 %. Recupera un paso tras diez segundos a 59 FPS o más. Los controles conservan su resolución.
 Retrato animado, proporciones revisadas y contornos de tinta. Las sombras direccionales se activan desde 56 m. Bajo conserva la sombra de contacto.
 Guardián del Alba. Chaqueta con faldones, rosa astral, cuero, galones y bufanda de dos puntas. El vestuario sigue el esqueleto original y conserva los anclajes del equipo.
 El compañero evoluciona cada 250 metros recorridos fuera de combate y guarda el progreso cada 25 m. Desde el halcón usa Volar o Aterrizar para desplazarte a baja altura. La proximidad de rivales desactiva los beneficios de viaje.

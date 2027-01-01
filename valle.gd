@@ -60,12 +60,15 @@ func piece(k,p,s,c,r=Vector3.ZERO,kind=0):
  if not groups.has(key):groups[key]=[]
  groups[key].append([Transform3D(Basis.from_euler(r).scaled_local(s),p),Color(c)])
 func batch():
+ var bloom=SphereMesh.new()
+ bloom.radial_segments=5
+ bloom.rings=1
  for key in groups:
   var items=groups[key]
   var mm=MultiMesh.new()
   mm.transform_format=MultiMesh.TRANSFORM_3D
   mm.use_colors=true
-  mm.mesh=meshes[key.x]
+  mm.mesh=bloom if key.y==2 and key.x==2 else meshes[key.x]
   mm.instance_count=items.size()
   for i in items.size():
    mm.set_instance_transform(i,items[i][0])
@@ -497,17 +500,29 @@ func draw_cloth(right:Vector3):
   if i>0:
    for strip in 2:
     if strip and i>8:continue
+    var prev=last_edge*(.032 if strip else .041)
+    var next=edge*(.032 if strip else .041)
+    var a=scarf[i-1]-prev*2.
+    var b=scarf[i]-next*2.
+    if strip:
+     var u=i*.1
+     a+=Vector3.UP*(u-.1)*(.13+.057*sin(t*5.-(u-.1)*3.))-last_edge*(.051+(u-.1)*.16)
+     b+=Vector3.UP*u*(.13+.057*sin(t*5.-u*3.))-edge*(.051+u*.16)
     for lane in 4:
      var pattern=i>=7-strip*2 and (i+lane)%2==0
      cloth.surface_set_color(Color("ffbd51") if pattern else FABRIC_TONES[lane])
-     for k in [0,1,2,2,1,3]:
-      var width=last_edge if k<2 else edge
-      var idx=i-1 if k<2 else i
-      var u=idx/10.
-      var delta=width*((lane+k%2-2)*(.032 if strip else .041)-strip*(.051+u*.16))
-      delta+=Vector3.UP*strip*u*(.13+.057*sin(t*5.-u*3.))
-      cloth.surface_set_normal(prev_normal if k<2 else normal)
-      cloth.surface_add_vertex(scarf[idx]+delta)
+     cloth.surface_set_normal(prev_normal)
+     cloth.surface_add_vertex(a)
+     a+=prev
+     cloth.surface_add_vertex(a)
+     cloth.surface_set_normal(normal)
+     cloth.surface_add_vertex(b)
+     cloth.surface_add_vertex(b)
+     cloth.surface_set_normal(prev_normal)
+     cloth.surface_add_vertex(a)
+     cloth.surface_set_normal(normal)
+     b+=next
+     cloth.surface_add_vertex(b)
   prev_normal=normal
   last_edge=edge
  cloth.surface_end()
@@ -1079,23 +1094,25 @@ func locomotion(move:Vector3,dt:float):
  var stance=lerpf(.60,.265,run)
  travel=fposmod(travel+minf(distance,5.*step)/cycle*(1.-air),1.)
  var h=support_y
- var shift=cos(TAU*(travel-stance*.5))
+ var rhythm=TAU*(travel-stance*.5)
+ var shift=cos(rhythm)
  var weight=moving*(1.-air)
  var bounce=cos(2.*TAU*(travel-stance*.5))
- var bob=lerpf(.015*bounce,-.045*bounce,run)
- var base_y=h+.049+lift+.029*(1.-moving)*(1.-air)+weight*(bob-.029-.022*run)-landing*.105
+ var bob=lerpf(.015*bounce,-.036*bounce,run)
+ var base_y=h+.049+lift+.029*(1.-moving)*(1.-air)+weight*(bob-.029-.03*run)-landing*.105
  # Lower the hips with the soles so neither leg is forced beyond its reach.
  var low=minf(sole_surface(p+hero.basis.x*.124),sole_surface(p-hero.basis.x*.124))
  var correction=clampf(low-h,-.115,.045)*(1.-moving)
  hero.position=Vector3(p.x,base_y+(BOOT_HEIGHT-.164+correction)*(1.-air),p.z)
  RenderingServer.global_shader_parameter_set("contact_center",Vector4(p.x,h,p.z,1.-.6*clampf(lift/1.7,0.,1.)))
- var swing_wave=-sin(TAU*(travel-stance*.5-.028))*weight
+ var swing_wave=-sin(rhythm-.09)*weight
+ var sprint=run*weight
  var drive=clampf(-acceleration.dot(hero.basis.z)*.0028,-.095,.095)
  var sway=shift*weight*lerpf(.028,.012,run)
  torso.position.z=0.
  torso.position.y=.82
  torso.position.x=sway
- torso.rotation=Vector3(-.235*run-drive-.28*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),-.185*swing_wave,bank-sway*.85)
+ torso.rotation=Vector3(-.255*run-drive+.024*sprint*sin(2.*rhythm)-.28*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),-.218*swing_wave,bank-sway*.85-.036*sprint*shift)
  head.rotation=Vector3(-torso.rotation.x*.64,-torso.rotation.y*.74+clampf(turn*.12,-.19,.19),-torso.rotation.z*.48)
  for l in limbs:
   var side=l[3]
@@ -1108,8 +1125,11 @@ func locomotion(move:Vector3,dt:float):
    # Match the velocity at toe-off and heel strike.
    reach_foot=lerpf(-extent,extent,smoothstep(0.,1.,u))-cycle*(1.-stance)*u*(1.-u)*(1.-2.*u)*exp(-9.*u*(1.-u))
   var forward=lerpf(reach_foot*moving,side*(.19-.33*kick),air)
+  # Bring the heel under the hip before driving the knee forward.
+  var recovery=arc*arc*sprint
+  forward+=recovery*(.058-.127*cos(PI*u))
+  var rise=arc*arc*lerpf(.115,.335,run)*(1.+.44*cos(PI*u))*moving
   var foot=p+hero.basis*Vector3(.124*side,0,-forward)
-  var rise=arc*arc*lerpf(.115,.30,run)*(1.+.38*cos(PI*u))*moving
   var under=sole_surface(foot)
   var toe=sole_surface(foot-hero.basis.z*.19)
   var heel=sole_surface(foot+hero.basis.z*.10)
@@ -1134,11 +1154,11 @@ func locomotion(move:Vector3,dt:float):
   l[0].position.z=0.
   l[0].rotation=Vector3(hip,0,0)
   l[1].rotation.x=-2.*bend
-  var roll=arc*(.26*cos(PI*(1.-u))-.17)*weight
+  var roll=arc*(.26*cos(PI*(1.-u))-.17)*weight-.43*recovery*(1.-u)
   l[4].rotation=Vector3(2.*bend-hip+roll-.28*air+l[6],0,0)
-  l[2].rotation=Vector3(0.,0.,side*(.11+.17*run))
-  l[2].rotation.x=-side*swing_wave*lerpf(.32,.77,run)-.14-.35*air*side-.20*landing+.46*kick*side
-  l[5].rotation.x=.28+.84*run+.24*air-.13*side*swing_wave
+  l[2].rotation=Vector3(0.,0.,side*(.11+.15*run+.065*sprint*side*swing_wave))
+  l[2].rotation.x=-side*swing_wave*lerpf(.32,.85,run)-.14-.35*air*side-.20*landing+.46*kick*side
+  l[5].rotation.x=.28+.88*run+.24*air-.22*side*swing_wave+.08*side*shift*sprint
  combat.animate(step)
  secondary(step,Vector3(p.x-prev.x,0,p.z-prev.z)/step+Vector3.UP*vertical,turn)
 
@@ -1221,8 +1241,8 @@ func save():
 func benchmark(rate):
  adapt_scale(rate)
  if not auto_mode:return
- low=low+1 if rate<29 else 0
- high=high+1 if rate>=53 else 0
+ low=low+1 if rate<29 or (rate<54 and scale_step==3) else 0
+ high=high+1 if rate>=59 else 0
  if low>=3 or high>=7:
   dist=clampi(dist+(-8 if low>=3 else 8),24,120)
   high=0
@@ -1674,7 +1694,7 @@ var slow_frames=0
 var fast_frames=0
 
 func adapt_scale(rate):
- slow_frames=slow_frames+1 if rate<54 else 0
+ slow_frames=slow_frames+1 if rate<57 else 0
  fast_frames=fast_frames+1 if rate>=59 else 0
  if slow_frames<2 and fast_frames<10:return
  var target=clampi(scale_step+(1 if slow_frames>=2 else -1),0,3)
