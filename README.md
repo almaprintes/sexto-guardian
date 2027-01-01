@@ -1,6 +1,6 @@
-# El sexto guardián 0.14.0
+# El sexto guardián 0.15.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
-Tras el primer arco del camino hacia el norte, el Centinela de ribetes turquesa patrulla la pradera. Acércate y pulsa «Desafiar patrulla» (R) para luchar allí mismo. Puedes retirarte con el botón o alejándote del puesto. Tras una victoria vuelve cuando lleves 30 segundos fuera de su zona.
+En la pradera el combate comienza al acercarte a un enemigo. Puedes retirarte con el botón o alejándote del puesto. Al retirarte o perder, sal a más de 5,2 m del puesto para reactivar el encuentro. Los duelos de entrenamiento siguen siendo voluntarios.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
 Los pies se apoyan en las caras de las piedras y la sombra se dibuja sobre el escenario. Las bases cuadradas de las columnas bloquean también las esquinas. Puedes saltar por encima, aterrizar en la parte superior y volver a saltar desde ella. Los troncos y pilares siguen bloqueando el paso.
 Puedes subir andando por el lado bajo de una roca si el desnivel es pequeño o la pendiente es suave. Pulsa Salto y, en el aire, Impulso para ganar hasta 49 cm adicionales. El segundo impulso se recupera con el siguiente salto desde el suelo. El anillo turquesa muestra la recarga de la esquiva y se ilumina en dorado al estar lista. Solo se puede esquivar con apoyo.
@@ -63,3 +63,9 @@ Cada impacto confirmado muestra su propia cifra con contorno oscuro. Los puños 
 Toca el nivel en la esquina superior izquierda fuera del combate para asignar puntos o recuperarlos gratis. Ganar al Centinela concede 40 XP, a Colmillo 60 XP y a la patrulla 50 XP. Cada rival derrotado cuenta una sola vez por encuentro, incluso si sales antes de la siguiente ronda. El muñeco, las retiradas y las derrotas no dan XP.
 
 El primer nivel cuesta 100 XP y cada siguiente, 20 más. El excedente se conserva. Cada nivel concede un punto. Puños y Patadas suman 1 de daño a cada impacto de su tipo por punto. Vitalidad añade 5 de vida inicial por punto en cada combate. El juego guarda las victorias y las mejoras en el almacenamiento local de la aplicación, por separado del pacto y de los gráficos. No hay sincronización entre dispositivos.
+
+## Encuentros de la pradera
+
+Sigue el camino inicial hacia el norte. Tras el primer arco encontrarás al Centinela (nivel 1, 50 XP), después a Ala de niebla (nivel 3, 75 XP) y al fondo, tras el último arco, al Rey de brasa (nivel 7, 180 XP). Al sur, tras el arco del camino opuesto, se encuentra la Reina astral (nivel 5, 130 XP).
+
+Los alados se desplazan rápido y retroceden antes de volver a atacar. Los jefes lanzan un golpe fuerte cada dos ataques y aceleran al perder la mitad de su vida. Los rivales comunes vuelven tras 30 segundos y los jefes tras 60. El tiempo cuenta mientras estás a más de 10 m del puesto.

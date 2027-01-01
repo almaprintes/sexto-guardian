@@ -705,18 +705,15 @@ func run():
  w.hero.position=w.floor_at(guard.POST+Vector3.BACK*6.)
  w.feet_y=w.hero.position.y
  guard.tick(.02)
- var post_start=guard.enemy.position
+ var sentry=guard.rivals[0]
+ var post_start=sentry.enemy.position
  for i in 60:guard.tick(1./60)
- assert(guard.enemy.visible and guard.enemy.position.distance_to(post_start)>.5 and not guard.can_challenge())
- w.hero.position=w.floor_at(guard.enemy.position+Vector3.RIGHT*1.1)
+ assert(sentry.enemy.visible and sentry.enemy.position.distance_to(post_start)>.5 and not guard.active)
+ w.hero.position=w.floor_at(sentry.enemy.position+Vector3.RIGHT*1.1)
  w.feet_y=w.hero.position.y
  w.combat.hp=73
  var here=w.hero.position
- var challenge_touch=InputEventScreenTouch.new()
- challenge_touch.index=2
- challenge_touch.pressed=true
- challenge_touch.position=w.hud.patrol_rect().get_center()
- w.hud._input(challenge_touch)
+ guard.tick(1./60)
  assert(guard.field and not guard.ring.visible and w.hero.position==here)
  for i in 150:w._process(1./60)
  assert(guard.life<100 and w.hero.position.distance_to(here)<.3)
@@ -726,15 +723,21 @@ func run():
  assert(not guard.active and w.combat.hp==73 and w.combat.target==guard.dummy)
  w.hero.position=w.floor_at(guard.enemy.position+Vector3.RIGHT)
  w.feet_y=w.hero.position.y
- guard.challenge()
+ guard.tick(.02)
+ assert(not guard.active)
+ w.hero.position=Vector3.ZERO
+ guard.tick(.02)
+ w.hero.position=w.floor_at(sentry.enemy.position+Vector3.RIGHT)
+ w.feet_y=w.hero.position.y
+ guard.tick(.02)
  assert(guard.field)
  w.combat.hp=12
  w.combat.attack()
  for i in 150:w._process(1./60)
- assert(not guard.active and not guard.enemy.visible and guard.rest>0. and w.combat.hp==73)
+ assert(not guard.active and not guard.enemy.visible and sentry.rest>0. and w.combat.hp==73)
  w.hero.position=Vector3.ZERO
  for i in 601:guard.tick(.05)
- assert(guard.rest==0.)
+ assert(sentry.rest==0.)
  print("PASS patrol")
  # Three full duel pairs, another Centinela and one patrol win.
  var growth=w.growth
@@ -773,6 +776,60 @@ func run():
  assert(growth.available()==3 and growth.max_life()==100)
  reload_growth.restore(growth.path)
  assert(reload_growth.available()==3 and reload_growth.xp==70)
+ guard.start()
+ assert(not guard.field and guard.ring.visible)
+ guard.leave()
+ for unit in guard.rivals:
+  w.reset_motion()
+  w.hero.position=w.floor_at(unit.post+Vector3.BACK*6.)
+  w.feet_y=w.hero.position.y
+  guard.tick(.02)
+  assert(not guard.active and unit.enemy.visible)
+  w.hero.position=w.floor_at(unit.enemy.position+Vector3.BACK*1.15)
+  w.feet_y=w.hero.position.y
+  w._process(.016)
+  assert(guard.field and guard.actor==unit and w.combat.hp==unit.health)
+  for step in 240:
+   w._process(1./60)
+   if guard.life<100:break
+  assert(guard.life==100-unit.power)
+  guard.leave()
+  for step in 30:w._process(1./60)
+  assert(not guard.active)
+  w.hero.position=Vector3.ZERO
+  guard.tick(.02)
+  w.hero.position=w.floor_at(unit.enemy.position+Vector3.BACK)
+  w.feet_y=w.hero.position.y
+  guard.tick(.02)
+  assert(guard.active)
+  var xp_before=growth.xp
+  var required=growth.needed()
+  w.combat.hp=0
+  guard.on_hit()
+  var expected=xp_before+unit.reward
+  assert(growth.xp==(expected-required if expected>=required else expected))
+  guard.leave()
+  assert(unit.rest>0. and not unit.enemy.visible)
+  w.hero.position=Vector3.ZERO
+  for step in 1202:guard.tick(.05)
+  assert(unit.rest==0.)
+ w.reset_motion()
+ w.hero.position=w.floor_at(guard.POST+Vector3.BACK*6.)
+ w.feet_y=w.hero.position.y
+ w.yaw=0.
+ w.stick=Vector2.UP
+ for step in 120:
+  w._process(1./60)
+  if guard.active:break
+ assert(guard.field and guard.actor==sentry and not guard.ring.visible)
+ w.stick=Vector2.ZERO
+ for step in 1800:
+  w._process(1./60)
+  if not guard.active:break
+ assert(guard.life==0 and not guard.active)
+ for step in 60:w._process(1./60)
+ assert(not guard.active)
+ print("PASS automatic encounters")
  DirAccess.remove_absolute(ProjectSettings.globalize_path(growth.path))
  print("PASS progression")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)

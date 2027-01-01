@@ -1044,7 +1044,7 @@ func locomotion(move:Vector3,dt:float):
     if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
    for c in columns:p=resolve_column(p,c,feet_y)
    p=wall_collision(p,feet_y).limit_length(64)
-  if duel.active or (duel.enemy.visible and absf(feet_y-duel.enemy.position.y)<1.9):p=duel.limit_position(p)
+  if duel.active or (duel.nearby_enemy!=null and absf(feet_y-duel.nearby_enemy.position.y)<1.9):p=duel.limit_position(p)
   support_y=surface(p)
   if feet_y<=support_y or (not airborne and feet_y-support_y<.065):
    if vertical< -1.:impact=clampf(-vertical/6.5,0.,1.)

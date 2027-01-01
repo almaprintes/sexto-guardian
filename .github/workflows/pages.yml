@@ -53,6 +53,7 @@ jobs:
           grep -q 'PASS floating damage' /tmp/check.log
           grep -q "PASS patrol" /tmp/check.log
           grep -q "PASS progression" /tmp/check.log
+          grep -q "PASS automatic encounters" /tmp/check.log
           if grep -q 'ERROR:' /tmp/check.log; then exit 1; fi
           mkdir -p ../web
           build="guardian-${GITHUB_SHA:0:12}"

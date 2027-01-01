@@ -126,7 +126,7 @@ func draw_skills(a):
   centered("Rango %d"%g.ranks[i],row+Vector2(374,37),19,gold)
   box(row+Vector2(456,7),Vector2(110,60),mint if points else Color("405274"))
   centered("+ 1",row+Vector2(511,37),25,dark if points else Color("a6b1c8"))
- centered("Gana duelos o vence a la patrulla para conseguir XP." if g.saved else "No se ha podido guardar el progreso local.",a+Vector2(319,383),19,Color.WHITE if g.saved else Color("ff9980"))
+ centered("Gana duelos o derrota enemigos para conseguir XP." if g.saved else "No se ha podido guardar el progreso local.",a+Vector2(319,383),19,Color.WHITE if g.saved else Color("ff9980"))
  box(a+Vector2(32,407),Vector2(274,59),Color("34466a"))
  centered("Recuperar puntos",a+Vector2(169,436),21,Color.WHITE)
  box(a+Vector2(320,407),Vector2(286,59),gold)
@@ -223,7 +223,6 @@ func _input(e):
  if portrait():return
  if e is InputEventKey and e.keycode==KEY_B and not e.echo and not open:w.duel.block(e.pressed)
  if e is InputEventKey and e.pressed and not e.echo and not open:
-  if e.keycode==KEY_R:w.duel.challenge()
   if e.keycode==KEY_G:w.combat.attack(true)
   if e.keycode==KEY_F:w.combat.attack()
   if e.keycode==KEY_Q:w.combat.toggle_lock()
@@ -281,9 +280,6 @@ func _input(e):
    reset()
    skills_open=true
    open=true
-  elif w.duel.can_challenge() and patrol_rect().has_point(p):
-   reset()
-   w.duel.challenge()
   elif w.route<0 and duel_rect().has_point(p):
    if w.duel.active:
     reset()
@@ -399,8 +395,17 @@ func draw_combat():
  draw_rect(Rect2(screen+Vector2(-84,10),Vector2(168,7)),Color("533248"))
  draw_rect(Rect2(screen+Vector2(-84,10),Vector2(c.hp*1.68,7)),Color("ff7963") if c.flash>0. else Color("54ead2"))
 
-func patrol_rect():
- return Rect2(left_pad+227,100,206,54)
+func draw_rivals():
+ for unit in w.duel.rivals:
+  if not unit.enemy.visible or unit.enemy.position.distance_to(w.hero.position)>15.:continue
+  var top=unit.enemy.position+Vector3.UP*(2.94 if unit.boss else 2.37)
+  if w.cam.is_position_behind(top):continue
+  var at=w.cam.unproject_position(top)
+  if at.x<left_pad+120 or at.x>size.x-right_pad-120 or at.y>size.y-64:continue
+  at.y=maxf(181.,at.y)
+  var caption=("JEFE  ·  " if unit.boss else "")+unit.title+"  Nv. %d"%unit.level
+  box(at-Vector2(119,19),Vector2(238,38),Color("531c35ef") if unit.boss else dark)
+  centered(caption,at,17,gold if unit.boss else Color.WHITE)
 
 func duel_rect():
  return Rect2(left_pad+44,100,172,54)
@@ -411,12 +416,9 @@ func block_center():
 func draw_duel():
  var d=w.duel
  var r=duel_rect()
+ if not d.active:draw_rivals()
  if not d.active and w.lift>0.:return
  box(r.position,r.size,dark)
- if d.can_challenge():
-  var button=patrol_rect()
-  box(button.position,button.size,Color("155458"))
-  centered("Desafiar patrulla",button.get_center(),20,Color.WHITE)
  centered("Retirarse" if d.field else "Salir del duelo" if d.active else "Duelos",r.get_center(),20,gold)
  if not d.active:return
  var pos=Vector2((size.x+left_pad-right_pad)*.5,53)
@@ -424,14 +426,15 @@ func draw_duel():
  for i in 2:
   var hp=d.life if i==0 else w.combat.hp
   var left=pos+Vector2(-203+i*212,10)
-  centered(("Tú" if i==0 else d.NAMES[d.round_id])+"  "+str(hp),left+Vector2(96,-19),16,Color.WHITE)
+  var title=d.actor.title+" Nv.%d"%d.actor.level if d.field else d.NAMES[d.round_id]
+  centered(("Tú" if i==0 else title)+"  "+str(hp),left+Vector2(96,-19),15,gold if i==1 and d.field and d.actor.boss else Color.WHITE)
   draw_rect(Rect2(left,Vector2(194,11)),Color("533248"))
-  draw_rect(Rect2(left,Vector2(194.*hp/(w.growth.max_life() if i==0 else 100),11)),Color("48e5ce") if i==0 else Color("ff7558"))
+  draw_rect(Rect2(left,Vector2(194.*hp/(w.growth.max_life() if i==0 else d.actor.health),11)),Color("48e5ce") if i==0 else Color("ff7558"))
  var text=""
  var tone=gold
  if d.over():
   text=("¡Victoria!" if d.round_id==1 else "¡Victoria! Segundo duelo") if d.state=="won" else "Derrota · Fin del duelo"
-  if d.field:text="¡Camino despejado!" if d.state=="won" else "Derrota · Patrulla"
+  if d.field:text="¡Camino despejado!" if d.state=="won" else "Derrota · Fin del combate"
  elif d.state=="windup":
   text="¡Ataque fuerte!" if d.heavy else "¡Ataque!"
   tone=Color("ffab86")
