@@ -1,6 +1,7 @@
 config_version=5
 [application]
 config/name="El sexto guardián"
+config/icon="res://app-icon-512.png"
 config/version="0.18.17"
 run/main_scene="res://valle.tscn"
 config/features=PackedStringArray("4.8","GL Compatibility")

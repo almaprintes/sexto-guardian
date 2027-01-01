@@ -2,12 +2,22 @@
 import json
 from pathlib import Path
 import sys
+from shutil import copyfile
 
 page = Path(sys.argv[1])
 html = page.read_text()
 assert html.count('initial-scale=1.0"') == 1
 html = html.replace('lang="en"', 'lang="es"').replace('initial-scale=1.0"', 'initial-scale=1.0, viewport-fit=cover"')
-head = """
+# Use the same versioned icon in Godot, the browser, and the iOS home-screen PWA.
+assets = Path(__file__).resolve().parent
+icon512 = page.stem + '.icon.png'
+icon192 = page.stem + '.icon-192.png'
+apple_icon = page.stem + '.apple-touch-icon.png'
+for size, target in ((512, icon512), (192, icon192), (180, apple_icon)):
+    copyfile(assets / f'app-icon-{size}.png', page.with_name(target))
+icon_links = (f'<link rel="icon" type="image/png" sizes="192x192" href="{icon192}">\n'
+              f'<link rel="apple-touch-icon" sizes="180x180" href="{apple_icon}">\n')
+head = icon_links + """
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -61,5 +71,6 @@ assert '</head>' in html and '</body>' in html
 page.write_text(html.replace('</head>',head+'</head>').replace('</body>',body+'</body>'))
 manifest = dict(name='El sexto guardián',short_name='Aetheria',id='./',start_url='./',scope='./',
                 display='standalone',orientation='landscape',theme_color='#101831',background_color='#101831',
-                icons=[dict(src=page.stem+'.icon.png',sizes='any',type='image/png')])
+                icons=[dict(src=icon192,sizes='192x192',type='image/png'),
+                       dict(src=icon512,sizes='512x512',type='image/png')])
 page.with_name('manifest.webmanifest').write_text(json.dumps(manifest))

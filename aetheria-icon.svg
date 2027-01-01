@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>El sexto guardián: el pacto de las cinco estrellas</title>
+  <defs>
+    <radialGradient id="bg" cx=".49" cy=".40" r=".72">
+      <stop stop-color="#294d54"/><stop offset=".36" stop-color="#172b42"/>
+      <stop offset=".78" stop-color="#101733"/><stop offset="1" stop-color="#080c1c"/>
+    </radialGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#47c9c4" stop-opacity=".26"/><stop offset=".55" stop-color="#2ab6c3" stop-opacity=".09"/><stop offset="1" stop-color="#2ab6c3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fff4cc"/><stop offset=".25" stop-color="#f7d88e"/>
+      <stop offset=".52" stop-color="#c88a37"/><stop offset=".81" stop-color="#f7c768"/><stop offset="1" stop-color="#976125"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2=".95" y2="1">
+      <stop stop-color="#fce8ad"/><stop offset=".45" stop-color="#9f632c"/><stop offset="1" stop-color="#e6b66a"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#eaffed"/><stop offset=".37" stop-color="#8ef0e8"/><stop offset=".66" stop-color="#2c9fa6"/><stop offset="1" stop-color="#18536d"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#d3a963" stop-opacity=".62"/><stop offset=".52" stop-color="#775b37" stop-opacity=".14"/><stop offset="1" stop-color="#d3a963" stop-opacity=".55"/>
+    </linearGradient>
+    <g id="small">
+      <path d="M0 -21 6 -7 21 -3 9 7 11 22 0 13 -11 22 -9 7 -21 -3 -6 -7Z" fill="#070e22" stroke="#0a1125" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M0 -21 6 -7 21 -3 9 7 11 22 0 13 -11 22 -9 7 -21 -3 -6 -7Z" fill="url(#gold)" stroke="#d7a55c" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M0 -21 0 1 -21 -3 -6 -7Z M0 1 11 22 0 13Z" fill="#fff0bd"/>
+      <path d="M0 1 21 -3 9 7 11 22Z M0 1 -11 22 -9 7Z" fill="#966027"/>
+    </g>
+  </defs>
+  <path fill="url(#bg)" d="M0 0H512V512H0z"/>
+  <circle cx="256" cy="248" r="217" fill="url(#aura)"/>
+  <!-- The five pact stars sit on an engraved celestial seal. -->
+  <circle cx="256" cy="256" r="192" fill="none" stroke="#0c1327" stroke-width="10"/>
+  <circle cx="256" cy="256" r="192" fill="none" stroke="url(#ring)" stroke-width="3"/>
+  <circle cx="256" cy="256" r="181" fill="none" stroke="#c69a55" stroke-opacity=".23" stroke-width="1"/>
+  <path d="M256 84 418 209 358 400 154 400 94 209Z" fill="none" stroke="#bc9760" stroke-opacity=".19" stroke-width="2"/>
+  <path d="M111 126A194 194 0 0 1 218 66 M294 66A194 194 0 0 1 402 126 M445 289A194 194 0 0 1 401 382 M111 382A194 194 0 0 1 67 289" fill="none" stroke="#e0b873" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+  <path d="M256 118V131M385 218l-12 5M340 371l-7-10M172 371l7-10M127 218l12 5" stroke="#d6b376" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+  <use href="#small" transform="translate(256 84)"/>
+  <use href="#small" transform="translate(418 209)"/>
+  <use href="#small" transform="translate(358 400)"/>
+  <use href="#small" transform="translate(154 400)"/>
+  <use href="#small" transform="translate(94 209)"/>
+  <!-- Sixth guardian: faceted original star-shaped relic. -->
+  <path d="M256 126 282 208 304 217 368 256 304 283 282 304 256 378 228 304 209 283 144 256 209 217 228 208Z" fill="#070d1d" stroke="#070d1d" stroke-width="15" stroke-linejoin="round" transform="translate(0 6)"/>
+  <path d="M256 126 282 208 304 217 368 256 304 283 282 304 256 378 228 304 209 283 144 256 209 217 228 208Z" fill="url(#gold)" stroke="#211b19" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M256 140 272 219 256 256 228 208Z" fill="#fff1c4"/>
+  <path d="M256 140 282 208 272 219 256 256Z" fill="#9c632e"/>
+  <path d="M360 256 304 217 282 208 256 256Z" fill="#f3d996"/>
+  <path d="M360 256 304 283 282 304 256 256Z" fill="#a96c2d"/>
+  <path d="M256 368 228 304 256 256 274 291Z" fill="#b37332"/>
+  <path d="M256 368 282 304 274 291Z" fill="#fbe7ae"/>
+  <path d="M152 256 209 283 228 304 256 256Z" fill="#dca653"/>
+  <path d="M152 256 209 217 228 208 256 256Z" fill="#fff3cd"/>
+  <path d="M256 190 322 256 256 322 190 256Z" fill="#392f30" stroke="#402c20" stroke-width="4"/>
+  <path d="M256 197 315 256 256 315 197 256Z" fill="url(#gold)" stroke="#ffe0a2" stroke-width="2"/>
+  <path d="M256 213 300 256 256 300 212 256Z" fill="url(#blue)" stroke="#102838" stroke-width="3"/>
+  <path d="M256 213 256 256 212 256Z" fill="#d9fff0"/>
+  <path d="M256 213 300 256 256 256Z" fill="#6ed4df"/>
+  <path d="M256 256 300 256 256 300Z" fill="#1e6f80"/>
+  <path d="M212 256 256 256 256 300Z" fill="#41bac2"/>
+  <path d="M256 224 256 256 224 256" fill="none" stroke="#eafffb" stroke-width="2" stroke-opacity=".75"/>
+  <path d="M256 126 282 208 304 217 368 256 304 283 282 304 256 378 228 304 209 283 144 256 209 217 228 208Z" fill="none" stroke="#ffd98c" stroke-width="2" stroke-linejoin="round"/>
+</svg>
