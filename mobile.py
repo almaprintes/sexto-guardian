@@ -67,6 +67,28 @@ body = """
 })();
 </script>
 """
+# Patch the stock Godot Web shell, preserving all native download/progress/error handling.
+# The logo is the one supplied by the existing Godot export, with transparent margins cropped.
+godot_logo = page.stem + '.godot-intro.png'
+copyfile(assets / 'godot-intro-logo.png', page.with_name(godot_logo))
+head += '<style>\n' + (assets / 'startup.css').read_text() + '\n</style>\n'
+intro = (f'<div id="guardian-intro" role="img" aria-label="Godot Game Engine" style="--godot-logo:url({godot_logo})">'
+         '<div class="intro-field"></div><div class="intro-orbit"></div><div class="intro-beam"></div>'
+         f'<div class="intro-lockup"><img src="{godot_logo}" alt="Godot Game Engine"><div class="intro-shine"></div></div></div>'
+         '<script>' + (assets / 'startup.js').read_text() + '</script>')
+assert html.count('<body>') == 1
+html = html.replace('<body>', '<body>' + intro, 1)
+stock_splash = f'src="{page.stem}.png" alt="">'
+assert html.count(stock_splash) == 1
+html = html.replace(stock_splash, f'src="{icon512}" alt="Emblema de Aetheria">', 1)
+assert html.count('<progress id="status-progress">') == 1
+html = html.replace('<progress id="status-progress">',
+                    '<div id="guardian-load-title">Aetheria<small>Preparando el mundo…</small></div><progress id="status-progress">', 1)
+assert html.count('statusOverlay.remove();') == 1
+html = html.replace('statusOverlay.remove();', 'window.guardianFinishLoading(() => statusOverlay.remove());', 1)
+assert html.count("statusMode = mode;") == 1
+html = html.replace("statusMode = mode;", "statusOverlay.dataset.mode = mode;\n\t\tif (mode === 'notice') window.guardianEndIntro();\n\t\tstatusMode = mode;", 1)
+
 assert '</head>' in html and '</body>' in html
 page.write_text(html.replace('</head>',head+'</head>').replace('</body>',body+'</body>'))
 manifest = dict(name='El sexto guardián',short_name='Aetheria',id='./',start_url='./',scope='./',

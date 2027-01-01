@@ -1,0 +1,88 @@
+/* Aetheria's two-stage boot presentation; the engine still loads in parallel. */
+#guardian-intro {
+  position:fixed; inset:0; z-index:120; display:grid; place-items:center;
+  isolation:isolate; overflow:hidden; background:#000; opacity:1;
+  transition:opacity .32s ease; pointer-events:auto;
+}
+#guardian-intro.finished { opacity:0; pointer-events:none; }
+#guardian-intro .intro-field {
+  position:absolute; inset:-5%; pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 49%, #10252c 0%, #04090d 22%, transparent 58%),
+    repeating-linear-gradient(90deg, transparent 0 52px, rgba(102,194,228,.045) 53px 54px),
+    repeating-linear-gradient(0deg, transparent 0 52px, rgba(102,194,228,.04) 53px 54px);
+  opacity:0; animation:guardian-field 2.85s ease both;
+}
+#guardian-intro .intro-orbit {
+  position:absolute; width:min(73vmin,510px); aspect-ratio:1; border-radius:50%;
+  border:1px solid rgba(98,198,231,.12); box-shadow:0 0 32px rgba(58,172,226,.035);
+  opacity:0; animation:guardian-orbit 2.85s ease both;
+}
+#guardian-intro .intro-orbit::after {
+  content:""; position:absolute; inset:8%; border:1px dashed rgba(139,214,238,.12);
+  border-radius:50%; transform:rotate(22deg);
+}
+#guardian-intro .intro-lockup {
+  width:clamp(136px,42vmin,250px); aspect-ratio:268/286; position:relative;
+  transform-origin:center; opacity:0; animation:guardian-reveal 2.85s ease both;
+}
+#guardian-intro .intro-lockup img {display:block;width:100%;height:100%;object-fit:contain}
+#guardian-intro .intro-shine {
+  position:absolute;inset:0; pointer-events:none;
+  -webkit-mask:var(--godot-logo) center/contain no-repeat;
+  mask:var(--godot-logo) center/contain no-repeat;
+  background:linear-gradient(112deg,transparent 37%,rgba(111,217,255,.15) 43%,rgba(240,253,255,.94) 49%,rgba(131,207,250,.16) 55%,transparent 62%);
+  background-size:260% 100%; background-position:130% 0;
+  animation:guardian-shine 1.65s .55s cubic-bezier(.25,.55,.3,1) both;
+  mix-blend-mode:screen;
+}
+#guardian-intro .intro-beam {
+  position:absolute; left:5%;right:5%; top:50%;height:1px;
+  background:linear-gradient(90deg,transparent,#3b80a6 23%,#c7f5ff 50%,#3b80a6 77%,transparent);
+  box-shadow:0 0 17px #68b7eb; opacity:0; transform:scaleX(.25);
+  animation:guardian-beam 1.45s .68s ease both;
+}
+@keyframes guardian-field { 0%,100%{opacity:0} 20%,72%{opacity:.6} }
+@keyframes guardian-orbit {0%{opacity:0;transform:scale(.92)}30%{opacity:.8}78%{opacity:.72}100%{opacity:0;transform:scale(1.09)}}
+@keyframes guardian-reveal {0%{opacity:0;transform:scale(.94);filter:drop-shadow(0 0 0 transparent)}16%{opacity:1}50%{filter:drop-shadow(0 0 14px #4787b266)}78%{opacity:1;filter:drop-shadow(0 0 4px #4787b244)}100%{opacity:0;transform:scale(1.015)}}
+@keyframes guardian-shine {0%{background-position:130% 0;opacity:0}15%{opacity:1}85%{opacity:1}100%{background-position:-25% 0;opacity:0}}
+@keyframes guardian-beam {0%{opacity:0;transform:scaleX(.25)}25%{opacity:.65}90%{opacity:0}100%{opacity:0;transform:scaleX(1)}}
+/* Loading is a real status overlay, not a simulated progress bar. */
+#status {
+  position:fixed; z-index:90; inset:0;
+  background:radial-gradient(ellipse at 50% 45%,#1d3344 0%,#101831 47%,#080d1b 100%);
+  visibility:visible; overflow:hidden;
+}
+#status-splash.fullsize--true, #status-splash {
+  position:absolute; inset:auto; left:50%; top:40%; transform:translate(-50%,-50%);
+  width:clamp(115px,37vmin,220px); height:auto; aspect-ratio:1;
+  margin:0; object-fit:contain; border-radius:19%; box-shadow:0 8px 40px #0006;
+}
+#guardian-load-title {
+  color:#f8e2a8; position:absolute; top:calc(40% + clamp(64px,21vmin,122px));
+  left:0;right:0;text-align:center; font:600 clamp(14px,3.8vmin,23px)/1.2 system-ui,sans-serif;
+  letter-spacing:.19em; text-transform:uppercase;
+}
+#guardian-load-title small {
+  display:block;color:#a8b7c9;font:400 clamp(10px,2.7vmin,13px)/1.5 system-ui,sans-serif;
+  letter-spacing:.07em;margin-top:8px;text-transform:none;
+}
+#status-progress {
+  appearance:none;-webkit-appearance:none; border:0;border-radius:20px;
+  width:min(270px,52vw);height:4px;bottom:9%; background:#344052;overflow:hidden;
+  color:#ebc26f;accent-color:#ebc26f;
+}
+#status-progress::-webkit-progress-bar { background:#344052;border-radius:20px }
+#status-progress::-webkit-progress-value {background:linear-gradient(90deg,#93612d,#f9df9c);border-radius:20px}
+#status-progress::-moz-progress-bar {background:#ebc26f;border-radius:20px}
+#status-progress:indeterminate {opacity:.65;animation:guardian-loading 1.35s ease-in-out infinite alternate}
+@keyframes guardian-loading {from{opacity:.3}to{opacity:.9}}
+#status[data-mode=notice] #status-splash,#status[data-mode=notice] #guardian-load-title {display:none}
+#status[data-mode=notice] #status-notice {max-width:min(86vw,600px);overflow:auto;max-height:80vh}
+@media (orientation:portrait) { #turn { z-index:100 } }
+@media (prefers-reduced-motion:reduce) {
+  #guardian-intro .intro-field,#guardian-intro .intro-orbit,#guardian-intro .intro-shine,#guardian-intro .intro-beam {animation:none;opacity:0}
+  #guardian-intro .intro-lockup {animation:none;opacity:1;transform:none}
+  #guardian-intro {transition:none}
+  #status-progress:indeterminate {animation:none}
+}
