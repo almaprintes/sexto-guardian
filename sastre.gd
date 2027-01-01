@@ -25,12 +25,8 @@ static func garment(parent,rows,flare=false):
  st.generate_normals()
  var node=MeshInstance3D.new()
  node.mesh=st.commit()
- var mat=StandardMaterial3D.new()
- mat.vertex_color_use_as_albedo=true
- mat.diffuse_mode=BaseMaterial3D.DIFFUSE_TOON
- mat.roughness=.46
- mat.specular_mode=BaseMaterial3D.SPECULAR_DISABLED
- mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+ var mat=ShaderMaterial.new()
+ mat.shader=preload("res://tinta.gdshader")
  node.material_override=mat
  parent.add_child(node)
  return node
@@ -40,7 +36,7 @@ static func coat(w,chest):
   [.622,.29,.221,"15132e"],[.644,.297,.226,"f4ba52"],[.694,.288,.215,"4265ae"],
   [.823,.242,.181,"242446"],[.854,.249,.193,"53528a"],[.863,.257,.198,"d78c43"],
   [.925,.252,.199,"653632"],[.94,.253,.194,"efb557"],[.975,.239,.176,"485380"],
-  [1.01,.227,.162,"1a1735"],[1.16,.272,.19,"262445"],[1.254,.306,.179,"30305b"],
+  [1.01,.216,.154,"1a1735"],[1.16,.272,.19,"262445"],[1.254,.292,.177,"30305b"],
   [1.3,.189,.144,"5a5380"]],true)
  # Compass rose in relief, long vertical rays and alternating short points.
  var st=SurfaceTool.new()
@@ -71,7 +67,7 @@ static func sleeve(arm):
  garment(arm,[[-.223,.111,.123,"1e1937"],[-.208,.128,.136,"ffcb65"],[-.176,.126,.133,"5674bf"],[-.152,.113,.126,"1d1938"],[-.091,.122,.133,"34305f"],[-.076,.125,.139,"e9a546"],[.008,.111,.126,"393764"],[.057,.069,.081,"54517c"],[.07,.008,.01,"f5bc5c"]])
 
 static func pants(leg):
- garment(leg,[[-.394,.082,.096,"24203c"],[-.355,.111,.115,"252039"],[-.326,.115,.118,"556bb1"],[-.31,.119,.122,"85bcdf"],[-.277,.129,.135,"353056"],[-.231,.124,.13,"484065"],[-.212,.114,.125,"211d3a"],[-.139,.127,.146,"333052"],[.04,.111,.103,"231f3c"]])
+ garment(leg,[[-.394,.082,.096,"24203c"],[-.355,.111,.115,"252039"],[-.326,.115,.118,"556bb1"],[-.31,.119,.122,"85bcdf"],[-.277,.119,.135,"353056"],[-.231,.113,.13,"484065"],[-.212,.114,.125,"211d3a"],[-.139,.12,.143,"333052"],[.04,.111,.103,"231f3c"]])
 
 static func lock_mesh(pivot,arm,scale3,angles,tint):
  var sweep=-1. if angles.x>2. else 1.

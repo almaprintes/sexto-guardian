@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.9
+# El sexto guardián 0.18.10
+Retrato animado, proporciones revisadas y contornos de tinta. Las sombras direccionales se activan desde 56 m. Bajo conserva la sombra de contacto.
 Guardián del Alba. Chaqueta con faldones, rosa astral, cuero, galones y bufanda de dos puntas. El vestuario sigue el esqueleto original y conserva los anclajes del equipo.
 El compañero evoluciona cada 250 metros recorridos fuera de combate y guarda el progreso cada 25 m. Desde el halcón usa Volar o Aterrizar para desplazarte a baja altura. La proximidad de rivales desactiva los beneficios de viaje.
 La alforja solo muestra objetos obtenidos, en bolsillos de seis. Toca una pieza para inspeccionarla y equiparla. En tierra puedes golpear, dar patadas y defenderte sin objetivo. El alcance se comprueba al impactar.

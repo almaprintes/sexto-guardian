@@ -72,6 +72,7 @@ func batch():
    mm.set_instance_color(i,items[i][1])
   var node=MultiMeshInstance3D.new()
   node.multimesh=mm
+  if key.y==2:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   node.material_override=mat(.31 if key.y==2 else .045 if key.y==3 else 0.,key.y!=2)
   if key.y==4:node.material_override.set_shader_parameter("cliff",true)
   add_child(node)
@@ -325,7 +326,6 @@ const Tailor=preload("res://sastre.gd")
 func avatar():
  add_child(hero)
 
- var navy="202451"
  var gold="ffbf42"
  var skin="efaa79"
  var white="e2ecff"
@@ -337,22 +337,21 @@ func avatar():
   part(chest,0,Vector3(side*.088,1.175,-.17),Vector3(.043,.29,.03),"4574bb",Vector3(0,0,-side*.61))
  setup_cloth(chest)
  head=joint(chest,Vector3(0,1.36,0))
+ head.scale=Vector3(.83,.86,.84)
+ head.position.y=1.396
+ tapered(chest,Vector3(0,1.377,0),Vector3(.187,.147,.178),skin,.51,.6)
  var face_root=joint(head,Vector3(0,-1.36,0))
- Tailor.garment(face_root,[[1.346,.04,.05,skin],[1.405,.133,.153,skin,-.028],[1.495,.202,.212,skin],[1.62,.222,.215,skin],[1.76,.171,.171,skin]])
+ Tailor.garment(face_root,[[1.355,.042,.055,skin,-.05],[1.405,.126,.159,skin,-.028],[1.49,.195,.214,skin],[1.56,.216,.213,skin],[1.64,.218,.209,skin],[1.76,.17,.17,skin]])
  part(face_root,2,Vector3(0,1.67,.04),Vector3(.536,.42,.53),white)
  for i in 17:
   var a=i*TAU/17
   add_lock(face_root,Vector3(.209*sin(a),1.662-.071*maxf(0.,cos(a))+.069*maxf(0.,-cos(a))+rnd(-.05,.05),.213*cos(a)+.045),Vector3(.175,rnd(.31,.44),.17),white if i%3 else "adbde4",Vector3(2.69,a,.63))
  for i in 8:
   add_lock(face_root,Vector3(rnd(-.15,.15),1.83+.024*(i%3),rnd(-.09,.18)),Vector3(.21,.25,.19),white,Vector3(.62,.1,.74))
- part(face_root,0,Vector3(0,1.464,-.212),Vector3(.061,.009,.012),"9c5145")
+ portrait_rig.build(self,face_root)
  for s in [-1,1]:
   part(face_root,2,Vector3(.208*s,1.51,-.008),Vector3(.066,.103,.057),skin)
   part(face_root,2,Vector3(.222*s,1.462,-.016),Vector3.ONE*.029,gold)
-  part(face_root,2,Vector3(.088*s,1.55,-.208),Vector3(.085,.074,.034),"fff4ed")
-  part(face_root,0,Vector3(.085*s,1.55,-.226),Vector3(.047,.06,.012),navy)
-  part(face_root,0,Vector3(.085*s-.009,1.565,-.234),Vector3(.015,.017,.007),white)
-  part(face_root,0,Vector3(.09*s,1.599,-.211),Vector3(.095,.015,.022),navy,Vector3(0,0,.18*s))
   var leg=joint(hero,Vector3(.124*s,.82,0))
   var knee=joint(leg,Vector3(0,-.37,0))
   var arm=joint(chest,Vector3(.275*s,1.227,0))
@@ -362,14 +361,14 @@ func avatar():
   var ankle=joint(knee,Vector3(0,-.37,0))
   limbs.append([leg,knee,arm,s,ankle,elbow,0.])
   Tailor.pants(leg)
-  part(knee,2,Vector3(0,-.007,-.021),Vector3(.20,.202,.21),"303770")
-  tapered(knee,Vector3(0,-.15,0),Vector3(.178,.315,.186),"313367",.52,.38)
+  part(knee,2,Vector3(0,-.007,-.021),Vector3(.18,.19,.19),"303770")
+  Tailor.garment(knee,[[-.327,.071,.074,"232444"],[-.225,.083,.086,"242746"],[-.132,.093,.104,"393d68",.012],[-.062,.088,.09,"30355e"],[.008,.086,.092,"2d3059"]])
   starter[1].append(Tailor.garment(knee,[[-.415,.101,.108,"231727"],[-.39,.109,.114,"392336"],[-.373,.108,.112,"d89142"],[-.33,.092,.097,"6d3941"],[-.302,.104,.11,"392136"],[-.28,.101,.104,"c58347"],[-.2,.106,.114,"64343a"],[-.168,.109,.112,"23172c"]]))
   starter[1].append(part(knee,1,Vector3(0,-.214,0),Vector3(.22,.045,.225),gold))
   starter[1].append(part(ankle,0,Vector3(0,-.023,-.046),Vector3(.203,.115,.319),"382937"))
   Tailor.sleeve(arm)
   part(arm,0,Vector3(.126*s,-.03,0),Vector3(.018,.056,.056),gold,Vector3(.785,0,0))
-  part(arm,1,Vector3(0,-.259,0),Vector3(.134,.155,.142),skin)
+  Tailor.garment(arm,[[-.318,.064,.061,skin],[-.266,.071,.072,skin,-.005],[-.223,.081,.081,skin],[-.19,.084,.085,"c4805e"]])
   starter[0].append(tapered(elbow,Vector3(0,-.138,0),Vector3(.159,.226,.163),"583752",.565,.4))
   part(elbow,2,Vector3(0,0,0),Vector3(.147,.151,.152),skin)
   starter[0].append(part(elbow,1,Vector3(0,-.219,0),Vector3(.164,.04,.16),"66f6ff"))
@@ -395,6 +394,7 @@ var dash_requested=false
 
 var head:Node3D
 var locks=[]
+var portrait_rig=preload("res://retrato.gd").new()
 var hair_bend=Vector2.ZERO
 var hair_rate=Vector2.ZERO
 var last_velocity=Vector3.ZERO
@@ -425,6 +425,7 @@ func add_lock(parent,pos,scale3,color,angles):
  locks.append(pivot)
 
 func secondary(step,motion,turn):
+ portrait_rig.pose(t,step,1. if combat.stage>=0 or duel.defending else .64 if route>=0 or duel.active else speed*.27,clampf(duel.hurt/.21,0.,1.),speed)
  var a=(motion-last_velocity)/step
  acceleration=acceleration.lerp(a.limit_length(55.),1.-exp(-16.*step))
  last_velocity=motion
@@ -1170,6 +1171,9 @@ func _ready():
  sun=DirectionalLight3D.new()
  sun.rotation_degrees=Vector3(-50,-37,0)
  sun.light_color=Color("ffedcc")
+ sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+ sun.shadow_bias=.045
+ sun.shadow_normal_bias=.7
  add_child(sun)
  daylight=sky_mat
  heavens.shader=preload("res://firmamento.gdshader")
@@ -1197,6 +1201,8 @@ func _ready():
  add_child(hud)
  update_tiles()
 func update_tiles():
+ sun.shadow_enabled=dist>=56
+ sun.directional_shadow_max_distance=22. if dist>=112 else 13.
  for row in tiles:
   var d=dist*(.42 if row[2]==2 else 1.)
   row[0].visible=row[1].distance_to(hero.position)<d+11

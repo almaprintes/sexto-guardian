@@ -9,6 +9,21 @@ func run():
  w.combat.roll_critical=func():return 99
  w.hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
  w.hud.size=Vector2(1280,640)
+ var rig=w.portrait_rig
+ assert(rig.eyes.size()==2 and w.head.scale.x<.9)
+ rig.pose(3.1,.1,0.,0.,0.)
+ assert(rig.eyes[0].scale.y<.1)
+ rig.pose(4.,.2,1.,0.,1.)
+ assert(rig.eyes[1].scale.y>.6 and rig.brows[1].rotation.z>.3)
+ rig.pose(4.,.2,0.,1.,0.)
+ assert(rig.mouth[0].scale.y>.025)
+ w.dist=32
+ w.update_tiles()
+ assert(not w.sun.shadow_enabled)
+ w.dist=120
+ w.update_tiles()
+ assert(w.sun.shadow_enabled)
+ print("PASS portrait and shadows")
  w.auto_mode=false
  w.dist=120
  w.update_sky(0.)

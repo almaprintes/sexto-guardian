@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded,cull_disabled;
+render_mode ambient_light_disabled,specular_disabled,cull_disabled;
 global uniform vec4 contact_center;
 global uniform vec4 solar_path;
 uniform float wind = 0.0;
@@ -78,4 +78,9 @@ void fragment(){
  }else{
  ALBEDO=mix(c,vec3(.69,.76,.98),max(0.62*smoothstep(9.,165.,d),farfade*.65));
  }
+}
+// Retain the painted palette and tint only occluded fragments.
+void light(){
+ float strength=solar_path.w>.5?smoothstep(.02,.18,abs(solar_path.y)):1.;
+ DIFFUSE_LIGHT+=ALBEDO*mix(vec3(1.),vec3(.50,.55,.72),strength*(1.-ATTENUATION));
 }
