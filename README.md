@@ -1,4 +1,4 @@
-# El sexto guardián 0.15.0
+# El sexto guardián 0.16.0
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 En la pradera el combate comienza al acercarte a un enemigo. Puedes retirarte con el botón o alejándote del puesto. Al retirarte o perder, sal a más de 5,2 m del puesto para reactivar el encuentro. Los duelos de entrenamiento siguen siendo voluntarios.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
@@ -69,3 +69,9 @@ El primer nivel cuesta 100 XP y cada siguiente, 20 más. El excedente se conserv
 Sigue el camino inicial hacia el norte. Tras el primer arco encontrarás al Centinela (nivel 1, 50 XP), después a Ala de niebla (nivel 3, 75 XP) y al fondo, tras el último arco, al Rey de brasa (nivel 7, 180 XP). Al sur, tras el arco del camino opuesto, se encuentra la Reina astral (nivel 5, 130 XP).
 
 Los alados se desplazan rápido y retroceden antes de volver a atacar. Los jefes lanzan un golpe fuerte cada dos ataques y aceleran al perder la mitad de su vida. Los rivales comunes vuelven tras 30 segundos y los jefes tras 60. El tiempo cuenta mientras estás a más de 10 m del puesto.
+
+## Vida, críticos y objetos
+
+La vida se mantiene entre encuentros durante la partida. Se recupera 1 punto cada 3 segundos fuera de combate. Tras una derrota vuelves con el 25 %. Al iniciar la aplicación empiezas con la vida máxima.
+
+Cada golpe acertado tiene un 10 % de probabilidad de infligir el doble de daño. Acércate a menos de tres metros y toca el objeto marcado para recogerlo. Reúne los diez cristales azules del camino para sumar un punto porcentual permanente por cristal. Las bayas rojas curan hasta 12 puntos si estás herido y reaparecen a los 90 segundos.

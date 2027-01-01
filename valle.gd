@@ -1170,6 +1170,8 @@ func _ready():
  combat.setup(self)
  duel.setup(self)
  growth.restore(pact_file.get_basename()+"-progreso.cfg")
+ duel.life=growth.max_life()
+ build_loot()
  var cfg=ConfigFile.new()
  if cfg.load("user://vista.cfg")==OK:
   auto_mode=cfg.get_value("video","auto",true)
@@ -1211,6 +1213,7 @@ func _process(dt):
  if hud.open:return
  t+=dt
  duel.tick(minf(dt,.05))
+ gather(dt)
  var input=(stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))).limit_length()
  var move=Vector3(input.x,0,input.y).rotated(Vector3.UP,yaw)
  if duel.active and duel.over():
@@ -1421,3 +1424,66 @@ func update_ribbons(dt):
   spark.position+=dt*(Vector3.UP*.55+hero.basis.x*(1. if i%2 else -1.)*.95)
   spark.rotation=Vector3(0,yaw,spark_age[i]*3.+i)
   spark.scale=Vector3.ONE*maxf(.001,(.13+.09*absf(cos(i)))*(1.-spark_age[i]))
+
+var loot=[]
+var loot_text=""
+var loot_time=0.
+
+func build_loot():
+ for i in 20:
+  var gem=i%2==0
+  var z=[-4,-7,-13,-20,-22,-29,-32,-34,-43,-46,-53,-60,5,10,16,19,26,29,38,44][i]
+  var p=Vector3(road(z)+(.78 if gem else -.78),0,z)
+  p.y=sole_surface(p)
+  var root=joint(self,p)
+  var bit=1<<(i>>1) if gem else 0
+  if gem:
+   for s in [-1,1]:
+    var tip=part(root,3,Vector3(0,.35+s*.14,0),Vector3(.38,.29,.38),"39eaff" if s>0 else "337bea",Vector3(0,0,PI if s<0 else 0.))
+    tip.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+  else:
+   for s in [-1,1]:
+    part(root,2,Vector3(.095*s,.14,0),Vector3(.25,.28,.25),"f12950")
+    part(root,2,Vector3(.09*s,.31,0),Vector3(.28,.11,.14),"43ac50",Vector3(0,0,s*.49))
+  root.visible=false
+  loot.append({"node":root,"bit":bit,"ready":0.})
+
+func gather(dt):
+ loot_time=maxf(0.,loot_time-dt)
+ for item in loot:
+  var obj=item.node
+  var d=obj.position.distance_squared_to(hero.position)
+  obj.visible=d<dist*dist and t>=item.ready and (growth.gems & item.bit)==0
+  if not obj.visible:continue
+  if item.bit:obj.rotation.y=t*1.7
+
+func loot_at(item):
+ if not item.node.visible or route>=0 or lift>.1 or (duel.active and (not duel.field or duel.over())):return null
+ var point=item.node.position+Vector3.UP*(.35 if item.bit else .18)
+ if point.distance_squared_to(hero.position)>9. or cam.is_position_behind(point):return null
+ return cam.unproject_position(point)
+
+func collect_at(p):
+ var selected=null
+ var best=52.
+ for item in loot:
+  var at=loot_at(item)
+  if at!=null and p.distance_to(at)<best:
+   selected=item
+   best=p.distance_to(at)
+ if selected==null:return false
+ loot_time=2.
+ if selected.bit:
+  growth.gems|=selected.bit
+  growth.persist()
+  loot_text="Cristal  ·  Crítico %d%%"%growth.chance()
+ else:
+  var heal=mini(12,growth.max_life()-duel.life)
+  if heal<=0:
+   loot_text="Vida completa"
+   return true
+  duel.life+=heal
+  selected.ready=t+90.
+  loot_text="Bayas  ·  +%d de vida"%heal
+ selected.node.visible=false
+ return true

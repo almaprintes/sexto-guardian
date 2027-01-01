@@ -6,6 +6,12 @@ var xp=0
 var ranks=[0,0,0]
 var saved=true
 var reward=""
+var gems=0
+
+func chance():
+ var rate=10
+ for i in 10:rate+=(gems>>i)&1
+ return rate
 
 func needed():
  return 100+20*(level-1)
@@ -23,6 +29,7 @@ func restore(file):
  if cfg.load(path)!=OK:
   saved=false
   return
+ gems=int(cfg.get_value("hero","gems",0))&1023
  level=maxi(1,int(cfg.get_value("hero","level",1)))
  xp=clampi(int(cfg.get_value("hero","xp",0)),0,needed()-1)
  ranks=[0,0,0]
@@ -32,6 +39,7 @@ func restore(file):
 func persist():
  var cfg=ConfigFile.new()
  cfg.set_value("hero","level",level)
+ cfg.set_value("hero","gems",gems)
  cfg.set_value("hero","xp",xp)
  for i in 3:cfg.set_value("skills",str(i),ranks[i])
  saved=cfg.save(path)==OK and (not OS.has_feature("web") or OS.is_userfs_persistent())

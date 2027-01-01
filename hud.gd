@@ -146,8 +146,26 @@ func _draw():
   label("Gira el móvil para explorar Aetheria",Vector2(60,86),29,gold)
   return
  var m=size/2
+ if not open:
+  for item in w.loot:
+   var at=w.loot_at(item)
+   if at!=null:
+    draw_arc(at,41,0,TAU,40,dark,6,true)
+    draw_arc(at,41,0,TAU,40,mint if item.bit else gold,3,true)
+    box(at-Vector2(52,79),Vector2(104,32),dark)
+    centered("Cristal" if item.bit else "Bayas",at-Vector2(0,63),18,Color.WHITE)
  box(level_rect().position,level_rect().size,dark)
  draw_level()
+ var hp_at=Vector2(left_pad+44,96)
+ var hp_ratio=float(w.duel.life)/w.growth.max_life()
+ box(hp_at,Vector2(275,49),dark)
+ draw_rect(Rect2(hp_at+Vector2(13,30),Vector2(249,10)),Color("562c45"))
+ draw_rect(Rect2(hp_at+Vector2(13,30),Vector2(249*hp_ratio,10)),mint if hp_ratio>.3 else Color("ff5757"))
+ label("Vida %d / %d"%[w.duel.life,w.growth.max_life()],hp_at+Vector2(13,22),17)
+ label("Crít. %d%%"%w.growth.chance(),hp_at+Vector2(171,22),17,gold)
+ if w.loot_time>0.:
+  box(hp_at+Vector2(0,116),Vector2(275,40),dark)
+  centered(w.loot_text,hp_at+Vector2(137,136),19,gold)
  label("AETHERIA" if w.growth.saved else "Sin guardar",Vector2(65+left_pad,51),21,gold if w.growth.saved else Color("ff9980"))
  label("Pradera del Alba",Vector2(65+left_pad,76),18)
  if not open:
@@ -296,6 +314,7 @@ func _input(e):
   elif w.combat.nearby() and p.distance_to(lock_center())<=52:w.combat.toggle_lock()
   elif p.distance_to(action_center(0))<=68:w.jump_requested=true
   elif p.distance_to(action_center(1))<=68:w.dash_requested=true
+  elif w.collect_at(p):return
   elif p.x<size.x*.45 and w.joystick==-1:
    w.joystick=id
    origin=p
@@ -408,7 +427,7 @@ func draw_rivals():
   centered(caption,at,17,gold if unit.boss else Color.WHITE)
 
 func duel_rect():
- return Rect2(left_pad+44,100,172,54)
+ return Rect2(left_pad+44,153,172,54)
 
 func block_center():
  return action_center(1)-Vector2(142,0)
@@ -466,7 +485,7 @@ func expire_damage():
  while not numbers.is_empty() and w.t>=numbers[0].start+numbers[0].life:
   numbers.pop_front()
 
-func show_damage(point,amount,kick,heavy):
+func show_damage(point,amount,kick,heavy,critical=false):
  expire_damage()
  if numbers.size()>=4:numbers.pop_front()
  var anchor=size*.5
@@ -479,10 +498,10 @@ func show_damage(point,amount,kick,heavy):
   var prev=old.at+Vector2.UP*RISE*(w.t-old.start)
   if absf(prev.x-at.x)<194. and absf(prev.y-at.y)<99.:
    at.y=prev.y+99.
- var px=72 if heavy else 54
+ var px=72 if heavy or critical else 54
  var caption="−%d"%amount
  var width=damage_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
- numbers.append({"at":at,"side":side,"start":w.t,"life":1.25 if heavy else 1.,
+ numbers.append({"critical":critical,"at":at,"side":side,"start":w.t,"life":1.25 if heavy else 1.,
   "caption":caption,"px":px,"kick":kick,"heavy":heavy,"width":width})
 
 func draw_damage():
@@ -494,11 +513,15 @@ func draw_damage():
   var pop=1.+(.23 if hit.heavy else .16)*(1.-smoothstep(0.,.17,age))
   var at=hit.at+Vector2.UP*RISE*age
   var ink=Color("69fff6") if hit.kick else Color("ffdb42")
+  if hit.critical:ink=Color("ff7043")
   ink=ink.lerp(Color.WHITE,.8*(1.-smoothstep(.0,.13,age)))
   ink.a=opacity
   var origin=Vector2(-hit.width*.5,hit.px*.34)
   var outline=10 if hit.heavy else 8
   draw_set_transform(at,0.,Vector2.ONE*pop)
+  if hit.critical:
+   box(Vector2(-57,-57),Vector2(114,29),Color("741738",opacity))
+   centered("¡CRÍTICO!",Vector2(0,-43),19,Color(1.,.92,.52,opacity))
   draw_string_outline(damage_font,origin+Vector2(1,5),hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,outline+2,Color(.02,.015,.07,.72*opacity))
   draw_string_outline(damage_font,origin,hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,outline,Color(.055,.042,.14,opacity))
   draw_string(damage_font,origin,hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,ink)

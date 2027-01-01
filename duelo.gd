@@ -10,6 +10,7 @@ var ring
 var active=false
 var round_id=0
 var life=100
+var recovery=0.
 var state="idle"
 var timer=0.
 var direction=1.
@@ -105,7 +106,6 @@ func engage(unit):
  c.respawn=0.
  c.result_time=0.
  c.locked=true
- life=w.growth.max_life()
  count=0
  heavy=false
  hurt=0.
@@ -138,7 +138,6 @@ func begin_round(index):
  enemy.rotation.x=0.
  enemy.scale=Vector3.ONE*(1. if index==0 else .96)
  actor.trim.albedo_color=Color("b83849" if index==0 else "7356bc")
- life=w.growth.max_life()
  c.hp=100
  c.respawn=0.
  c.flash=0.
@@ -153,6 +152,7 @@ func begin_round(index):
 func leave():
  if not active:return
  active=false
+ if life==0:life=ceili(w.growth.max_life()*.25)
  enemy.visible=false
  ring.visible=false
  c.target=dummy
@@ -242,6 +242,13 @@ func limit_position(p):
 
 func tick(dt):
  patrol(dt)
+ life=mini(life,w.growth.max_life())
+ if active or life>=w.growth.max_life():recovery=0.
+ else:
+  recovery+=dt
+  if recovery>=3.:
+   recovery-=3.
+   life+=1
  if not active:return
  if field and not over() and Vector3(w.hero.position.x,0,w.hero.position.z).distance_to(actor.post)>4.4:
   leave()

@@ -22,6 +22,8 @@ var window=0.
 var combo=0
 var damage=0
 var last_hit=0
+var critical_rng=RandomNumberGenerator.new()
+var roll_critical=func():return critical_rng.randi_range(0,99)
 var result_time=0.
 var flash=0.
 var connected=false
@@ -31,6 +33,7 @@ var respawn=0.
 
 func setup(world):
  w=world
+ critical_rng.randomize()
  target=w.joint(self,w.floor_at(Vector3(3.55,0,-6.5)))
  w.blocks.append([target.position,.43])
  w.part(target,1,Vector3(0,.06,0),Vector3(1.05,.24,1.05),"433350")
@@ -128,7 +131,9 @@ func impact():
  impact_point=target.position+Vector3.UP*(.99 if kicking else 1.21)-v.normalized()*.4
  last_hit=KICK_POWER[stage] if kicking else POWER[stage]
  last_hit+=w.growth.ranks[1 if kicking else 0]
- w.hud.show_damage(impact_point,last_hit,kicking,finisher)
+ var critical=roll_critical.call()<w.growth.chance()
+ if critical:last_hit*=2
+ w.hud.show_damage(impact_point,last_hit,kicking,finisher,critical)
  hp=maxi(0,hp-last_hit)
  damage+=last_hit
  combo+=1

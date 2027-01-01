@@ -5,6 +5,8 @@ func run():
  var w=preload("res://valle.tscn").instantiate()
  w.pact_file="user://test-pacto-"+str(Time.get_ticks_usec())+".cfg"
  root.add_child(w)
+ var random_roll=w.combat.roll_critical
+ w.combat.roll_critical=func():return 99
  w.hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
  w.hud.size=Vector2(1280,640)
  w.auto_mode=true
@@ -621,6 +623,7 @@ func run():
  for hz in [30,60,120]:
   var dt=1./hz
   var duel=w.duel
+  duel.life=100
   w.reset_motion()
   w.hero.position=Vector3.ZERO
   w.feet_y=0.
@@ -663,6 +666,7 @@ func run():
     w._process(dt)
     if duel.state!="won":break
   assert(not duel.active and w.combat.target==duel.dummy and w.hero.position.length()<.1)
+  duel.life=100
   duel.start()
   for tick in hz*4:
    w._process(dt)
@@ -673,9 +677,10 @@ func run():
   for tick in hz*27:
    w._process(dt)
    if not duel.active:break
-  assert(not duel.active and duel.life==0)
+  assert(not duel.active and duel.life==25)
  print("PASS duels and defense")
  w.hud.numbers.clear()
+ w.duel.life=100
  w.duel.start()
  w.hero.position=w.duel.enemy.position+Vector3.BACK*1.04
  w.combat.hp=60
@@ -701,6 +706,7 @@ func run():
  w.duel.leave()
  print("PASS floating damage")
  var guard=w.duel
+ guard.life=100
  w.reset_motion()
  w.hero.position=w.floor_at(guard.POST+Vector3.BACK*6.)
  w.feet_y=w.hero.position.y
@@ -760,7 +766,7 @@ func run():
  reload_growth.restore(growth.path)
  assert(reload_growth.level==4 and reload_growth.xp==30 and reload_growth.ranks==[1,1,1])
  guard.start()
- assert(guard.life==105)
+ assert(growth.max_life()==105 and guard.life<=105)
  w.hero.position=guard.enemy.position+Vector3.BACK
  for kick in [false,true]:
   w.combat.kicking=kick
@@ -780,6 +786,7 @@ func run():
  assert(not guard.field and guard.ring.visible)
  guard.leave()
  for unit in guard.rivals:
+  guard.life=100
   w.reset_motion()
   w.hero.position=w.floor_at(unit.post+Vector3.BACK*6.)
   w.feet_y=w.hero.position.y
@@ -826,10 +833,56 @@ func run():
  for step in 1800:
   w._process(1./60)
   if not guard.active:break
- assert(guard.life==0 and not guard.active)
+ assert(guard.life==25 and not guard.active)
  for step in 60:w._process(1./60)
  assert(not guard.active)
  print("PASS automatic encounters")
+ guard.life=50
+ guard.recovery=0.
+ for j in 59:guard.tick(.05)
+ assert(guard.life==50)
+ guard.tick(.06)
+ assert(guard.life==51)
+ guard.start()
+ assert(guard.life==51)
+ guard.leave()
+ assert(guard.life==51)
+ growth.gems=0
+ w.hero.position=w.loot[0].node.position+Vector3.BACK
+ w.cam.position=w.hero.position+Vector3(0,2,4)
+ w.cam.look_at(w.loot[0].node.position)
+ w.gather(.01)
+ w.gather(.01)
+ assert(growth.chance()==10 and guard.life==51 and w.loot[0].node.visible)
+ skill_touch.position=w.loot_at(w.loot[0])
+ w.hud._input(skill_touch)
+ assert(not w.collect_at(skill_touch.position))
+ assert(growth.chance()==11 and not w.loot[0].node.visible)
+ reload_growth.restore(growth.path)
+ assert(reload_growth.gems==1)
+ w.hero.position=w.loot[1].node.position+Vector3.BACK
+ w.cam.position=w.hero.position+Vector3(0,2,4)
+ w.cam.look_at(w.loot[1].node.position)
+ w.gather(.01)
+ w.gather(.01)
+ assert(growth.chance()==11 and guard.life==51 and w.loot[1].node.visible)
+ skill_touch.position=w.loot_at(w.loot[1])
+ w.hud._input(skill_touch)
+ assert(not w.collect_at(skill_touch.position))
+ assert(guard.life==63 and not w.loot[1].node.visible)
+ guard.start()
+ w.hero.position=guard.enemy.position+Vector3.BACK
+ w.combat.stage=0
+ w.combat.kicking=false
+ w.combat.roll_critical=func():return 10
+ w.combat.impact()
+ assert(w.combat.last_hit==24 and w.hud.numbers.back().critical)
+ w.combat.roll_critical=func():return 11
+ w.combat.impact()
+ assert(w.combat.last_hit==12 and not w.hud.numbers.back().critical)
+ w.combat.roll_critical=random_roll
+ guard.leave()
+ print("PASS critical loot recovery")
  DirAccess.remove_absolute(ProjectSettings.globalize_path(growth.path))
  print("PASS progression")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)
