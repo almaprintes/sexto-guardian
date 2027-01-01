@@ -1,4 +1,4 @@
-# El sexto guardián 0.18.14
+# El sexto guardián 0.18.15
 Árboles del Alba. Los racimos de hojas se recortan en tres superficies curvadas por grupo. El viento recorre la pradera y agita las puntas con una segunda oscilación. Se comparte una textura de 256 px con mipmaps.
 Pradera con textura compartida, vetas de madera, juntas erosionadas y copas simplificadas. En reposo el guardián respira y desplaza el peso sin mover las botas.
 Carrera con impulso de rodilla, recogida del talón y rotación de hombros. En Auto, la distancia solo aumenta con siete segundos a 59 FPS o más.
@@ -7,7 +7,7 @@ Retrato animado, proporciones revisadas y contornos de tinta. Las sombras direcc
 Guardián del Alba. Chaqueta con faldones, rosa astral, cuero, galones y bufanda de dos puntas. El vestuario sigue el esqueleto original y conserva los anclajes del equipo.
 El compañero evoluciona cada 250 metros recorridos fuera de combate y guarda el progreso cada 25 m. Desde el halcón usa Volar o Aterrizar para desplazarte a baja altura. La proximidad de rivales desactiva los beneficios de viaje.
 La alforja solo muestra objetos obtenidos, en bolsillos de seis. Toca una pieza para inspeccionarla y equiparla. En tierra puedes golpear, dar patadas y defenderte sin objetivo. El alcance se comprueba al impactar.
-Gráficos → Ultra (120 m manual) activa un ciclo de seis minutos de juego. El reloj se pausa en los menús. Auto mantiene el cielo original.
+Gráficos → Ultra (120 m manual) activa un ciclo de 24 minutos de juego. El reloj se pausa en los menús. Auto mantiene luz diurna con nubes suaves.
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 En la pradera puedes atacar libremente. Los enemigos reaccionan al acercarte. Puedes retirarte con el botón o alejándote del puesto. Al retirarte o perder, sal a más de 5,2 m del puesto para reactivar el encuentro. Los duelos de entrenamiento siguen siendo voluntarios.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
@@ -114,3 +114,4 @@ Los guantes equipados utilizan cinco mallas propias. El atlas de Forja procede d
 ## Botas de Dots v2
 
 En Mochila → Botas toca una familia para ver su ficha. Los IDs 15–19 conservan los bonus de +1 a +5 por patada. La caña sigue la rodilla y el pie sigue el tobillo. Las mallas utilizan las tres vistas del lote de botas y las piezas laterales se reflejan en la pierna opuesta. Las estelas épica y legendaria se mantienen.
+La pradera alcanza 84 m de radio. La brújula señala la posada exterior al norte. Hay 16 farolas y hasta 14 hojas en vuelo o reposo.

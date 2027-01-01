@@ -1,5 +1,5 @@
 shader_type sky;
-uniform sampler2D clouds : source_color, filter_linear, repeat_enable;
+uniform sampler2D clouds : filter_linear_mipmap, repeat_enable;
 uniform vec3 solar;
 uniform float clock_phase;
 float scatter(vec3 p){
@@ -12,7 +12,14 @@ void sky(){
  float day=smoothstep(-.19,.25,solar.y);
  float dusk=1.-smoothstep(.0,.32,abs(solar.y));
  float horizon=exp(-5.*abs(ray.y));
- vec3 base=texture(clouds,SKY_COORDS+vec2(.148+.028*sin(clock_phase),0.)).rgb;
+ vec2 plane=ray.xz/(max(ray.y,0.)+.15)*.12;
+ plane.x+=.12*sin(clock_phase);
+ float f=texture(clouds,plane).r*.65+texture(clouds,plane*2.43+.4).r*.25+texture(clouds,plane*5.13).r*.10;
+ float cover=smoothstep(.47,.59,f)*smoothstep(.0,.08,ray.y);
+ vec3 blue=mix(vec3(.99,.78,.62),vec3(.26,.65,.99),smoothstep(.0,.31,ray.y));
+ blue=mix(blue,vec3(.045,.15,.55),smoothstep(.24,.94,ray.y));
+ vec3 vapor=mix(vec3(.68,.72,.95),vec3(1.,.98,.93),smoothstep(.5,.65,f));
+ vec3 base=mix(blue,vapor*mix(vec3(1.),vec3(1.,.69,.55),dusk),cover);
  vec3 night=vec3(.017,.024,.094)+base*vec3(.092,.105,.19)+horizon*vec3(.12,.095,.17);
  vec3 col=mix(night,base,day);
  float facing=max(0.,dot(ray,solar));
@@ -21,7 +28,7 @@ void sky(){
  vec3 grid=ray*145.;
  float seed=scatter(floor(grid));
  float star=(1.-smoothstep(.04,.27,length(fract(grid)-.5)))*step(.924,seed);
- col+=vec3(.84,.9,1.)*star*(.78+.22*sin(seed*400.+clock_phase*680.))*(1.-day)*smoothstep(.03,.32,ray.y);
+ col+=vec3(.84,.9,1.)*star*(1.-cover)*(.78+.22*sin(seed*400.+clock_phase*680.))*(1.-day)*smoothstep(.03,.32,ray.y);
  float s=length(ray-solar);
  float m=length(ray+solar);
  float fade=smoothstep(-.02,.024,ray.y);

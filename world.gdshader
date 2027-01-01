@@ -101,6 +101,12 @@ void fragment(){
   vec3 haze=mix(vec3(.135,.15,.29),vec3(.69,.76,.98),day);
   haze=mix(haze,vec3(.91,.42,.33),.7*dusk);
   ALBEDO=mix(c,haze,max(.76*smoothstep(7.,155.,d),farfade*.65));
+  if(solar_path.y<.15 && abs(wp.x)<10. && (finish==1 || finish==3)){
+   float row=clamp(round((wp.z+71.)/20.),0.,7.)*20.-71.;
+   float dx=abs(wp.x-3.2*sin(-row*.105))-2.28;
+   float glow=1.-smoothstep(.15,4.,length(vec2(dx,wp.z-row)));
+   ALBEDO+=vec3(.62,.31,.076)*glow*glow*(1.-smoothstep(-.14,.15,solar_path.y));
+  }
  }else{
  ALBEDO=mix(c,vec3(.69,.76,.98),max(0.62*smoothstep(9.,165.,d),farfade*.65));
  }

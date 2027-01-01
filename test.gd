@@ -37,9 +37,9 @@ func run():
  w.dist=120
  w.update_sky(0.)
  assert(w.cinematic and w.heavens.get_shader_parameter("solar").y>0.)
- w.update_sky(90.)
+ w.update_sky(900.)
  assert(w.heavens.get_shader_parameter("solar").y<-.8 and w.cam.environment.ambient_light_energy<.5)
- w.update_sky(270.)
+ w.update_sky(540.)
  assert(w.cycle==0.)
  w.dist=112
  w.update_sky(0.)
@@ -62,6 +62,14 @@ func run():
   assert(canopy.multimesh.mesh.get_faces().size()==72)
   assert(canopy.extra_cull_margin>=.4)
  print("PASS wind foliage")
+ assert(w.route_art.lamps.size()==16 and w.route_art.inn.length()<84.)
+ assert(w.route_art.pool.size()==14 and not w.route_art.sources.is_empty())
+ var sample=w.route_art.pool[0]
+ sample[0].position=w.hero.position+Vector3.UP
+ sample[0].visible=true
+ for frame in 40:w.route_art.tick(w,.05)
+ assert(sample[3]>0. and sample[0].position.x>w.hero.position.x)
+ print("PASS route and drift")
  w.reset_motion()
  w.hero.position=Vector3.ZERO
  w.t=.7

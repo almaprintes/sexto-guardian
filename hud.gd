@@ -530,7 +530,7 @@ func _draw():
  loot_spark(end,10,Color.WHITE)
  label("24 m",l+Vector2(-16,47),19)
  label("120 m",l+Vector2(488,47),19)
- label("Auto ajusta la distancia según los FPS." if w.auto_mode else "Ultra · Día y noche en 6 minutos" if w.dist==120 else "Ajuste manual. La ciudad sigue visible.",a+Vector2(38,359),22)
+ label("Auto ajusta la distancia según los FPS." if w.auto_mode else "Ultra · Día y noche en 24 minutos" if w.dist==120 else "Ajuste manual. La ciudad sigue visible.",a+Vector2(38,359),22)
  box(a+Vector2(35,392),Vector2(235,68),Color("34466a"))
  label("Volver al inicio",a+Vector2(61,435),22)
  box(a+Vector2(291,392),Vector2(310,68),gold)
@@ -656,7 +656,8 @@ func draw_pact():
    shape.append(Vector2(left_pad+224+i*18,53)+Vector2.UP.rotated(k*PI/5.)*(4. if k%2 else 8.5))
   draw_colored_polygon(shape,gold if w.collected & (1<<i) else Color("667499"))
  if w.route>=0:return
- var center=Vector2((size.x+left_pad-right_pad)*.5,55)
+ var center=Vector2((size.x+left_pad-right_pad)*.5,111)
+ draw_compass(center-Vector2(0,69))
  if w.notice_left>0. or (w.t<3. and w.collected==0):
   var caption=w.pact_notice if w.notice_left>0. else "El pacto de las cinco estrellas"
   box(center-Vector2(216,26),Vector2(432,52),dark)
@@ -879,3 +880,24 @@ func draw_damage():
   draw_string_outline(damage_font,origin,hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,outline,Color(.055,.042,.14,opacity))
   draw_string(damage_font,origin,hit.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,hit.px,ink)
   draw_set_transform(Vector2.ZERO)
+
+func draw_compass(c):
+ var span=clampf((size.x-left_pad-right_pad-685)*.5,102.,260.)
+ box(c-Vector2(span+10,29),Vector2(span*2+20,42),Color(.04,.06,.17,.48))
+ draw_line(c-Vector2(span,0),c+Vector2(span,0),Color.WHITE,1.5)
+ for i in 24:
+  var offset=wrapf(i*PI/12.+w.yaw,-PI,PI)/2.04
+  if absf(offset)>1.:continue
+  var tick=c+Vector2(offset*span,0)
+  draw_line(tick-Vector2(0,3),tick+Vector2(0,8 if i%6==0 else 4),Color.WHITE,2.)
+  if i%6==0:centered(["N","E","S","O"][i/6],tick-Vector2(0,15),18,Color.WHITE)
+ draw_colored_polygon(PackedVector2Array([c+Vector2(-6,11),c+Vector2(6,11),c]),Color.WHITE)
+ var rel=(w.route_art.inn-w.hero.position).rotated(Vector3.UP,-w.yaw)
+ var bearing=atan2(rel.x,-rel.z)/2.04
+ var p=c+Vector2(clampf(bearing,-1.,1.)*span,0)
+ var diamond=PackedVector2Array([p+Vector2.UP*11,p+Vector2.RIGHT*10,p+Vector2.DOWN*11,p+Vector2.LEFT*10,p+Vector2.UP*11])
+ draw_colored_polygon(diamond,dark)
+ draw_polyline(diamond,gold,3.)
+ draw_circle(p,4,gold)
+ box(p+Vector2(-67,13),Vector2(134,25),dark)
+ centered("Posada · %d m"%ceili(rel.length()),p+Vector2(0,25),16,gold)

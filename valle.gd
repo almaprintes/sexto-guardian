@@ -1,4 +1,5 @@
 extends Node3D
+var route_art=preload("res://ruta.gd").new()
 var pet=preload("res://companero.gd").new()
 var groups={}
 var tiles=[]
@@ -66,6 +67,7 @@ func mat(wind=0.,grain=false):
  m.set_shader_parameter("grain",grain)
  return m
 func piece(k,p,s,c,r=Vector3.ZERO,kind=0):
+ if kind==3:route_art.sources.append(p-Vector3.UP*s.y*.23)
  var cell=Vector2i(floor(p.x/16),floor(p.z/16)) if kind>0 else Vector2i.ZERO
  var key=Vector4i(k,kind,cell.x,cell.y)
  if not groups.has(key):groups[key]=[]
@@ -135,6 +137,7 @@ func ground():
    path_tiles[i].append([tile,tile_basis.y,tile_basis.transposed()])
    piece(0,tile,Vector3(.68,.16,.51),["d1b995","bea888","e2c6a2","c7a982","ead3ae"].pick_random(),rot,1)
 func tree(x,z,h):
+ if z< -68 and absf(x-road(-77)-8.)<7.:x+=15.
  var p=floor_at(Vector3(x,0,z))
  blocks.append([p,.38*h])
  piece(1,p+Vector3(0,1.8,0)*h,Vector3(.73,4.2,.7)*h,"654045",Vector3(0,0,.07),1)
@@ -322,6 +325,10 @@ func landscape():
    var a=j*PI/16.
    piece(0,base+Vector3(3.75*cos(a),5.65+3.75*sin(a),0),Vector3(1.08,.75,1.6),"e3d4c3" if j%2 else "c5b5b3",Vector3(0,0,a),1)
  build_wall()
+ for i in 28:
+  var v=Vector3(sin(i*2.4),0,cos(i*2.4))*(76.+(i%7))
+  if absf(v.x)>17:tree(v.x,v.z,.8+(i%4)*.13)
+ route_art.build(self)
  batch()
 func joint(parent,p):
  var n=Node3D.new()
@@ -1095,7 +1102,7 @@ func locomotion(move:Vector3,dt:float):
     var off=p-Vector3(row[0].x,0,row[0].z)
     if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
    for c in columns:p=resolve_column(p,c,feet_y)
-   p=wall_collision(p,feet_y).limit_length(64)
+   p=wall_collision(p,feet_y).limit_length(84)
   if duel.active or (duel.nearby_enemy!=null and absf(feet_y-duel.nearby_enemy.position.y)<1.9):p=duel.limit_position(p)
   support_y=surface(p)
   if feet_y<=support_y or (not airborne and feet_y-support_y<.065):
@@ -1212,13 +1219,15 @@ func _ready():
  native_scale=get_viewport().scaling_3d_scale
  var sky=Sky.new()
  sky.radiance_size=Sky.RADIANCE_SIZE_32
- var sky_mat=PanoramaSkyMaterial.new()
- sky_mat.panorama=preload("res://sky.png")
+ var sky_mat=ShaderMaterial.new()
+ sky_mat.shader=preload("res://firmamento.gdshader")
+ sky_mat.set_shader_parameter("clouds",detail_map)
+ sky_mat.set_shader_parameter("solar",Vector3(.32,.44,-.84).normalized())
  sky.sky_material=sky_mat
  var env=Environment.new()
  env.background_mode=Environment.BG_SKY
  env.sky=sky
- env.sky_rotation=Vector3(0,0.93,0)
+ env.sky_rotation=Vector3.ZERO
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
  env.ambient_light_color=Color("e1e6ff")
  env.ambient_light_energy=.79
@@ -1235,7 +1244,7 @@ func _ready():
  add_child(sun)
  daylight=sky_mat
  heavens.shader=preload("res://firmamento.gdshader")
- heavens.set_shader_parameter("clouds",sky_mat.panorama)
+ heavens.set_shader_parameter("clouds",detail_map)
  build_rock_planes()
  landscape()
  avatar()
@@ -1295,6 +1304,7 @@ func _process(dt):
  if hud.open:return
  t+=dt
  update_sky(dt)
+ route_art.tick(self,minf(dt,.05))
  glow_gear()
  duel.tick(minf(dt,.05))
  gather(dt)
@@ -1686,7 +1696,7 @@ func glow_gear():
   for mat_rune in runes[slot]:mat_rune.albedo_color=color
 
 var sun:DirectionalLight3D
-var daylight:PanoramaSkyMaterial
+var daylight:ShaderMaterial
 var heavens=ShaderMaterial.new()
 var cycle=0.
 var cinematic=false
@@ -1696,7 +1706,7 @@ func update_sky(dt):
  if auto_mode or dist!=120:
   if cinematic:
    env.sky.sky_material=daylight
-   env.sky_rotation=Vector3(0,.93,0)
+   env.sky_rotation=Vector3.ZERO
    env.ambient_light_color=Color("e1e6ff")
    env.ambient_light_energy=.79
    sun.rotation_degrees=Vector3(-50,-37,0)
@@ -1709,8 +1719,8 @@ func update_sky(dt):
   cinematic=true
   env.sky_rotation=Vector3.ZERO
   env.sky.sky_material=heavens
- cycle=fposmod(cycle+dt,360.)
- var angle=cycle*TAU/360.+PI-.27
+ cycle=fposmod(cycle+dt,1440.)
+ var angle=cycle*TAU/1440.+PI*.25
  var dir=Vector3(.32*sin(angle),.9474175*sin(angle),cos(angle)).normalized()
  var day=smoothstep(-.19,.25,dir.y)
  var dusk=1.-smoothstep(0.,.32,absf(dir.y))
