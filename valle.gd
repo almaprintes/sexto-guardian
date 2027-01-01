@@ -1524,6 +1524,7 @@ func drop_chest(pos,flying,boss):
  loot_time=3.
 
 # Original meshes stay attached, so removing gear restores the exact starter outfit.
+var forge=preload("res://forja.gd").new()
 var starter=[[],[]]
 var armor=[[],[]]
 var runes=[[],[]]
@@ -1552,12 +1553,10 @@ func sync_gear():
    var center=Vector3(0,-.29,0)
    var radius=.106 if slot==0 else .118
    if slot==0:
-    plate=["653a2d","204c37","294384","332047","cb8535"][grade]
-    glove_details(socket,side,grade)
-    tapered(socket,Vector3(0,-.148,0),Vector3(.191,.23,.192),plate,.56,.45)
-    part(socket,2,center,Vector3(.215,.218,.221),plate)
-    part(socket,2,Vector3(-side*.076,-.277,-.051),Vector3(.088,.125,.095),"211d40")
-    part(socket,0,Vector3(0,-.322,-.084),Vector3(.156,.072,.054),tint)
+    var surface_mat=forge.attach(socket,side,grade)
+    if grade>=2:runes[0].append(surface_mat)
+    if grade>=3:gear_sparks(socket,center,grade,tint)
+    continue
    else:
     tapered(socket,Vector3(0,-.277,0),Vector3(.22,.269,.226),plate,.54,.43)
     anchor=joint(limb[4],Vector3.ZERO)
@@ -1619,26 +1618,5 @@ func glow_gear():
   var pulse=(.5+.5*sin(t*(3.+grade)))*.34
   if combat.stage>=0 and combat.kicking==(slot==1):pulse+=.42
   var color=Color(growth.TONES[grade]).lerp(Color.WHITE,pulse)
+  if slot==0:color=Color(1.+pulse*.42,1.+pulse*.42,1.+pulse*.42,1.)
   for mat_rune in runes[slot]:mat_rune.albedo_color=color
-
-func glove_details(node,side,grade):
- var accent=["ad9b99","89c655","47c9ff","b46cef","ffcd48"][grade]
- for i in 4:
-  part(node,2,Vector3(side*.064,-.342,(i-1.5)*.043),Vector3(.089,.092,.047),accent)
- match grade:
-  0:
-   part(node,0,Vector3(side*.106,-.283,0),Vector3(.029,.073,.178),"a49391")
-   for s in [-1,1]:part(node,2,Vector3(side*.123,-.283,.064*s),Vector3.ONE*.022,"ffe8be")
-  1:
-   for s in [-1,1]:
-    part(node,1,Vector3(0,-.153,0),Vector3(.21,.024,.21),"dfb265",Vector3(.45*s,0,0))
-    part(node,2,Vector3(side*.085,-.105,.087*s),Vector3(.063,.161,.059),"8abc39",Vector3(.47*s,0,0))
-  2:
-   part(node,3,Vector3(side*.111,-.165,.096),Vector3(.091,.24,.079),"269eff",Vector3(.59,0,-.2*side))
-  3:
-   for i in 3:
-    part(node,0,Vector3(side*.092,-.243+.05*i,.117+.027*i),Vector3(.04,.089,.055),"63278d",Vector3(.6-i*.26,0,0))
-  4:
-   for i in 8:
-    part(node,3,Vector3(side*.113,-.115,0)+Vector3(0,.071,0).rotated(Vector3.RIGHT,i*PI/4),Vector3(.033,.06,.04),"ffb12d",Vector3(i*PI/4,0,0))
-   part(node,2,Vector3(side*.145,-.115,0),Vector3.ONE*.068,"ff7416")

@@ -935,6 +935,13 @@ func run():
   w.sync_gear()
   w.glow_gear()
   assert(w.armor[0].size()==2 and w.armor[1].size()==4)
+  var left_glove=w.armor[0][0].get_child(0)
+  var right_glove=w.armor[0][1].get_child(0)
+  assert(left_glove.mesh==w.forge.build(grade) and left_glove.mesh==right_glove.mesh)
+  assert(left_glove.basis.determinant()*right_glove.basis.determinant()<0.)
+  assert(left_glove.material_override.albedo_texture.get_width()==800)
+  assert(left_glove.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV].size()>200)
+  assert(w.armor[0][0].get_child_count()==(2 if grade>=3 else 1))
   for slot in 2:
    assert(w.starter[slot].size()==6 and w.starter[slot].all(func(m):return not m.visible))
    assert(w.runes[slot].size()==(2 if grade>=2 else 0))
@@ -949,6 +956,8 @@ func run():
  for slot in 2:
   assert(w.armor[slot].is_empty() and w.starter[slot].all(func(m):return m.visible))
  print("PASS wearable gear")
+ assert(w.forge.cache.size()==5)
+ print("PASS Dots 3D")
  assert(w.hud.gloves.art.size()==14)
  w.hud.category=2
  for i in 5:
