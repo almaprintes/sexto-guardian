@@ -48,9 +48,20 @@ func floor_at(p):
  return Vector3(p.x,height(p.x,p.z),p.z)
 func road(z):
  return 3.2*sin(-z*.105)
+var detail_map:ImageTexture
+func make_detail():
+ # One shared tile with mip levels, independent of the landscape RNG.
+ var noise=FastNoiseLite.new()
+ noise.seed=217
+ noise.frequency=.034
+ noise.fractal_octaves=5
+ var tile=noise.get_seamless_image(256,256,false,false,.2)
+ tile.generate_mipmaps()
+ detail_map=ImageTexture.create_from_image(tile)
 func mat(wind=0.,grain=false):
  var m=ShaderMaterial.new()
  m.shader=preload("res://world.gdshader")
+ m.set_shader_parameter("detail_map",detail_map)
  m.set_shader_parameter("wind",wind)
  m.set_shader_parameter("grain",grain)
  return m
@@ -60,6 +71,12 @@ func piece(k,p,s,c,r=Vector3.ZERO,kind=0):
  if not groups.has(key):groups[key]=[]
  groups[key].append([Transform3D(Basis.from_euler(r).scaled_local(s),p),Color(c)])
 func batch():
+ var crown=SphereMesh.new()
+ crown.radial_segments=7
+ crown.rings=2
+ var timber=CylinderMesh.new()
+ timber.height=1.
+ timber.radial_segments=6
  var bloom=SphereMesh.new()
  bloom.radial_segments=5
  bloom.rings=1
@@ -69,6 +86,8 @@ func batch():
   mm.transform_format=MultiMesh.TRANSFORM_3D
   mm.use_colors=true
   mm.mesh=bloom if key.y==2 and key.x==2 else meshes[key.x]
+  if key.y==3:mm.mesh=crown
+  if key.y==1 and key.x==1:mm.mesh=timber
   mm.instance_count=items.size()
   for i in items.size():
    mm.set_instance_transform(i,items[i][0])
@@ -77,6 +96,7 @@ func batch():
   node.multimesh=mm
   if key.y==2:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   node.material_override=mat(.31 if key.y==2 else .045 if key.y==3 else 0.,key.y!=2)
+  if key.y==1:node.material_override.set_shader_parameter("finish",2 if key.x==1 else 3)
   if key.y==4:node.material_override.set_shader_parameter("cliff",true)
   add_child(node)
   if key.y>0:tiles.append([node,Vector3(key.z*16+8,0,key.w*16+8),key.y])
@@ -97,6 +117,7 @@ func ground():
  var a=MeshInstance3D.new()
  a.mesh=st.commit()
  a.material_override=mat(0.,true)
+ a.material_override.set_shader_parameter("finish",1)
  add_child(a)
  for i in range(-145,146):
   var z=i*.52
@@ -1109,11 +1130,17 @@ func locomotion(move:Vector3,dt:float):
  var sprint=run*weight
  var drive=clampf(-acceleration.dot(hero.basis.z)*.0028,-.095,.095)
  var sway=shift*weight*lerpf(.028,.012,run)
+ var rest=(1.-moving)*(1.-air)*(1.-combat.guard) if dash_time<=0. and not duel.active else 0.
+ var breath=sin(t*2.35+.24*sin(t*.71))*rest
+ var lean=rest*tanh(1.7*sin(t*1.12+.32*sin(t*.54)))
  torso.position.z=0.
  torso.position.y=.82
  torso.position.x=sway
  torso.rotation=Vector3(-.255*run-drive+.024*sprint*sin(2.*rhythm)-.28*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),-.218*swing_wave,bank-sway*.85-.036*sprint*shift)
  head.rotation=Vector3(-torso.rotation.x*.64,-torso.rotation.y*.74+clampf(turn*.12,-.19,.19),-torso.rotation.z*.48)
+ torso.position+=Vector3(.034*lean,0.,.009*rest+.008*breath)
+ torso.rotation+=Vector3(-.043*rest+.022*breath,.103*lean,-.047*lean)
+ head.rotation+=Vector3(-.014*breath,.19*rest*sin(t*.85)-.065*lean,.032*lean)
  for l in limbs:
   var side=l[3]
   var phase=fposmod(travel+(.5 if side<0 else 0.),1.)
@@ -1159,11 +1186,15 @@ func locomotion(move:Vector3,dt:float):
   l[2].rotation=Vector3(0.,0.,side*(.11+.15*run+.065*sprint*side*swing_wave))
   l[2].rotation.x=-side*swing_wave*lerpf(.32,.85,run)-.14-.35*air*side-.20*landing+.46*kick*side
   l[5].rotation.x=.28+.88*run+.24*air-.22*side*swing_wave+.08*side*shift*sprint
+  l[2].rotation.x+=side*(.14*rest+.074*lean)-.034*breath
+  l[2].rotation.z+=side*(.051*rest+.024*breath)-.042*lean
+  l[5].rotation.x+=.12*rest+.085*side*lean+.03*breath
  combat.animate(step)
  secondary(step,Vector3(p.x-prev.x,0,p.z-prev.z)/step+Vector3.UP*vertical,turn)
 
 func _ready():
  seed(42)
+ make_detail()
  rng.seed=1234
  var sphere=SphereMesh.new()
  sphere.radial_segments=8

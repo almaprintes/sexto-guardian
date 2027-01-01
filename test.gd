@@ -45,6 +45,22 @@ func run():
  w.update_sky(0.)
  assert(not w.cinematic and w.cam.environment.sky.sky_material==w.daylight)
  print("PASS Ultra sky")
+ assert(w.detail_map.get_width()==256 and w.detail_map.get_image().has_mipmaps())
+ var crowns=w.tiles.filter(func(row):return row[2]==3)
+ assert(not crowns.is_empty() and crowns[0][0].multimesh.mesh.get_faces().size()<w.meshes[2].get_faces().size())
+ w.reset_motion()
+ w.hero.position=Vector3.ZERO
+ w.t=.7
+ for settle in 40:w.locomotion(Vector3.ZERO,.016)
+ var shoulder=w.limbs[1][2].global_position
+ var heel_idle=w.limbs[1][4].global_position
+ w.t=4.
+ w.locomotion(Vector3.ZERO,.016)
+ assert(shoulder.distance_to(w.limbs[1][2].global_position)>.03)
+ assert(heel_idle.distance_to(w.limbs[1][4].global_position)<.002)
+ print("PASS meadow and idle")
+ w.t=0.
+ w.reset_motion()
  w.auto_mode=true
  w.dist=64
  for i in 2:w.adapt_scale(55)

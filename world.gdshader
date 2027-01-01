@@ -4,6 +4,8 @@ global uniform vec4 contact_center;
 global uniform vec4 solar_path;
 uniform float wind = 0.0;
 uniform float cutoff = 1000.0;
+uniform sampler2D detail_map : repeat_enable, filter_linear_mipmap;
+uniform int finish=0;
 uniform bool grain = false;
 uniform bool cliff = false;
 float fleck(vec2 uv){
@@ -45,18 +47,42 @@ void fragment(){
   float value=.75+.21*warp+.17*band+.16*grit+.08*chip-.31*split;
   c*=mix(floor(value*16.)/16.,1.,smoothstep(6.,24.,d));
  }else if(grain){
-  vec3 p=floor(wp*8.);
-  float noise=fract(sin(dot(mod(p,vec3(119.)),vec3(12.9898,78.233,33.23)))*4375.5);
-  c*=0.91+floor(noise*4.)*0.055;
+  vec2 plane=wp.xz+wp.y*vec2(.37,.69);
+  vec2 stone=abs(n.y)>.65?wp.xz:vec2(wp.x+wp.z,wp.y);
+  vec2 coord=finish==2?vec2(wp.x+wp.z,wp.y*.12)*1.8:finish==3?stone*.62:plane*.25;
+  float grain_base=texture(detail_map,coord).r-.5;
+  float grain_fine=texture(detail_map,coord*3.71+vec2(.13,.41)).r-.5;
+  float near_detail=1.-smoothstep(8.,40.,d);
+  if(finish==1){
+   float meadow=texture(detail_map,wp.xz*.052).r;
+   float stroke=texture(detail_map,wp.xz*vec2(2.4,.74)+grain_base*.08).r;
+   c*=mix(vec3(.69,.84,1.04),vec3(1.24,1.09,.77),smoothstep(.20,.79,meadow));
+   c*=1.+grain_base*.42+near_detail*(grain_fine*.24+.19*(stroke-.5));
+   c+=vec3(.11,.105,.022)*smoothstep(.64,.81,stroke)*near_detail;
+  }else if(finish==2){
+   c*=1.+.51*grain_base+.23*grain_fine;
+   c*=1.-.24*(1.-smoothstep(.01,.08,abs(grain_base+.16)))*near_detail;
+  }else if(finish==3){
+   float vein=abs(grain_base+.08*grain_fine+.12);
+   c*=1.+.36*grain_base+.24*grain_fine;
+   c*=1.-.24*(1.-smoothstep(.004,.032,vein))*near_detail;
+   if(COLOR.r>COLOR.g && COLOR.g>COLOR.b && n.y>.8){
+    float bevel=min(min(UV.x,1.-UV.x),min(UV.y,1.-UV.y));
+    c*=.77+.23*smoothstep(.0,.061,bevel+grain_fine*.055);
+    c=mix(c,vec3(.36,.43,.16),.52*smoothstep(.13,.34,grain_base)*(1.-smoothstep(.0,.18,bevel)));
+   }
+  }else{
+   c*=1.+.41*grain_base+.29*grain_fine;
+  }
  }
  // Fade from shaded roots to sunlit tips. One extra fleck per canopy pixel.
  if(wind>.2){
   c*=mix(vec3(.64,.74,.72),vec3(1.09,1.06,.94),smoothstep(.0,.85,local_height));
  }else if(wind>0.){
   float leaf=fleck(floor(wp.xz*15.)+floor(wp.y*17.));
-  float light=smoothstep(.13,.96,local_height+.19*(leaf-.5));
+  float light=smoothstep(.08,.93,local_height+.31*(leaf-.5));
   c*=mix(vec3(.83,.63,.74),vec3(1.08,1.06,.93),light);
-  c+=vec3(.11,.095,.044)*step(.83,leaf)*light;
+  c+=vec3(.11,.095,.044)*smoothstep(.69,.91,leaf)*light;
  }
  vec3 offset=wp-contact_center.xyz;
  vec2 footprint=offset.xz/vec2(.51,.36);

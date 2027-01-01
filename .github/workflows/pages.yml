@@ -57,6 +57,7 @@ jobs:
           grep -q "PASS companion" /tmp/check.log
           grep -q "PASS portrait and shadows" /tmp/check.log
           grep -q "PASS body and scaling" /tmp/check.log
+          grep -q "PASS meadow and idle" /tmp/check.log
           grep -q "PASS progression" /tmp/check.log
           grep -q "PASS automatic encounters" /tmp/check.log
           grep -q "PASS critical loot recovery" /tmp/check.log

@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.12
+# El sexto guardián 0.18.13
+Pradera con textura compartida, vetas de madera, juntas erosionadas y copas simplificadas. En reposo el guardián respira y desplaza el peso sin mover las botas.
 Carrera con impulso de rodilla, recogida del talón y rotación de hombros. En Auto, la distancia solo aumenta con siete segundos a 59 FPS o más.
 Silueta de carrera y vestuario revisados. La resolución 3D baja en pasos del 6 % tras dos segundos por debajo de 57 FPS, hasta un 18 %. Recupera un paso tras diez segundos a 59 FPS o más. Los controles conservan su resolución.
 Retrato animado, proporciones revisadas y contornos de tinta. Las sombras direccionales se activan desde 56 m. Bajo conserva la sombra de contacto.
