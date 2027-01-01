@@ -332,9 +332,10 @@ func avatar():
  torso=joint(hero,Vector3(0,.82,0))
  var chest=joint(torso,Vector3(0,-.82,0))
  Tailor.coat(self,chest)
- part(chest,0,Vector3(0,.883,-.21),Vector3(.092,.092,.032),gold,Vector3(0,0,.785))
+ part(chest,0,Vector3(0,.92,-.19),Vector3(.092,.092,.032),gold,Vector3(0,0,.785))
  for side in [-1,1]:
   part(chest,0,Vector3(side*.088,1.175,-.17),Vector3(.043,.29,.03),"4574bb",Vector3(0,0,-side*.61))
+ Tailor.fuse(chest,"RosaAstral")
  setup_cloth(chest)
  head=joint(chest,Vector3(0,1.36,0))
  head.scale=Vector3(.83,.86,.84)
@@ -365,14 +366,15 @@ func avatar():
   Tailor.garment(knee,[[-.327,.071,.074,"232444"],[-.225,.083,.086,"242746"],[-.132,.093,.104,"393d68",.012],[-.062,.088,.09,"30355e"],[.008,.086,.092,"2d3059"]])
   starter[1].append(Tailor.garment(knee,[[-.415,.101,.108,"231727"],[-.39,.109,.114,"392336"],[-.373,.108,.112,"d89142"],[-.33,.092,.097,"6d3941"],[-.302,.104,.11,"392136"],[-.28,.101,.104,"c58347"],[-.2,.106,.114,"64343a"],[-.168,.109,.112,"23172c"]]))
   starter[1].append(part(knee,1,Vector3(0,-.214,0),Vector3(.22,.045,.225),gold))
-  starter[1].append(part(ankle,0,Vector3(0,-.023,-.046),Vector3(.203,.115,.319),"382937"))
+  starter[1].append(Tailor.shoe(self,ankle))
   Tailor.sleeve(arm)
-  part(arm,0,Vector3(.126*s,-.03,0),Vector3(.018,.056,.056),gold,Vector3(.785,0,0))
-  Tailor.garment(arm,[[-.318,.064,.061,skin],[-.266,.071,.072,skin,-.005],[-.223,.081,.081,skin],[-.19,.084,.085,"c4805e"]])
-  starter[0].append(tapered(elbow,Vector3(0,-.138,0),Vector3(.159,.226,.163),"583752",.565,.4))
+  part(arm,0,Vector3(.119*s,-.03,0),Vector3(.018,.056,.056),gold,Vector3(.785,0,0))
+  Tailor.garment(arm,[[-.318,.064,.061,skin],[-.266,.071,.072,skin,-.005],[-.219,.074,.081,skin],[-.174,.081,.086,"e7a174"],[-.139,.072,.08,"c4805e"]])
+  Tailor.fuse(arm,"Manga")
+  starter[0].append(Tailor.garment(elbow,[[-.245,.067,.067,"1a1936"],[-.217,.073,.075,"452644"],[-.168,.078,.082,"393262"],[-.155,.079,.083,"ecad47"],[-.087,.085,.087,"302540"],[-.064,.088,.09,"ffcc60"],[-.059,.064,.067,"241937"]]))
   part(elbow,2,Vector3(0,0,0),Vector3(.147,.151,.152),skin)
-  starter[0].append(part(elbow,1,Vector3(0,-.219,0),Vector3(.164,.04,.16),"66f6ff"))
-  starter[0].append(Tailor.garment(elbow,[[-.39,.01,.012,"241d3c"],[-.36,.083,.086,"211b37"],[-.318,.092,.096,"34366b"],[-.304,.095,.098,"be8846"],[-.266,.091,.092,"272443"],[-.244,.079,.081,"493655"],[-.223,.049,.05,"221a36"]]))
+  starter[0].append(part(elbow,1,Vector3(0,-.219,0),Vector3(.153,.022,.154),"66f6ff"))
+  starter[0].append(Tailor.fist(self,elbow,s))
 var torso:Node3D
 var velocity=Vector3.ZERO
 var bank=0.
@@ -1093,7 +1095,7 @@ func locomotion(move:Vector3,dt:float):
  torso.position.z=0.
  torso.position.y=.82
  torso.position.x=sway
- torso.rotation=Vector3(-.16*run-drive-.28*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),-.14*swing_wave,bank-sway*.85)
+ torso.rotation=Vector3(-.235*run-drive-.28*landing-.23*sin(PI*dash_time/.2)+.012*sin(t*3.),-.185*swing_wave,bank-sway*.85)
  head.rotation=Vector3(-torso.rotation.x*.64,-torso.rotation.y*.74+clampf(turn*.12,-.19,.19),-torso.rotation.z*.48)
  for l in limbs:
   var side=l[3]
@@ -1134,9 +1136,9 @@ func locomotion(move:Vector3,dt:float):
   l[1].rotation.x=-2.*bend
   var roll=arc*(.26*cos(PI*(1.-u))-.17)*weight
   l[4].rotation=Vector3(2.*bend-hip+roll-.28*air+l[6],0,0)
-  l[2].rotation=Vector3(0.,0.,side*.15)
+  l[2].rotation=Vector3(0.,0.,side*(.11+.17*run))
   l[2].rotation.x=-side*swing_wave*lerpf(.32,.77,run)-.14-.35*air*side-.20*landing+.46*kick*side
-  l[5].rotation.x=.34+.65*run+.24*air-.13*side*swing_wave
+  l[5].rotation.x=.28+.84*run+.24*air-.13*side*swing_wave
  combat.animate(step)
  secondary(step,Vector3(p.x-prev.x,0,p.z-prev.z)/step+Vector3.UP*vertical,turn)
 
@@ -1152,6 +1154,7 @@ func _ready():
   meshes[j].radial_segments=8 if j==1 else 5
  meshes[3].top_radius=0.
  get_viewport().scaling_3d_scale=clampf(720.0/maxf(1,DisplayServer.window_get_size().y),.48,1.)
+ native_scale=get_viewport().scaling_3d_scale
  var sky=Sky.new()
  sky.radiance_size=Sky.RADIANCE_SIZE_32
  var sky_mat=PanoramaSkyMaterial.new()
@@ -1216,6 +1219,7 @@ func save():
  low=0
  update_tiles()
 func benchmark(rate):
+ adapt_scale(rate)
  if not auto_mode:return
  low=low+1 if rate<29 else 0
  high=high+1 if rate>=53 else 0
@@ -1663,3 +1667,19 @@ func update_sky(dt):
  sun.light_energy=(.47+.7*day)*smoothstep(0.,.12,absf(dir.y))
  env.ambient_light_color=Color("99acff").lerp(Color("e1e6ff"),day)
  env.ambient_light_energy=.43+.36*day
+
+var native_scale=1.
+var scale_step=0
+var slow_frames=0
+var fast_frames=0
+
+func adapt_scale(rate):
+ slow_frames=slow_frames+1 if rate<54 else 0
+ fast_frames=fast_frames+1 if rate>=59 else 0
+ if slow_frames<2 and fast_frames<10:return
+ var target=clampi(scale_step+(1 if slow_frames>=2 else -1),0,3)
+ slow_frames=0
+ fast_frames=0
+ if target==scale_step:return
+ scale_step=target
+ get_viewport().scaling_3d_scale=native_scale*(1.-scale_step*.06)

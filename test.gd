@@ -9,6 +9,15 @@ func run():
  w.combat.roll_critical=func():return 99
  w.hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
  w.hud.size=Vector2(1280,640)
+ var merged=w.hero.find_child("RosaAstral",true,false)
+ assert(merged.mesh.get_surface_count()==1 and merged.mesh.surface_get_array_len(0)>100)
+ assert(w.hero.find_children("Borcegui","",true,false).size()==2)
+ assert(w.hero.find_children("Nudillos","",true,false).size()==2)
+ for i in 6:w.adapt_scale(48)
+ assert(w.scale_step==3)
+ for i in 30:w.adapt_scale(60)
+ assert(w.scale_step==0)
+ print("PASS body and scaling")
  var rig=w.portrait_rig
  assert(rig.eyes.size()==2 and w.head.scale.x<.9)
  rig.pose(3.1,.1,0.,0.,0.)
