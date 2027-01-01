@@ -200,8 +200,8 @@ func outfit():
   var tone=Color(g.TONES[id%5]) if active and id>=0 else mint if active else Color("8293b7")
   facet(p-Vector2(32,32),Vector2(64,64),Color("263257"),ink,tone)
   if active:
-   if id>=0 and i==2:glove_icon(p,id%5)
-   elif id>=0:sigil(p,3,tone)
+   if id>=0 and i==2:gear_icon(p,id%5)
+   elif id>=0:gear_icon(p,id%5,true)
    else:centered("+",p,32,tone)
   else:
    draw_arc(p-Vector2(0,4),8,PI,TAU,14,tone,3,true)
@@ -209,28 +209,29 @@ func outfit():
   centered(["Casco","Amuleto","Guantes","Coraza","Anillo","Botas"][i],p+Vector2(0,47),16,tone)
  centered("Toca guantes o botas para elegir",a+Vector2(0,453),18,Color.WHITE)
 
+var boots_ui=preload("res://botas_ui.gd").new()
 var gloves=preload("res://guantes.gd").new()
 var preview=-1
 
-func glove_icon(at,grade):
- var tex=gloves.art[grade+5]
+func gear_icon(at,grade,boot=false):
+ var tex=(boots_ui if boot else gloves).art[grade+5]
  draw_texture_rect(tex,Rect2(at-Vector2(36,36),Vector2(72,72)),false)
 
-func glove_detail():
+func gear_detail():
  var p=Vector2(-186,226)
  var tone=Color(w.growth.TONES[preview])
  facet(p-Vector2(170,231),Vector2(340,500),tone.darkened(.68),Color("0b1129"),tone,20)
  centered(gloves.NAMES[preview],p-Vector2(0,181),27,Color.WHITE)
  centered(w.growth.GRADES[preview],p-Vector2(0,143),20,tone)
- var tex=gloves.art[preview]
+ var tex=(boots_ui if category==3 else gloves).art[preview]
  var dims=tex.get_size()
  if preview>=3:
   draw_texture_rect(gloves.art[12+preview-3],Rect2(p-Vector2(150,75),Vector2(300,150)),false)
  draw_texture_rect(tex,Rect2(p-dims*.5,dims),false)
  if preview>=3:
   draw_texture_rect(gloves.art[10+preview-3],Rect2(p+Vector2(18,-102),Vector2(74,74)),false)
- centered("+%d de daño por puñetazo"%(preview+1),p+Vector2(0,143),20,tone)
- centered("En mochila × %d"%w.growth.bag.get(10+preview,0),p+Vector2(0,177),18,Color.WHITE)
+ centered(("+%d de daño por patada" if category==3 else "+%d de daño por puñetazo")%(preview+1),p+Vector2(0,143),20,tone)
+ centered("En mochila × %d"%w.growth.bag.get(category*5+preview,0),p+Vector2(0,177),18,Color.WHITE)
  box(p+Vector2(-123,202),Vector2(246,50),gold)
  centered("Ver guardián",p+Vector2(0,227),20,dark)
 
@@ -250,12 +251,12 @@ func draw_bag(a):
   var qty=g.bag.get(id,0)
   var tone=Color(g.TONES[i])
   facet(row,Vector2(589,55),Color("1e2947").lerp(tone,.19 if qty else .06),Color("111934"),Color(tone,.82 if id in g.worn else .28))
-  if category==2:glove_icon(row+Vector2(30,27),i)
+  if category>=2:gear_icon(row+Vector2(30,27),i,category==3)
   else:sigil(row+Vector2(30,27),category,tone)
   for j in i+1:loot_spark(row+Vector2(71+j*15,43),6,tone)
-  label(gloves.NAMES[i] if category==2 else g.GRADES[i],row+Vector2(65,26),17,tone)
+  label(gloves.NAMES[i] if category>=2 else g.GRADES[i],row+Vector2(65,26),17,tone)
   centered("× %d"%qty,row+Vector2(245,27),21,Color.WHITE)
-  if category==2 and qty==0:centered("Ver",row+Vector2(510,27),18,tone)
+  if category>=2 and qty==0:centered("Ver",row+Vector2(510,27),18,tone)
   if category>=2:
    centered("+%d daño"%(i+1),row+Vector2(362,27),18,tone)
    if qty>0:
@@ -270,9 +271,9 @@ func bag_input(q):
   preview=-1
   return
  preview=-1
- if category==2:
+ if category>=2:
   for i in 5:
-   if Rect2(24,139+61*i,589,55).has_point(q) and (q.x<462 or not w.growth.bag.has(10+i)):
+   if Rect2(24,139+61*i,589,55).has_point(q) and (q.x<462 or not w.growth.bag.has(category*5+i)):
     preview=i
     return
  if q.distance_to(gear_slot(2))<43:category=2
@@ -460,7 +461,7 @@ func _draw():
  var a=m-Vector2(319,245)
  if bag_open:
   draw_set_transform(bag_origin(),0.,Vector2.ONE*bag_scale())
-  if preview>=0:glove_detail()
+  if preview>=0:gear_detail()
   else:outfit()
   celestial(Vector2.ZERO)
   draw_bag(Vector2.ZERO)

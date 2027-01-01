@@ -1524,6 +1524,7 @@ func drop_chest(pos,flying,boss):
  loot_time=3.
 
 # Original meshes stay attached, so removing gear restores the exact starter outfit.
+var boots=preload("res://botas.gd").new()
 var forge=preload("res://forja.gd").new()
 var starter=[[],[]]
 var armor=[[],[]]
@@ -1544,43 +1545,22 @@ func sync_gear():
   if id<0:continue
   var grade=id%5
   var tint=growth.TONES[grade]
-  var plate=["53617a","18615e","243c99","57278a","942f23"][grade]
   for limb in limbs:
    var side=limb[3]
    var socket=joint(limb[5 if slot==0 else 1],Vector3.ZERO)
    armor[slot].append(socket)
    var anchor=socket
    var center=Vector3(0,-.29,0)
-   var radius=.106 if slot==0 else .118
    if slot==0:
     var surface_mat=forge.attach(socket,side,grade)
     if grade>=2:runes[0].append(surface_mat)
     if grade>=3:gear_sparks(socket,center,grade,tint)
     continue
-   else:
-    tapered(socket,Vector3(0,-.277,0),Vector3(.22,.269,.226),plate,.54,.43)
-    anchor=joint(limb[4],Vector3.ZERO)
-    armor[slot].append(anchor)
-    center=Vector3(0,0,-.046)
-    part(anchor,0,Vector3(0,-.06,-.046),Vector3(.209,.041,.324),"191735")
-    part(anchor,0,center,Vector3(.207,.093,.316),plate)
-    part(anchor,0,Vector3(0,-.006,-.164),Vector3(.215,.089,.101),tint)
-    part(anchor,0,Vector3(0,-.008,.102),Vector3(.213,.065,.037),tint)
-   var y=-.115 if slot==0 else -.229
-   part(socket,1,Vector3(0,y+.045,0),Vector3(radius*2.15,.048,radius*2.2),tint)
-   if grade>=1:
-    part(socket,1,Vector3(0,y-.052,0),Vector3(radius*2.06,.023,radius*2.09),tint)
-    part(socket,0,Vector3(side*radius,y,0),Vector3(.028,.102,.102),"231b3c",Vector3(PI/4,0,0))
-   if grade>=2:
-    var rune=part(socket,0,Vector3(side*(radius+.017),y,0),Vector3(.025,.073,.073),tint,Vector3(PI/4,0,0))
-    rune.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-    runes[slot].append(rune.material_override)
-    var band=part(socket,0,Vector3(0,y,.102),Vector3(.064,.062,.032),tint,Vector3(0,0,PI/4))
-    band.material_override=rune.material_override
-    for j in range(grade-1):
-     var blade=part(socket,3,Vector3(side*(radius+.018),y+.034-j*.036,.055+j*.035),Vector3(.052,.15+.04*j,.072),tint,Vector3(.65+j*.25,0,-side*.22))
-     blade.material_override=rune.material_override
-    if grade>=3:gear_sparks(anchor,center,grade,tint)
+   anchor=joint(limb[4],Vector3.ZERO)
+   armor[slot].append(anchor)
+   var boot_mat=boots.attach(socket,anchor,side,grade)
+   if grade>=2:runes[1].append(boot_mat)
+   if grade>=3:gear_sparks(anchor,Vector3(0,0,-.046),grade,tint)
 
 func gear_sparks(parent,center,grade,tint):
  var fx=CPUParticles3D.new()
@@ -1617,6 +1597,5 @@ func glow_gear():
   var grade=fitted[slot]%5
   var pulse=(.5+.5*sin(t*(3.+grade)))*.34
   if combat.stage>=0 and combat.kicking==(slot==1):pulse+=.42
-  var color=Color(growth.TONES[grade]).lerp(Color.WHITE,pulse)
-  if slot==0:color=Color(1.+pulse*.42,1.+pulse*.42,1.+pulse*.42,1.)
+  var color=Color(1.+pulse*.42,1.+pulse*.42,1.+pulse*.42,1.)
   for mat_rune in runes[slot]:mat_rune.albedo_color=color
