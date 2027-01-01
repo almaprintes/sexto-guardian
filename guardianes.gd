@@ -6,6 +6,7 @@ const ink="211932"
 const ivory="fff0c8"
 var original=[]
 var layers=[]
+var hugo=preload("res://hugo.gd").new()
 var index=0
 var w
 var chest
@@ -45,6 +46,10 @@ func select(i):
  index=i
  for n in original:n.visible=i==0
  w.head.scale=Vector3(.83,.86,.84) if i==0 else Vector3(.69,.72,.69) if i!=4 else Vector3(.76,.77,.76)
+ hugo.prepare(self,i==1)
+ if i==1:
+  hugo.build(self)
+  return
  if not i:return
  main=[ink,ivory,"222151","124537","831b32","392543"][i]
  accent=[ink,"273994","523186","985ca8","461e30","76439b"][i]
@@ -173,6 +178,9 @@ func hairstyle(i):
  T.fuse(n,"Cabello")
 
 func animate(time,speed):
+ if index==1:
+  hugo.move(self,time,speed)
+  return
  if fall:
   fall.rotation.x=-.1-speed*.42-.044*sin(time*3.)
   fall.rotation.z=.034*sin(time*2.7)

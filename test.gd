@@ -23,6 +23,11 @@ func run():
   assert(w.wardrobe.original[0].visible==(style==0))
   if style:assert(w.wardrobe.fall.get_child_count()==1 and w.wardrobe.curls.get_child_count()==1)
  print("PASS five guardians")
+ assert(w.head.scale.y>.51 and w.head.scale.y<.59)
+ assert(w.wardrobe.curls.get_child(0).mesh.surface_get_array_len(0)>2000)
+ assert(w.wardrobe.hugo.boot_laces.size()==2)
+ for limb in w.limbs:assert(absf(limb[2].position.x)<.22)
+ print("PASS Hugo proportions and tailoring")
  var rig=w.portrait_rig
  assert(rig.eyes.size()==2 and w.head.scale.x<.9)
  rig.pose(3.1,.1,0.,0.,0.)

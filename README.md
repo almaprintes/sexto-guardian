@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.18
+# El sexto guardián 0.18.19
+Hugo · Versión tridimensional con rizos trazados por mechones, chaqueta con capucha, bandolera, faja, pantalones plegados y sable. Conserva los anclajes del equipo y las expresiones.
 En Gráficos, toca Personaje para alternar entre el guardián original y los cinco aspectos familiares. La elección se guarda con los ajustes.
 Separa dos dedos en la vista para acercar la cámara y júntalos para alejarla.
 Desde la cara exterior del capitel, pulsa Agarrar y sube por el arco. En vuelo mantén Subir o Bajar para cambiar de altura. Brisa suave en las copas.

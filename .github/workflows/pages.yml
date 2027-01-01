@@ -65,6 +65,7 @@ jobs:
           grep -q "PASS free altitude" /tmp/check.log
           grep -q "PASS pinch zoom" /tmp/check.log
           grep -q "PASS five guardians" /tmp/check.log
+          grep -q "PASS Hugo proportions and tailoring" /tmp/check.log
           grep -q "PASS roof zoom" /tmp/check.log
           grep -q "PASS progression" /tmp/check.log
           grep -q "PASS automatic encounters" /tmp/check.log
