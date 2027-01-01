@@ -949,6 +949,16 @@ func run():
  for slot in 2:
   assert(w.armor[slot].is_empty() and w.starter[slot].all(func(m):return m.visible))
  print("PASS wearable gear")
+ assert(w.hud.gloves.art.size()==14)
+ w.hud.category=2
+ for i in 5:
+  assert(w.hud.gloves.art[i].get_height()==208)
+  assert(w.hud.gloves.art[5+i].get_width()==64)
+  w.hud.bag_input(Vector2(70,167+61*i))
+  assert(w.hud.preview==i)
+  w.hud.bag_input(Vector2(-186,450))
+  assert(w.hud.preview==-1)
+ print("PASS Dots gloves")
  DirAccess.remove_absolute(ProjectSettings.globalize_path(growth.path))
  print("PASS progression")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)

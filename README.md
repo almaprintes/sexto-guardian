@@ -1,4 +1,4 @@
-# El sexto guardián 0.18.1
+# El sexto guardián 0.18.2
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 En la pradera el combate comienza al acercarte a un enemigo. Puedes retirarte con el botón o alejándote del puesto. Al retirarte o perder, sal a más de 5,2 m del puesto para reactivar el encuentro. Los duelos de entrenamiento siguen siendo voluntarios.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
@@ -94,3 +94,7 @@ Al equipar una pieza en Mochila se sustituye el modelo de ambas manos o ambos pi
 Mochila, Guardián y Gráficos comparten el marco de las cinco estrellas. El [prompt para Dots](DOTS.md) describe la colección y sus identificadores.
 
 En Mochila, toca los huecos de guantes y botas junto a la silueta para abrir su categoría. Los candados indican espacios futuros.
+
+## Guantes de Dots v2
+
+En Mochila → Guantes toca el icono o el nombre para inspeccionar cada familia. Las miniaturas y los efectos proceden del lote v2. Las vistas ampliadas se derivan de los originales de 512 px. El modelo articulado interpreta las vistas de referencia con geometría propia. Se mantienen los identificadores 10–14 y los bonus de +1 a +5.
