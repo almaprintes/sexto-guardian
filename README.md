@@ -1,4 +1,4 @@
-# El sexto guardián 0.16.0
+# El sexto guardián 0.16.1
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 En la pradera el combate comienza al acercarte a un enemigo. Puedes retirarte con el botón o alejándote del puesto. Al retirarte o perder, sal a más de 5,2 m del puesto para reactivar el encuentro. Los duelos de entrenamiento siguen siendo voluntarios.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
@@ -75,3 +75,5 @@ Los alados se desplazan rápido y retroceden antes de volver a atacar. Los jefes
 La vida se mantiene entre encuentros durante la partida. Se recupera 1 punto cada 3 segundos fuera de combate. Tras una derrota vuelves con el 25 %. Al iniciar la aplicación empiezas con la vida máxima.
 
 Cada golpe acertado tiene un 10 % de probabilidad de infligir el doble de daño. Acércate a menos de tres metros y toca el objeto marcado para recogerlo. Reúne los diez cristales azules del camino para sumar un punto porcentual permanente por cristal. Las bayas rojas curan hasta 12 puntos si estás herido y reaparecen a los 90 segundos.
+
+Al acercarte, una cartela con un emblema dorado y destellos señala cada objeto. Toca el objeto entre las dos marcas laterales.

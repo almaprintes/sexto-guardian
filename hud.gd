@@ -140,6 +140,61 @@ func skills_input(q):
   skills_open=false
   open=false
 
+func loot_spark(p,r,tint):
+ var points=PackedVector2Array()
+ for i in 8:
+  var ray=Vector2.UP.rotated(i*PI/4.)*Vector2(.72,1.)
+  points.append(p+ray*r*(.26 if i%2 else 1.))
+ draw_colored_polygon(points,tint)
+
+func loot_marker(at,gem):
+ var edge=Color("ffe2a0")
+ var light=Color("76faff") if gem else Color("ff969a")
+ var pulse=.5+.5*sin(w.t*3.)
+ var ink=Color("100f29")
+ # Keep the projected item and its touch centre fixed while the ornament breathes.
+ draw_set_transform(at)
+ for side in [-1,1]:
+  var x=side*(39.+3.*pulse)
+  var notch=PackedVector2Array([Vector2(x+side*7,-10),Vector2(x,0),Vector2(x+side*7,10)])
+  draw_polyline(notch,ink,5,true)
+  draw_polyline(notch,edge,2,true)
+  var p=Vector2(side*29,-18+side*7+4*sin(w.t*3.+side))
+  loot_spark(p,10,Color(ink,.55))
+  loot_spark(p,6.+side*2.*pulse,light)
+ var y=-66.-4.*pulse
+ draw_set_transform(at+Vector2(0,y))
+ var rim=PackedVector2Array([Vector2(-77,0),Vector2(-57,-18),Vector2(54,-18),Vector2(73,0),Vector2(54,18),Vector2(-57,18),Vector2(-77,0)])
+ draw_polyline(rim,Color(ink,.8),5,true)
+ draw_colored_polygon(rim.slice(0,6),Color("151831f5"))
+ draw_polyline(rim,edge,1.5,true)
+ draw_line(Vector2(-36,15),Vector2(36,15),Color(light,.65),2,true)
+ centered("Cristal" if gem else "Bayas",Vector2(10,-1),19,Color("fff5df"))
+ loot_spark(Vector2(53,0),6,edge)
+ var badge=PackedVector2Array([Vector2(-76,0),Vector2(-51,-25),Vector2(-26,0),Vector2(-51,25)])
+ draw_colored_polygon(badge,ink)
+ badge.append(badge[0])
+ draw_polyline(badge,edge,2,true)
+ if gem:
+  var tip=Vector2(-51,-15)
+  var end=Vector2(-51,15)
+  for side in [-1,1]:
+   var corner=Vector2(-51+side*10,-3)
+   draw_colored_polygon(PackedVector2Array([tip,corner,end]),light if side<0 else Color("4986ee"))
+   draw_line(tip,corner,Color.WHITE,1.5,true)
+  draw_line(tip,end,Color("dcffff"),1.4,true)
+ else:
+  draw_line(Vector2(-57,2),Vector2(-48,-10),Color("b1ec88"),2,true)
+  draw_line(Vector2(-45,2),Vector2(-48,-10),Color("b1ec88"),2,true)
+  draw_colored_polygon(PackedVector2Array([Vector2(-49,-9),Vector2(-43,-14),Vector2(-38,-12),Vector2(-43,-8)]),Color("92efa0"))
+  for side in [-1,1]:
+   var berry=Vector2(-51+side*6,5-side*2)
+   draw_circle(berry,6.6,Color("ee395e"),true,-1,true)
+   draw_circle(berry+Vector2(-2,-2),2,Color("ffeae2"))
+ loot_spark(Vector2(-51,-24),4.+5.*pulse,Color.WHITE)
+ draw_colored_polygon(PackedVector2Array([Vector2(-7,21),Vector2(7,21),Vector2(0,30)]),edge)
+ draw_set_transform(Vector2.ZERO)
+
 func _draw():
  if portrait():
   box(Vector2(32,40),Vector2(620,72),dark)
@@ -149,11 +204,7 @@ func _draw():
  if not open:
   for item in w.loot:
    var at=w.loot_at(item)
-   if at!=null:
-    draw_arc(at,41,0,TAU,40,dark,6,true)
-    draw_arc(at,41,0,TAU,40,mint if item.bit else gold,3,true)
-    box(at-Vector2(52,79),Vector2(104,32),dark)
-    centered("Cristal" if item.bit else "Bayas",at-Vector2(0,63),18,Color.WHITE)
+   if at!=null:loot_marker(at,item.bit!=0)
  box(level_rect().position,level_rect().size,dark)
  draw_level()
  var hp_at=Vector2(left_pad+44,96)
