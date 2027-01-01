@@ -366,18 +366,18 @@ func avatar():
   tapered(leg,Vector3(0,-.155,0),Vector3(.225,.432,.245),"1b224d",.53,.39)
   part(knee,2,Vector3(0,-.007,-.021),Vector3(.20,.202,.21),"303770")
   tapered(knee,Vector3(0,-.15,0),Vector3(.189,.345,.2),"313367",.52,.38)
-  part(knee,1,Vector3(0,-.29,0),Vector3(.206,.246,.21),"543543")
-  part(knee,1,Vector3(0,-.214,0),Vector3(.22,.045,.225),gold)
-  part(ankle,0,Vector3(0,-.023,-.046),Vector3(.203,.115,.319),"382937")
+  starter[1].append(part(knee,1,Vector3(0,-.29,0),Vector3(.206,.246,.21),"543543"))
+  starter[1].append(part(knee,1,Vector3(0,-.214,0),Vector3(.22,.045,.225),gold))
+  starter[1].append(part(ankle,0,Vector3(0,-.023,-.046),Vector3(.203,.115,.319),"382937"))
   tapered(arm,Vector3(0,-.09,0),Vector3(.198,.23,.213),navy,.54,.42)
   part(arm,2,Vector3(0,-.03,0),Vector3(.235,.2,.26),"35428a")
   part(arm,0,Vector3(.105*s,-.03,0),Vector3(.022,.082,.082),gold,Vector3(.785,0,0))
   part(arm,1,Vector3(0,-.18,0),Vector3(.205,.042,.225),gold)
   part(arm,1,Vector3(0,-.259,0),Vector3(.134,.155,.142),skin)
-  tapered(elbow,Vector3(0,-.138,0),Vector3(.159,.226,.163),"583752",.565,.4)
+  starter[0].append(tapered(elbow,Vector3(0,-.138,0),Vector3(.159,.226,.163),"583752",.565,.4))
   part(elbow,2,Vector3(0,0,0),Vector3(.147,.151,.152),skin)
-  part(elbow,1,Vector3(0,-.219,0),Vector3(.164,.04,.16),"66f6ff")
-  part(elbow,2,Vector3(0,-.295,0),Vector3(.185,.198,.194),"293e77")
+  starter[0].append(part(elbow,1,Vector3(0,-.219,0),Vector3(.164,.04,.16),"66f6ff"))
+  starter[0].append(part(elbow,2,Vector3(0,-.295,0),Vector3(.185,.198,.194),"293e77"))
 var torso:Node3D
 var velocity=Vector3.ZERO
 var bank=0.
@@ -1170,6 +1170,7 @@ func _ready():
  combat.setup(self)
  duel.setup(self)
  growth.restore(pact_file.get_basename()+"-progreso.cfg")
+ sync_gear()
  duel.life=growth.max_life()
  build_loot()
  drop_rng.randomize()
@@ -1213,6 +1214,7 @@ func _process(dt):
   timer=0
  if hud.open:return
  t+=dt
+ glow_gear()
  duel.tick(minf(dt,.05))
  gather(dt)
  var input=(stick+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))).limit_length()
@@ -1520,3 +1522,99 @@ func drop_chest(pos,flying,boss):
  loot.append({"node":root,"bit":0,"ready":0.,"items":items,"grade":grade})
  loot_text="Botín · "+growth.GRADES[grade]
  loot_time=3.
+
+# Original meshes stay attached, so removing gear restores the exact starter outfit.
+var starter=[[],[]]
+var armor=[[],[]]
+var runes=[[],[]]
+var fitted=[-1,-1]
+
+func sync_gear():
+ for slot in 2:
+  var id=growth.worn[slot]
+  if fitted[slot]==id:continue
+  fitted[slot]=id
+  for mesh in starter[slot]:mesh.visible=id<0
+  for root in armor[slot]:
+   root.visible=false
+   root.queue_free()
+  armor[slot].clear()
+  runes[slot].clear()
+  if id<0:continue
+  var grade=id%5
+  var tint=growth.TONES[grade]
+  var plate=["53617a","18615e","243c99","57278a","942f23"][grade]
+  for limb in limbs:
+   var side=limb[3]
+   var socket=joint(limb[5 if slot==0 else 1],Vector3.ZERO)
+   armor[slot].append(socket)
+   var anchor=socket
+   var center=Vector3(0,-.29,0)
+   var radius=.106 if slot==0 else .118
+   if slot==0:
+    tapered(socket,Vector3(0,-.148,0),Vector3(.191,.23,.192),plate,.56,.45)
+    part(socket,2,center,Vector3(.215,.218,.221),plate)
+    part(socket,2,Vector3(-side*.076,-.277,-.051),Vector3(.088,.125,.095),"211d40")
+    part(socket,0,Vector3(0,-.322,-.084),Vector3(.156,.072,.054),tint)
+   else:
+    tapered(socket,Vector3(0,-.277,0),Vector3(.22,.269,.226),plate,.54,.43)
+    anchor=joint(limb[4],Vector3.ZERO)
+    armor[slot].append(anchor)
+    center=Vector3(0,0,-.046)
+    part(anchor,0,Vector3(0,-.06,-.046),Vector3(.209,.041,.324),"191735")
+    part(anchor,0,center,Vector3(.207,.093,.316),plate)
+    part(anchor,0,Vector3(0,-.006,-.164),Vector3(.215,.089,.101),tint)
+    part(anchor,0,Vector3(0,-.008,.102),Vector3(.213,.065,.037),tint)
+   var y=-.115 if slot==0 else -.229
+   part(socket,1,Vector3(0,y+.045,0),Vector3(radius*2.15,.048,radius*2.2),tint)
+   if grade>=1:
+    part(socket,1,Vector3(0,y-.052,0),Vector3(radius*2.06,.023,radius*2.09),tint)
+    part(socket,0,Vector3(side*radius,y,0),Vector3(.028,.102,.102),"231b3c",Vector3(PI/4,0,0))
+   if grade>=2:
+    var rune=part(socket,0,Vector3(side*(radius+.017),y,0),Vector3(.025,.073,.073),tint,Vector3(PI/4,0,0))
+    rune.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+    runes[slot].append(rune.material_override)
+    var band=part(socket,0,Vector3(0,y,.102),Vector3(.064,.062,.032),tint,Vector3(0,0,PI/4))
+    band.material_override=rune.material_override
+    for j in range(grade-1):
+     var blade=part(socket,3,Vector3(side*(radius+.018),y+.034-j*.036,.055+j*.035),Vector3(.052,.15+.04*j,.072),tint,Vector3(.65+j*.25,0,-side*.22))
+     blade.material_override=rune.material_override
+    if grade>=3:gear_sparks(anchor,center,grade,tint)
+
+func gear_sparks(parent,center,grade,tint):
+ var fx=CPUParticles3D.new()
+ fx.emitting=false
+ fx.amount=24 if grade==4 else 10
+ fx.lifetime=.44 if grade==4 else .29
+ fx.local_coords=false
+ fx.direction=Vector3.UP
+ fx.spread=75.
+ fx.initial_velocity_min=.19
+ fx.initial_velocity_max=.72 if grade==4 else .45
+ fx.gravity=Vector3(0,.32,0)
+ fx.mesh=meshes[0]
+ fx.scale_amount_min=.018
+ fx.scale_amount_max=.052 if grade==4 else .037
+ fx.scale_amount_curve=Curve.new()
+ fx.scale_amount_curve.add_point(Vector2(0,1))
+ fx.scale_amount_curve.add_point(Vector2(1,0))
+ fx.color_ramp=Gradient.new()
+ fx.color_ramp.colors=PackedColorArray([Color.WHITE,Color(tint),Color("ff682e" if grade==4 else "7731ef")])
+ fx.color_ramp.offsets=PackedFloat32Array([0.,.48,1.])
+ var mat_fx=StandardMaterial3D.new()
+ mat_fx.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat_fx.vertex_color_use_as_albedo=true
+ fx.material_override=mat_fx
+ fx.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ parent.add_child(fx)
+ fx.position=center
+ fx.emitting=true
+
+func glow_gear():
+ for slot in 2:
+  if runes[slot].is_empty():continue
+  var grade=fitted[slot]%5
+  var pulse=(.5+.5*sin(t*(3.+grade)))*.34
+  if combat.stage>=0 and combat.kicking==(slot==1):pulse+=.42
+  var color=Color(growth.TONES[grade]).lerp(Color.WHITE,pulse)
+  for mat_rune in runes[slot]:mat_rune.albedo_color=color

@@ -916,6 +916,7 @@ func run():
  skill_touch.position=panel+Vector2(530,165+61*(gear_id%5))
  w.hud._input(skill_touch)
  assert(growth.bonus(gear_id>=15)==gear_id%5+1)
+ assert(w.fitted==growth.worn)
  reload_growth.restore(growth.path)
  assert(reload_growth.worn==growth.worn and reload_growth.bag==growth.bag and reload_growth.gems==1)
  w.hud._input(skill_touch)
@@ -924,6 +925,25 @@ func run():
  w.hud._input(skill_touch)
  assert(not w.hud.open)
  print("PASS backpack")
+ for grade in 5:
+  w.growth.worn=[10+grade,15+grade]
+  w.sync_gear()
+  w.glow_gear()
+  assert(w.armor[0].size()==2 and w.armor[1].size()==4)
+  for slot in 2:
+   assert(w.starter[slot].size()==6 and w.starter[slot].all(func(m):return not m.visible))
+   assert(w.runes[slot].size()==(2 if grade>=2 else 0))
+   var fx_count=0
+   for socket in w.armor[slot]:
+    for child in socket.get_children():
+     if child is CPUParticles3D:fx_count+=child.amount
+   assert(fx_count==(48 if grade==4 else 20 if grade==3 else 0))
+  assert(w.armor[0][0].get_parent()==w.limbs[0][5] and w.armor[1][1].get_parent()==w.limbs[0][4])
+ w.growth.worn=[-1,-1]
+ w.sync_gear()
+ for slot in 2:
+  assert(w.armor[slot].is_empty() and w.starter[slot].all(func(m):return m.visible))
+ print("PASS wearable gear")
  DirAccess.remove_absolute(ProjectSettings.globalize_path(growth.path))
  print("PASS progression")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)

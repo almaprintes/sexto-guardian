@@ -135,7 +135,9 @@ func bag_input(q):
  for i in 4:
   if Rect2(24+149*i,73,142,54).has_point(q):category=i
  for i in 5:
-  if Rect2(462,143+61*i,145,47).has_point(q):w.growth.equip(category*5+i)
+  if Rect2(462,143+61*i,145,47).has_point(q):
+   w.growth.equip(category*5+i)
+   w.sync_gear()
 
 var skills_open=false
 var mint=Color("74fbe9")
