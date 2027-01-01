@@ -455,7 +455,7 @@ func _draw():
   box(hp_at+Vector2(0,116),Vector2(275,40),dark)
   centered(w.loot_text,hp_at+Vector2(137,136),16,gold)
  label("AETHERIA" if w.growth.saved else "Sin guardar",Vector2(65+left_pad,51),21,gold if w.growth.saved else Color("ff9980"))
- label("Pradera del Alba",Vector2(65+left_pad,76),18)
+ label(w.pet.NAMES[w.pet.form]+" · "+("%d / 250 m"%int(fmod(w.growth.meters,250.)) if w.pet.form<10 else "Vínculo pleno"),Vector2(65+left_pad,76),17)
  if not open:
   if not w.duel.active:draw_pact()
   if w.route<0:draw_duel()
@@ -614,6 +614,7 @@ func _input(e):
    bag_open=true
    pocket=0
    preview=-1
+  elif w.pet.form>=4 and w.pet.allowed() and flight_rect().has_point(p):w.pet.toggle()
   elif w.route<0 and duel_rect().has_point(p):
    if w.duel.active:
     reset()
@@ -746,6 +747,9 @@ func draw_rivals():
   box(at-Vector2(119,19),Vector2(238,38),Color("531c35ef") if unit.boss else dark)
   centered(caption,at,17,gold if unit.boss else Color.WHITE)
 
+func flight_rect():
+ return Rect2(left_pad+337,153,148,54)
+
 func duel_rect():
  return Rect2(left_pad+44,153,172,54)
 
@@ -756,6 +760,9 @@ func draw_duel():
  var d=w.duel
  var r=duel_rect()
  if not d.active:draw_rivals()
+ if w.pet.form>=4 and w.pet.allowed() and (w.pet.flying or w.lift==0.):
+  box(flight_rect().position,flight_rect().size,dark)
+  centered("Aterrizar" if w.pet.flying else "Volar",flight_rect().get_center(),20,mint)
  if not d.active and w.lift>0.:return
  if not d.active:
   facet(bag_rect().position,bag_rect().size,Color("46304a"),Color("211624"),gold)

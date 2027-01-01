@@ -1,4 +1,5 @@
 extends Node3D
+var pet=preload("res://companero.gd").new()
 var groups={}
 var tiles=[]
 var blocks=[]
@@ -922,6 +923,7 @@ func climb(axis:Vector2,step:float):
   impact=.5
 
 func stop_motion():
+ pet.flying=false
  duel.block(false)
  combat.cancel()
  grip_requested=false
@@ -974,6 +976,7 @@ func locomotion(move:Vector3,dt:float):
    cooldown=0.
    dash_flash=.24
  departure=maxf(0.,departure-step)
+ if pet.flying and (not pet.allowed() or grip_requested or jump_requested or dash_requested):pet.flying=false
  if grip_requested:
   grip_requested=false
   var candidate=available_grip()
@@ -1012,6 +1015,7 @@ func locomotion(move:Vector3,dt:float):
   var rate=52. if move==Vector3.ZERO or move.dot(velocity)<0 else 34.
   if departure>.12 and vertical>0.:rate=7.
   var goal=move*5.
+  if pet.form>0 and pet.allowed():goal*=pet.SPEED[pet.form]
   if combat.stage>=0:goal*=.26
   if duel.defending:goal*=.32
   var ramp=minf(step,velocity.distance_to(goal)/rate)
@@ -1032,7 +1036,8 @@ func locomotion(move:Vector3,dt:float):
  var count=maxi(1,ceili(displacement.length()/.095))
  var sub=step/count
  for i in count:
-  var airborne=lift>0. or vertical>0.
+  if pet.flying:vertical=clampf((sole_surface(p)+3.6-feet_y)*3.,-4.,4.5)+9.*sub
+  var airborne=pet.flying or lift>0. or vertical>0.
   if airborne:
    feet_y+=vertical*sub-9.*sub*sub
    vertical-=18.*sub
@@ -1173,6 +1178,9 @@ func _ready():
  combat.setup(self)
  duel.setup(self)
  growth.restore(pact_file.get_basename()+"-progreso.cfg")
+ pet.w=self
+ add_child(pet)
+ pet.follow(0.,0.)
  sync_gear()
  duel.life=growth.max_life()
  build_loot()
@@ -1227,7 +1235,10 @@ func _process(dt):
   move=Vector3.ZERO
   jump_requested=false
   dash_requested=false
+ var travel_start=hero.position
  locomotion(move,dt)
+ var journey=hero.position-travel_start
+ pet.follow(minf(dt,.05),Vector2(journey.x,journey.z).length() if move!=Vector3.ZERO and dash_time<=0. else 0.)
  if duel.active:
   torso.rotation.x+=.22*sin(PI*duel.hurt/.28)
   if duel.state=="lost":torso.rotation.x-=.72*smoothstep(0.,.4,2.-duel.timer)
@@ -1240,6 +1251,7 @@ func _process(dt):
  camera_rise=lerpf(camera_rise,feet_y-h,1.-exp(-12.*minf(dt,.05)))
  follow_height=lerpf(follow_height,maxf(0.,feet_y-h-1.25)*.46,1.-exp(-14.*minf(dt,.05)))
  var focus=Vector3(hero.position.x,h+1.36+camera_rise*.62+follow_height,hero.position.z)
+ if pet.flying:focus.y=maxf(focus.y,hero.position.y+.9)
  if duel.active and combat.locked:
   focus+=combat.offset().limit_length(2.)*.38
   focus.y-=.21

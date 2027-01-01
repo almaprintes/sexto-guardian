@@ -7,6 +7,7 @@ var ranks=[0,0,0]
 var saved=true
 var reward=""
 var gems=0
+var meters=0.
 
 func chance():
  var rate=10
@@ -30,6 +31,7 @@ func restore(file):
   saved=false
   return
  bag.clear()
+ meters=clampf(float(cfg.get_value("pet","meters",0.)),0.,2500.)
  for id in 20:
   var qty=int(cfg.get_value("bag",str(id),0))
   if qty>0:bag[id]=qty
@@ -45,6 +47,7 @@ func restore(file):
 
 func persist():
  var cfg=ConfigFile.new()
+ cfg.set_value("pet","meters",meters)
  for id in bag:cfg.set_value("bag",str(id),bag[id])
  for i in 2:cfg.set_value("gear",str(i),worn[i])
  cfg.set_value("hero","level",level)

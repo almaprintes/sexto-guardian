@@ -1029,6 +1029,30 @@ func run():
   w.hud.bag_input(Vector2(-186,350))
   assert(w.hud.preview==-1)
  print("PASS Dots minerals")
+ w.reset_motion()
+ w.hero.position=w.floor_at(Vector3(15,0,10))
+ w.feet_y=w.hero.position.y
+ w.duel.tick(.01)
+ for form in 11:
+  growth.meters=250.*form
+  w.pet.follow(.01,0.)
+  assert(w.pet.form==form and w.pet.actor.get_child_count()>6)
+  w.pet.toggle()
+  assert(w.pet.flying==(form>=4))
+  w.pet.flying=false
+ w.pet.toggle()
+ for tick in 90:w.locomotion(Vector3.ZERO,1./60)
+ assert(w.lift>2.)
+ w.duel.nearby_enemy=sentry.enemy
+ w.locomotion(Vector3.ZERO,.016)
+ assert(not w.pet.flying and not w.pet.allowed())
+ w.duel.nearby_enemy=null
+ for tick in 90:w.locomotion(Vector3.ZERO,1./60)
+ assert(w.lift==0.)
+ growth.persist()
+ reload_growth.restore(growth.path)
+ assert(reload_growth.meters==2500.)
+ print("PASS companion")
  DirAccess.remove_absolute(ProjectSettings.globalize_path(growth.path))
  print("PASS progression")
  print("PASS 8 checks. Near / far batches: ",near," / ",far)

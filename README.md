@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.7
+# El sexto guardián 0.18.8
+El compañero evoluciona cada 250 metros recorridos fuera de combate y guarda el progreso cada 25 m. Desde el halcón usa Volar o Aterrizar para desplazarte a baja altura. La proximidad de rivales desactiva los beneficios de viaje.
 La alforja solo muestra objetos obtenidos, en bolsillos de seis. Toca una pieza para inspeccionarla y equiparla. En tierra puedes golpear, dar patadas y defenderte sin objetivo. El alcance se comprueba al impactar.
 Gráficos → Ultra (120 m manual) activa un ciclo de seis minutos de juego. El reloj se pausa en los menús. Auto mantiene el cielo original.
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
