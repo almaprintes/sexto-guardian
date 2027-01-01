@@ -60,6 +60,7 @@ jobs:
           grep -q "PASS meadow and idle" /tmp/check.log
           grep -q "PASS wind foliage" /tmp/check.log
           grep -q "PASS route and drift" /tmp/check.log
+          grep -q "PASS inn and arches" /tmp/check.log
           grep -q "PASS progression" /tmp/check.log
           grep -q "PASS automatic encounters" /tmp/check.log
           grep -q "PASS critical loot recovery" /tmp/check.log

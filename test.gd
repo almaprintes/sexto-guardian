@@ -70,6 +70,35 @@ func run():
  for frame in 40:w.route_art.tick(w,.05)
  assert(sample[3]>0. and sample[0].position.x>w.hero.position.x)
  print("PASS route and drift")
+ var house=w.route_art
+ var porch=house.inn+Vector3(-4.,0,0)
+ assert(absf(house.floor_level(porch,house.inn.y+2.55,-INF)-house.inn.y-2.50256)<.01)
+ assert(house.collide(w,porch,house.inn.y+1.).x<porch.x)
+ assert(w.stones.size()==51)
+ for c in w.columns:
+  var solid=w.arch_collision(c+Vector3.BACK*.9,c.y+5.49)
+  assert(solid.z-c.z>1.07)
+ for face in 4:
+  w.reset_motion()
+  var frame=Basis(Vector3.UP,face*PI*.5)
+  w.hero.position=house.inn+frame*Vector3(2.5 if face%2 else 1.5,0.,3.51 if face%2 else 4.51)
+  w.feet_y=w.height(w.hero.position.x,w.hero.position.z)
+  w.hero.position.y=w.feet_y
+  assert(w.available_grip()==w.routes.size())
+  w.grab(w.available_grip())
+  for n in 600:
+   w.climb(Vector2.UP,.016)
+   if w.route<0:break
+  assert(w.route<0 and w.feet_y>house.inn.y+3.68)
+ for point in [porch,house.inn+Vector3.BACK]:
+  w.reset_motion()
+  w.hero.position=point+Vector3.UP*9.
+  w.feet_y=w.hero.position.y
+  w.lift=9.
+  w.vertical=-14.
+  for n in 14:w.locomotion(Vector3.ZERO,.05)
+  assert(absf(w.feet_y-house.floor_level(point,point.y+9.,-INF))<.01 and w.lift==0.)
+ print("PASS inn and arches")
  w.reset_motion()
  w.hero.position=Vector3.ZERO
  w.t=.7
@@ -427,9 +456,15 @@ func run():
    w.jump_requested=leap
    w.dash_requested=not leap
    w.locomotion(Vector3.ZERO,dt)
-   assert(w.route==-1 and (w.vertical>0.)==leap)
+   if leap:
+    assert(w.leaping and w.route==0)
+    for i in hz:w.locomotion(Vector3.ZERO,dt)
+    assert(w.route==0 and w.feet_y>hold.y+.5 and absf(w.hero.position.z-hold.z)<.2)
+    w.grip_row=w.routes[0][0].size()-1
+    w.jump_requested=true
+   else:assert(w.route==-1 and w.vertical<0.)
    for i in hz*2:w.locomotion(Vector3.ZERO,dt)
-   assert(w.lift==0. and w.hero.position.z>w.wall.z+1.)
+   assert(w.route==-1 and w.lift==0. and w.hero.position.z>w.wall.z+1.)
  w.reset_motion()
  w.hero.position=w.wall+Vector3.FORWARD*1.20
  w.locomotion(Vector3.ZERO,.016)

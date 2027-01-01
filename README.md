@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.15
+# El sexto guardián 0.18.16
+Escalada de fachadas y salto de alcance. Saltar busca una presa superior, Soltar deja caer al guardián. El toldo y el tejado sirven de apoyo.
 Árboles del Alba. Los racimos de hojas se recortan en tres superficies curvadas por grupo. El viento recorre la pradera y agita las puntas con una segunda oscilación. Se comparte una textura de 256 px con mipmaps.
 Pradera con textura compartida, vetas de madera, juntas erosionadas y copas simplificadas. En reposo el guardián respira y desplaza el peso sin mover las botas.
 Carrera con impulso de rodilla, recogida del talón y rotación de hombros. En Auto, la distancia solo aumenta con siete segundos a 59 FPS o más.

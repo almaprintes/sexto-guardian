@@ -150,7 +150,6 @@ func tree(x,z,h):
    var tone=["ce621d","f39a14","ffca25","ffe55a"][clampi(int((y-3.1)*1.6),0,3)]
    piece(2,p+(Vector3(0,y,0)+q*rnd(.65,2.3))*h,Vector3(rnd(2.,3.8),rnd(1.1,2.1),2.6)*h,tone,Vector3(0,b,0),3)
  piece(2,p+Vector3(0,5.6,0)*h,Vector3(3.6,1.8,3.8)*h,"ffdc37",Vector3.ZERO,3)
- piece(2,p+Vector3(0,.02,0),Vector3(6*h,.09,5*h),"668538",Vector3.ZERO,1)
 func castle(p,s):
  for i in 24:
   var a=i*TAU/24
@@ -233,7 +232,7 @@ func sole_surface(p:Vector3):
 
 func resolve_column(p:Vector3,c:Vector3,feet:float):
  if feet>=c.y+5.489:
-  if absf(p.x-c.x)<1.52 and absf(p.z-c.z)<.82:p.z=c.z+(.82 if p.z>=c.z else -.82)
+  if absf(p.x-c.x)<1.52 and absf(p.z-c.z)<1.08:p.z=c.z+(1.08 if p.z>=c.z else -1.08)
   return p
  var half_width=1. if feet<c.y+.49-.001 or feet+1.9>c.y+4.51 else .72
  var d=Vector2(p.x-c.x,p.z-c.z)
@@ -307,6 +306,7 @@ func landscape():
   for side in [-1,1]:
    var p=base+Vector3(3.75*side,0,0)
    columns.append(p)
+   piece(0,p+Vector3.UP*5.42,Vector3(2.,.14,2.32),"c3b4ab",Vector3.ZERO,1)
    blocks.append([p,1.,true])
    var bed=[-1.5,-.5,0.,.5,.96,1.5,2.03,2.5,2.94,3.5,4.02,4.5,4.97,5.5]
    for j in bed.size()-1:
@@ -323,6 +323,7 @@ func landscape():
     piece(0,keystone+Vector3(0,0,.038*face),Vector3(.087,.71 if arm%2==0 else .44,.022),"ffcf56",Vector3(0,0,arm*PI/4),1)
   for j in 17:
    var a=j*PI/16.
+   stones.append([base+Vector3(3.75*cos(a),5.65+3.75*sin(a),0),[Vector3(cos(a),sin(a),.54),Vector3(-sin(a),cos(a),.375)],.54*absf(cos(a))+.375*absf(sin(a)),.375*absf(cos(a))+.54*absf(sin(a))])
    piece(0,base+Vector3(3.75*cos(a),5.65+3.75*sin(a),0),Vector3(1.08,.75,1.6),"e3d4c3" if j%2 else "c5b5b3",Vector3(0,0,a),1)
  build_wall()
  for i in 28:
@@ -708,8 +709,8 @@ func deck(p:Vector3,y:float):
  if feet_y>=wall.y+4.99 and absf(p.x-wall.x)<=2.4 and absf(p.z-wall.z)<=.90:
   y=maxf(y,wall.y+5.)
  for c in columns:
-  if feet_y>=c.y+5.48 and maxf(absf(p.x-c.x),absf(p.z-c.z))<=1.:y=maxf(y,c.y+5.49)
- return y
+  if feet_y>=c.y+5.48 and absf(p.x-c.x)<=1. and absf(p.z-c.z)<=1.16:y=maxf(y,c.y+5.49)
+ return route_art.floor_level(p,feet_y,y)
 
 func wall_collision(p:Vector3,feet:float):
  if feet>=wall.y+4.999:return p
@@ -738,6 +739,7 @@ func perimeter(d:Vector3):
 func available_grip():
  if duel.active:return -1
  if route>=0 or departure>0. or dash_time>0.:return -1
+ if route_art.nearest(hero.position)>=0:return routes.size()
  for i in routes.size():
   var rows=routes[i][0]
   if i>0:
@@ -761,6 +763,10 @@ func grab(i):
  grab_start=hero.position
  grab_yaw=hero.rotation.y
  traverse=0.
+ if i==routes.size():
+  route_art.begin(self,route_art.nearest(hero.position))
+  mantle=false
+  return
  ring=perimeter(hero.position-columns[i-1]) if i else 0.
  var best=INF
  for j in routes[i][0].size():
@@ -775,13 +781,14 @@ func grab(i):
  mantle=false
 
 func release_grip(push):
+ leaping=false
  route=-1
  mantle=false
  departure=.35
  jump_requested=false
  dash_requested=false
- vertical=4.7 if push else -.35
- velocity=hero.basis.z*(4. if push else .5)
+ vertical=-.35
+ velocity=hero.basis.z*.5
  air_jump=false
  lift=maxf(.01,feet_y-support_y)
  for limb in limbs:
@@ -809,12 +816,20 @@ func solve_pair(root:Node3D,hinge:Node3D,end:Vector3,pole:Vector3,leg:bool):
 const CLIMB_EDGE=.94
 func climb(axis:Vector2,step:float):
  var vertical_intent=signf(axis.y) if absf(axis.y)>=CLIMB_EDGE else 0.
+ if not mantle and dash_requested:
+  release_grip(false)
+  return
+ if leaping or (not mantle and jump_requested):
+  wall_leap(step)
+  return
+ if route==routes.size():
+  var origin=hero.position
+  route_art.climb(self,axis,step)
+  secondary(step,(hero.position-origin)/step,0.)
+  return
  var rows=routes[route][0]
  var limit=routes[route][1]
  var prev=hero.position
- if not mantle and (jump_requested or dash_requested):
-  release_grip(jump_requested)
-  return
  jump_requested=false
  dash_requested=false
  if progress>=1.:
@@ -909,7 +924,7 @@ func climb(axis:Vector2,step:float):
   body=center+rim(travel)*(front-center.z)+frame*Vector3(body.x-center.x,body.y-center.y,offset-.09*smoothstep(.6,1.,corner)*(1.-stand))
   if mantle:
    var side_z=1. if body.z>=center.z else -1.
-   body.z=lerpf(body.z,center.z+side_z*.87,stand)
+   body.z=lerpf(body.z,center.z+side_z*1.085,stand)
   if lateral:yaw+=angle-heading(ring+traverse*prior_phase)
  if mounting:
   body=grab_start.lerp(body,smoothstep(0.,1.,progress))
@@ -1088,6 +1103,7 @@ func locomotion(move:Vector3,dt:float):
  if lift==0.:feet_y=support_y
  impact*=exp(-12.*step)
  var count=maxi(1,ceili(displacement.length()/.095))
+ if absf(p.z-route_art.inn.z)<6.:count=maxi(count,ceili((absf(vertical)+18.*step)*step/.05))
  var sub=step/count
  for i in count:
   if pet.flying:vertical=clampf((sole_surface(p)+3.6-feet_y)*3.,-4.,4.5)+9.*sub
@@ -1103,6 +1119,8 @@ func locomotion(move:Vector3,dt:float):
     if off.length()<row[1]+.28:p+=off.normalized()*(row[1]+.28-off.length())
    for c in columns:p=resolve_column(p,c,feet_y)
    p=wall_collision(p,feet_y).limit_length(84)
+  p=route_art.collide(self,p,feet_y)
+  if feet_y>1. and absf(p.x)<10.:p=arch_collision(p,feet_y)
   if duel.active or (duel.nearby_enemy!=null and absf(feet_y-duel.nearby_enemy.position.y)<1.9):p=duel.limit_position(p)
   support_y=surface(p)
   if feet_y<=support_y or (not airborne and feet_y-support_y<.065):
@@ -1748,3 +1766,88 @@ func adapt_scale(rate):
  if target==scale_step:return
  scale_step=target
  get_viewport().scaling_3d_scale=native_scale*(1.-scale_step*.06)
+
+func box_out(d:Vector3,x:float,z:float):
+ if absf(d.x)<x and absf(d.z)<z:
+  if x-absf(d.x)<z-absf(d.z):d.x=x if d.x>=0 else -x
+  else:d.z=z if d.z>=0 else -z
+ return d
+
+# Slice the rotated masonry blocks with the player's vertical span.
+var stones=[]
+func arch_collision(p,feet):
+ for stone in stones:
+  var d=p-stone[0]
+  if absf(d.z)>=1.08 or absf(d.x)>1.1:continue
+  var y=feet-stone[0].y
+  if y>stone[3] or y+1.87< -stone[3]:continue
+  var lo=-stone[2]
+  var hi=stone[2]
+  for axis in stone[1]:
+   if absf(axis.x)<.0001:continue
+   var a=axis.y*y
+   var b=axis.y*(y+1.87)
+   var m=(-axis.z-maxf(a,b))/axis.x
+   var n=(axis.z-minf(a,b))/axis.x
+   lo=maxf(lo,minf(m,n))
+   hi=minf(hi,maxf(m,n))
+  var mid=(lo+hi)*.5
+  var q=box_out(Vector3(d.x-mid,0,d.z),(hi-lo)*.5+BODY_RADIUS,1.08)
+  p.x=stone[0].x+mid+q.x
+  p.z=stone[0].z+q.z
+ return p
+
+var leaping=false
+var launch=Vector3.ZERO
+var catch_id=-1
+var leap_time=0.
+func wall_leap(step):
+ if not leaping:
+  launch=hero.position
+  leap_time=0.
+  leaping=true
+  catch_id=-1
+  if route==routes.size():catch_id=route_art.choose(Vector2.UP,true)
+  else:
+   var rows=routes[route][0]
+   for j in range(grip_row+1,rows.size()):
+    var delta=rows[j].y-launch.y-HANG
+    if delta>=.68 and delta<=1.39 and (route>0 or absf(rows[j].x-launch.x)<.68):catch_id=j
+ jump_requested=false
+ dash_requested=false
+ leap_time+=step
+ var u=minf(1.,leap_time/.39)
+ var goal=launch
+ if catch_id>=0:
+  if route==routes.size():
+   var h=route_art.holds[catch_id]
+   goal=h[0]+h[1].z*GAP-Vector3.UP*HANG
+  else:
+   var hold=routes[route][0][catch_id]
+   goal.y=hold.y-HANG
+   if route==0:goal.x=hold.x
+ else:goal.y+=1.29
+ hero.position=launch.lerp(goal,smoothstep(0.,1.,u))
+ hero.position.y=lerpf(launch.y,goal.y,u*(2.-u))
+ feet_y=hero.position.y
+ support_y=surface(hero.position)
+ lift=maxf(0.,feet_y-support_y)
+ for limb in limbs:
+  limb[2].rotation=Vector3(2.77,0.,limb[3]*.28)
+  limb[5].rotation=Vector3(.25,0.,0.)
+  limb[0].rotation=Vector3(.55*sin(PI*u),0.,limb[3]*.19)
+  limb[1].rotation=Vector3(-.84*sin(PI*u),0.,0.)
+ if u>=1.:
+  leaping=false
+  if catch_id<0:
+   release_grip(false)
+   velocity=Vector3.ZERO
+   departure=1.
+  elif route==routes.size():route_art.begin(self,catch_id)
+  else:
+   grip_row=catch_id
+   next_row=catch_id
+   grab_start=hero.position
+   grab_yaw=hero.rotation.y
+   traverse=0.
+   progress=0.
