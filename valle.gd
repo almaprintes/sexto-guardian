@@ -1001,7 +1001,7 @@ func locomotion(move:Vector3,dt:float):
  var prev=hero.position
  var face=move
  combat.prepare(step)
- if dash_time<=0. and (combat.locked or combat.stage>=0 or duel.defending):face=combat.offset().normalized()
+ if combat.nearby() and dash_time<=0. and (combat.locked or combat.stage>=0 or duel.defending):face=combat.offset().normalized()
  var displacement=Vector3.ZERO
  if dash_time>0:
   face=dash_dir
@@ -1158,10 +1158,13 @@ func _ready():
  cam.fov=57
  cam.far=350
  add_child(cam)
- var sun=DirectionalLight3D.new()
+ sun=DirectionalLight3D.new()
  sun.rotation_degrees=Vector3(-50,-37,0)
  sun.light_color=Color("ffedcc")
  add_child(sun)
+ daylight=sky_mat
+ heavens.shader=preload("res://firmamento.gdshader")
+ heavens.set_shader_parameter("clouds",sky_mat.panorama)
  build_rock_planes()
  landscape()
  avatar()
@@ -1214,6 +1217,7 @@ func _process(dt):
   timer=0
  if hud.open:return
  t+=dt
+ update_sky(dt)
  glow_gear()
  duel.tick(minf(dt,.05))
  gather(dt)
@@ -1599,3 +1603,41 @@ func glow_gear():
   if combat.stage>=0 and combat.kicking==(slot==1):pulse+=.42
   var color=Color(1.+pulse*.42,1.+pulse*.42,1.+pulse*.42,1.)
   for mat_rune in runes[slot]:mat_rune.albedo_color=color
+
+var sun:DirectionalLight3D
+var daylight:PanoramaSkyMaterial
+var heavens=ShaderMaterial.new()
+var cycle=0.
+var cinematic=false
+
+func update_sky(dt):
+ var env=cam.environment
+ if auto_mode or dist!=120:
+  if cinematic:
+   env.sky.sky_material=daylight
+   env.sky_rotation=Vector3(0,.93,0)
+   env.ambient_light_color=Color("e1e6ff")
+   env.ambient_light_energy=.79
+   sun.rotation_degrees=Vector3(-50,-37,0)
+   sun.light_color=Color("ffedcc")
+   sun.light_energy=1.
+   RenderingServer.global_shader_parameter_set("solar_path",Vector4.ZERO)
+   cinematic=false
+  return
+ if not cinematic:
+  cinematic=true
+  env.sky_rotation=Vector3.ZERO
+  env.sky.sky_material=heavens
+ cycle=fposmod(cycle+dt,360.)
+ var angle=cycle*TAU/360.+PI-.27
+ var dir=Vector3(.32*sin(angle),.9474175*sin(angle),cos(angle)).normalized()
+ var day=smoothstep(-.19,.25,dir.y)
+ var dusk=1.-smoothstep(0.,.32,absf(dir.y))
+ heavens.set_shader_parameter("solar",dir)
+ heavens.set_shader_parameter("clock_phase",angle)
+ RenderingServer.global_shader_parameter_set("solar_path",Vector4(dir.x,dir.y,dir.z,1.))
+ sun.basis=Basis.looking_at(-dir if dir.y>=0. else dir,Vector3.UP)
+ sun.light_color=Color("9fbfff").lerp(Color("ffedcf"),day).lerp(Color("ff9652"),dusk)
+ sun.light_energy=(.47+.7*day)*smoothstep(0.,.12,absf(dir.y))
+ env.ambient_light_color=Color("99acff").lerp(Color("e1e6ff"),day)
+ env.ambient_light_energy=.43+.36*day

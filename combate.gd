@@ -61,12 +61,16 @@ func nearby():
  if w.duel.active:return not w.duel.over()
  return w.route<0 and offset().length_squared()<36. and absf(w.hero.position.y-target.position.y)<2.5
 
+func can_fight():
+ return w.route<0 and (not w.duel.active or not w.duel.over())
+
 func toggle_lock():
  locked=not locked and nearby()
 
 func attack(kick=false):
+
  if w.duel.defending:return
- if nearby() and w.lift==0. and w.dash_time<=0. and respawn<=0. and (stage<2 or elapsed>(.65 if kicking else .42)):
+ if can_fight() and w.lift==0. and w.dash_time<=0. and respawn<=0. and (stage<2 or elapsed>(.65 if kicking else .42)):
   if queued.size()<maxi(1,2-stage):queued.append(kick)
 
 func cancel():
@@ -90,9 +94,10 @@ func prepare(dt):
  var recoil=(.64 if finisher else .21)*sin(PI*pow(1.-flash/.25,.62))
  pivot.basis=Basis.IDENTITY if w.duel.active else Basis(knock_axis,recoil+.72*sin(PI*respawn/1.5))
  pad.material_override.albedo_color=Color("bb4535").lerp(Color("fff3a7"),0. if w.duel.active else flash*4.)
- if not nearby():
+ if not can_fight():
   cancel()
   return
+ if not nearby():locked=false
  if w.jump_requested or w.vertical>0. or w.dash_time>0. or w.lift>0.:
   queued.clear()
   stage=-1
@@ -121,6 +126,14 @@ func prepare(dt):
  guard=move_toward(guard,1. if stage>=0 or window>0. or w.duel.defending else 0.,dt*10.)
 
 func impact():
+ if not w.duel.active:
+  for unit in w.duel.rivals:
+   var delta=unit.enemy.position-w.hero.position
+   if unit.rest>0. or not unit.enemy.visible or absf(delta.y)>=.58:continue
+   delta.y=0.
+   if delta.length()<=RANGE and -w.hero.basis.z.dot(delta.normalized())>.75:
+    w.duel.engage(unit)
+    break
  var v=offset()
  if v.length()>RANGE or -w.hero.basis.z.dot(v.normalized())<=.75 or absf(w.hero.position.y-target.position.y)>=.58:
   combo=0

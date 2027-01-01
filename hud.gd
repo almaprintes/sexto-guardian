@@ -238,37 +238,57 @@ func gear_detail():
  box(p+Vector2(-123,202),Vector2(246,50),gold)
  centered(("Quitar" if category*5+preview in w.growth.worn else "Equipar") if category>=2 and w.growth.bag.get(category*5+preview,0)>0 else "Ver guardián",p+Vector2(0,227),20,dark)
 
+var lining=preload("res://morral.gd").lining()
+var pocket=0
+func owned():
+ var ids=[]
+ for id in w.growth.bag:
+  if w.growth.bag[id]>0:ids.append(id)
+ ids.sort()
+ return ids
+
+func cell(id):
+ var ids=owned()
+ var index=ids.find(id)
+ if index<0 or index/6!=pocket:return Vector2(-2000,-2000)
+ var count=mini(6,ids.size()-6*pocket)
+ var j=index%6
+ if count<=3:return Vector2(319+(j-(count-1)*.5)*155,233+sin(j*3.8)*20)
+ return [Vector2(151,173),Vector2(302,157),Vector2(470,182),Vector2(176,316),Vector2(343,297),Vector2(480,323)][j]
+
 func draw_bag(a):
  var g=w.growth
- draw_texture_rect(pack_icon,Rect2(18,3,61,67),false)
- label("Mochila",a+Vector2(86,48),30,gold)
- centered("Puños +%d    Patadas +%d"%[g.bonus(false),g.bonus(true)],a+Vector2(340,37),19,gold)
- box(a+Vector2(504,12),Vector2(110,49),gold)
- centered("Volver",a+Vector2(559,36),19,dark)
- for y in [8,482]:draw_dashed_line(Vector2(17,y),Vector2(620,y),Color("ac7852"),1,5)
- for id in 20:
+ draw_texture_rect(lining,Rect2(a,Vector2(638,490)),false)
+ draw_texture_rect(pack_icon,Rect2(53,38,61,67),false)
+ label("Alforja del búho",Vector2(117,87),23,gold)
+ centered("Volver",Vector2(556,45),20,Color.WHITE)
+ centered("Puños +%d   Patadas +%d"%[g.bonus(false),g.bonus(true)],Vector2(432,80),17,Color("ffe7bd"))
+ var ids=owned()
+ if ids.is_empty():
+  loot_spark(Vector2(319,209),16,gold)
+  centered("La mochila está vacía",Vector2(319,253),24,gold)
+  centered("Toca un cofre para guardar el botín",Vector2(319,289),18,Color.WHITE)
+ if ids.size()>6:
+  centered("‹",Vector2(49,244),52,gold)
+  centered("›",Vector2(589,244),52,gold)
+  centered("Bolsillo %d de %d"%[pocket+1,ceili(ids.size()/6.)],Vector2(319,402),17,gold)
+ for id in ids.slice(pocket*6,pocket*6+6):
   var kind=id/5
   var i=id%5
-  var pos=cell(id)
-  var c=pos+Vector2(49,42)
-  var n=g.bag.get(id,0)
+  var c=cell(id)
   var tone=Color(g.TONES[i])
   var selected=category==kind and preview==i
-  if i==0:centered(g.TYPES[kind],Vector2(56,c.y),18,gold if kind==category else Color("ddbd94"))
-  facet(pos,Vector2(99,86),Color("130e14"),Color("35231c").lerp(tone,.34 if selected else .13 if n else .02),gold if selected else Color("b18b5a") if n else Color("795439"),6)
-  if selected:draw_rect(Rect2(pos+Vector2(4,4),Vector2(91,78)),gold,1)
+  draw_circle(c+Vector2(3,8),48,Color("09030e77"),true,-1,true)
+  for r in range(58,8,-6):draw_circle(c,r,Color(tone,.095 if selected else .033),true,-1,true)
   if kind==1:sigil(c,1,tone)
   else:
    var tex=(minerals if kind==0 else boots_ui if kind==3 else gloves).art[i]
-   var dims=tex.get_size()*minf(72./tex.get_width(),59./tex.get_height())
-   draw_texture_rect(tex,Rect2(c-dims*.5-Vector2(4,3),dims),false,Color.WHITE if n or selected else Color(.82,.77,.71,.76))
-  for j in i+1:loot_spark(c+Vector2((j-i*.5)*11,34),4,tone)
-  if n:label("×%d"%n,pos+Vector2(64,19),16,Color.WHITE)
-  if id in g.worn:loot_spark(pos+Vector2(13,14),9,gold)
- centered("Cristales %d / 10   ·   Crítico %d%%"%[g.chance()-10,g.chance()] if g.saved else "Sin guardar",Vector2(319,457),18,gold)
-
-func cell(id):
- return Vector2(106+103*(id%5),74+91*(id/5))
+   var dims=tex.get_size()*minf(108./tex.get_width(),88./tex.get_height())
+   draw_texture_rect(tex,Rect2(c-dims*.5,dims),false)
+  for j in i+1:loot_spark(c+Vector2((j-i*.5)*12,49),5,tone)
+  if g.bag[id]>1:label("×%d"%g.bag[id],c+Vector2(31,-26),18,Color.WHITE)
+  if id in g.worn:loot_spark(c-Vector2(41,34),12,gold)
+ centered("Cristales %d / 10   ·   Crítico %d%%"%[g.chance()-10,g.chance()] if g.saved else "Sin guardar",Vector2(319,434),18,gold)
 
 func bag_input(q):
  if preview>=0 and q.x<0:
@@ -279,13 +299,23 @@ func bag_input(q):
   else:preview=-1
   return
  preview=-1
- if q.distance_to(gear_slot(2))<43:category=2
- if q.distance_to(gear_slot(5))<43:category=3
+ var ids=owned()
+ if ids.size()>6 and absf(q.y-244)<55 and (q.x<85 or q.x>553):
+  pocket=posmod(pocket+(1 if q.x>553 else -1),ceili(ids.size()/6.))
+  return
+ for slot in [2,5]:
+  if q.distance_to(gear_slot(slot))<43:
+   category=2 if slot==2 else 3
+   for item in ids:
+    if item/5==category:
+     pocket=ids.find(item)/6
+     break
+   return
  if Rect2(504,12,110,49).has_point(q):
   bag_open=false
   open=false
- for id in 20:
-  if Rect2(cell(id),Vector2(99,86)).has_point(q):
+ for id in ids.slice(pocket*6,pocket*6+6):
+  if cell(id).distance_to(q)<62:
    category=id/5
    preview=id%5
    return
@@ -407,7 +437,7 @@ func _draw():
    if item.has("items"):
     var tint=Color(w.growth.TONES[item.grade])
     box(at-Vector2(83,101),Vector2(166,40),dark)
-    var mineral=item.items[0]<5
+    var mineral=item.items[0]<5 and w.growth.bag.has(item.items[0])
     if mineral:draw_texture_rect(minerals.art[5+item.grade],Rect2(at-Vector2(85,106),Vector2(50,50)),false)
     centered(w.growth.GRADES[item.grade],at+Vector2(18 if mineral else 0,-81),19,tint)
     loot_spark(at-Vector2(0,52),10+2*sin(w.t*4.),tint)
@@ -452,11 +482,11 @@ func _draw():
   else:
    draw_jump(action_center(0))
    draw_dash(action_center(1))
-   if w.available_grip()>=0:grip_button(grip_center(),"Agarrar")
+   if w.available_grip()>=0:grip_button(lock_center(),"Agarrar")
  if not w.duel.active and w.t<8 and w.route<0 and not open and size.x-left_pad-right_pad>1170:
   box(Vector2(m.x-229,size.y-bottom_pad-76),Vector2(458,49),dark)
   label("Izquierda para andar   /   Derecha para mirar",Vector2(m.x-208,size.y-bottom_pad-44),19)
- if not open and w.combat.nearby():draw_combat()
+ if not open and w.combat.can_fight():draw_combat()
  if not open:
   draw_damage()
   draw_incoming()
@@ -483,11 +513,11 @@ func _draw():
   draw_colored_polygon(PackedVector2Array([summit+Vector2(-8,-h*.73),summit+Vector2(0,-h),summit+Vector2(8,-h*.73)]),Color("adc4e4"))
  loot_spark(a+Vector2(381,23),8,gold)
  label("v"+str(ProjectSettings.get_setting("application/config/version")),a+Vector2(517,54),19)
- for i in 4:
-  var active=w.auto_mode if i==0 else not w.auto_mode and w.dist==[0,32,64,112][i]
-  var p=a+Vector2(32+145*i,92)
-  box(p,Vector2(137,68),gold if active else Color("34466a"))
-  centered(["Auto","Bajo","Medio","Alto"][i],p+Vector2(68,34),22,dark if active else Color.WHITE)
+ for i in 5:
+  var active=w.auto_mode if i==0 else not w.auto_mode and w.dist==[0,32,64,112,120][i]
+  var p=a+Vector2(32+116*i,92)
+  box(p,Vector2(111,68),gold if active else Color("34466a"))
+  centered(["Auto","Bajo","Medio","Alto","Ultra"][i],p+Vector2(55,34),20,dark if active else Color.WHITE)
   if active:loot_spark(p+Vector2(15,34),7,dark)
  label("Distancia de visión",a+Vector2(38,217),25)
  label(str(w.dist)+" m",a+Vector2(498,217),25,gold)
@@ -500,7 +530,7 @@ func _draw():
  loot_spark(end,10,Color.WHITE)
  label("24 m",l+Vector2(-16,47),19)
  label("120 m",l+Vector2(488,47),19)
- label("Auto ajusta la distancia según los FPS." if w.auto_mode else "Ajuste manual. La ciudad sigue visible.",a+Vector2(38,359),22)
+ label("Auto ajusta la distancia según los FPS." if w.auto_mode else "Ultra · Día y noche en 6 minutos" if w.dist==120 else "Ajuste manual. La ciudad sigue visible.",a+Vector2(38,359),22)
  box(a+Vector2(35,392),Vector2(235,68),Color("34466a"))
  label("Volver al inicio",a+Vector2(61,435),22)
  box(a+Vector2(291,392),Vector2(310,68),gold)
@@ -548,9 +578,9 @@ func _input(e):
    return
   if not drag and q.x>30 and q.x<610:
    if q.y>=92 and q.y<=160:
-    var i=clampi(int((q.x-32)/145.),0,3)
+    var i=clampi(int((q.x-32)/116.),0,4)
     w.auto_mode=i==0
-    w.dist=[64,32,64,112][i]
+    w.dist=[64,32,64,112,120][i]
     w.update_tiles()
    if abs(q.y-266)<38:slider=id
    if q.y>=392 and q.y<=462:
@@ -582,6 +612,8 @@ func _input(e):
    reset()
    open=true
    bag_open=true
+   pocket=0
+   preview=-1
   elif w.route<0 and duel_rect().has_point(p):
    if w.duel.active:
     reset()
@@ -589,12 +621,12 @@ func _input(e):
    elif w.lift==0.:
     reset()
     w.duel.start()
-  elif w.duel.active and p.distance_to(block_center())<=59:
+  elif w.combat.can_fight() and p.distance_to(block_center())<=59:
    blocking_id=id
    w.duel.block(true)
-  elif p.distance_to(grip_center())<=68 and w.available_grip()>=0:w.grip_requested=true
-  elif w.combat.nearby() and p.distance_to(grip_center())<=68:w.combat.attack()
-  elif w.combat.nearby() and p.distance_to(kick_center())<=65:w.combat.attack(true)
+  elif p.distance_to(lock_center())<=60 and w.available_grip()>=0:w.grip_requested=true
+  elif w.combat.can_fight() and p.distance_to(grip_center())<=68:w.combat.attack()
+  elif w.combat.can_fight() and p.distance_to(kick_center())<=65:w.combat.attack(true)
   elif w.combat.nearby() and p.distance_to(lock_center())<=52:w.combat.toggle_lock()
   elif p.distance_to(action_center(0))<=68:w.jump_requested=true
   elif p.distance_to(action_center(1))<=68:w.dash_requested=true
@@ -676,10 +708,14 @@ func draw_combat():
  var c=w.combat
  var at=grip_center()
  var lock=lock_center()
- if w.available_grip()<0:
-  attack_button(at,"Golpe",false)
+ attack_button(at,"Golpe",false)
  attack_button(kick_center(),"Patada",true)
  impact_burst(c)
+ var shield=block_center()
+ draw_circle(shield,57,Color("176f89") if w.duel.defending else dark)
+ draw_arc(shield,54,0,TAU,56,Color("68ffe4") if w.duel.defending else gold,5,true)
+ centered("Guardia",shield,18,Color.WHITE)
+ if not c.nearby() or w.available_grip()>=0:return
  draw_circle(lock,49,Color("145264") if c.locked else dark)
  draw_arc(lock,47,0,TAU,64,Color("74fbe9") if c.locked else gold,3,true)
  centered("Liberar" if c.locked else "Fijar",lock,19,Color.WHITE)
@@ -759,10 +795,6 @@ func draw_duel():
   draw_rect(Rect2(pos+Vector2(-142,92),Vector2(284*(1.-d.timer/d.duration),4)),tone)
  if d.hurt>0.:draw_rect(Rect2(Vector2.ZERO,size),Color(1,.17,.08,d.hurt*.62),false,19.)
  if d.over():return
- var at=block_center()
- draw_circle(at,57,Color("176f89") if d.defending else dark)
- draw_arc(at,54,0,TAU,56,Color("68ffe4") if d.defending else gold,5,true)
- centered("Guardia",at,18,Color.WHITE)
 
 # Screen-space numbers survive the hit flash, camera rotation and a knockout.
 var damage_font=FontVariation.new()

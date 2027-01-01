@@ -100,7 +100,7 @@ func engage(unit):
  saved=[c.hp,c.respawn]
  field=true
  active=true
- c.cancel()
+ if c.stage<0 and c.queued.is_empty():c.cancel()
  c.target=enemy
  c.hp=actor.health
  c.flash=0.
@@ -195,7 +195,7 @@ func block(down):
  if not down:
   defending=false
   return
- if not active or defending or over() or w.lift>0. or w.dash_time>0. or c.stage>=0:return
+ if w.route>=0 or defending or (active and over()) or w.lift>0. or w.dash_time>0. or c.stage>=0:return
  defending=true
  held=0.
  c.queued.clear()
@@ -249,6 +249,9 @@ func limit_position(p):
 
 func tick(dt):
  patrol(dt)
+ if defending:
+  held+=dt
+  if w.dash_requested or w.jump_requested or w.route>=0:block(false)
  life=mini(life,w.growth.max_life())
  if active or life>=w.growth.max_life():recovery=0.
  else:
@@ -269,9 +272,6 @@ func tick(dt):
    if not field and state=="won" and round_id==0:begin_round(1)
    else:leave()
   return
- if defending:
-  held+=dt
-  if w.dash_requested or w.jump_requested:block(false)
  var delta=-c.offset()
  var d=delta.length()
  var face=delta.normalized()

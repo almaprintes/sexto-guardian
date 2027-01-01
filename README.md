@@ -1,7 +1,8 @@
-# El sexto guardián 0.18.6
-Mochila del búho. Toca una de las 20 casillas para inspeccionar el objeto. Usa Equipar o Quitar bajo la ilustración y toca la imagen para volver a la silueta.
+# El sexto guardián 0.18.7
+La alforja solo muestra objetos obtenidos, en bolsillos de seis. Toca una pieza para inspeccionarla y equiparla. En tierra puedes golpear, dar patadas y defenderte sin objetivo. El alcance se comprueba al impactar.
+Gráficos → Ultra (120 m manual) activa un ciclo de seis minutos de juego. El reloj se pausa en los menús. Auto mantiene el cielo original.
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
-En la pradera el combate comienza al acercarte a un enemigo. Puedes retirarte con el botón o alejándote del puesto. Al retirarte o perder, sal a más de 5,2 m del puesto para reactivar el encuentro. Los duelos de entrenamiento siguen siendo voluntarios.
+En la pradera puedes atacar libremente. Los enemigos reaccionan al acercarte. Puedes retirarte con el botón o alejándote del puesto. Al retirarte o perder, sal a más de 5,2 m del puesto para reactivar el encuentro. Los duelos de entrenamiento siguen siendo voluntarios.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
 Los pies se apoyan en las caras de las piedras y la sombra se dibuja sobre el escenario. Las bases cuadradas de las columnas bloquean también las esquinas. Puedes saltar por encima, aterrizar en la parte superior y volver a saltar desde ella. Los troncos y pilares siguen bloqueando el paso.
 Puedes subir andando por el lado bajo de una roca si el desnivel es pequeño o la pendiente es suave. Pulsa Salto y, en el aire, Impulso para ganar hasta 49 cm adicionales. El segundo impulso se recupera con el siguiente salto desde el suelo. El anillo turquesa muestra la recarga de la esquiva y se ilumina en dorado al estar lista. Solo se puede esquivar con apoyo.
@@ -83,7 +84,7 @@ El daño recibido aparece en rojo sobre el guardián y muestra la vida perdida t
 ## Mochila y botín
 
 Toca el cofre a menos de 6 m para guardar todo su contenido. Cada victoria deja mineral o pluma y un 35 % de probabilidad de guantes o botas. Los jefes garantizan equipo. En entrenamiento los cofres esperan al volver a la pradera. El botín sin recoger dura la sesión.
-Los cofres de guardianes terrestres muestran el mineral de Dots v1. Toca cualquier casilla de Mineral en la mochila para ver su ilustración ampliada y cantidad, incluso antes de conseguirlo.
+Los cofres muestran el icono del mineral solo si ya lo tienes.
 
 Común, inusual, raro, épico y legendario tienen probabilidades del 49 %, 30 %, 15 %, 5 % y 1 %. En jefes, raro 55 %, épico 33 % y legendario 12 %. Cada cofre comparte una rareza. En Mochila, junto a Duelos, equipa guantes o botas para sumar de 1 a 5 puntos por puñetazo o patada antes del crítico. El inventario y la selección se guardan en local. Los materiales se acumulan para uso futuro.
 
@@ -95,7 +96,7 @@ Al equipar una pieza en Mochila se sustituye el modelo de ambas manos o ambos pi
 
 Mochila, Guardián y Gráficos comparten el marco de las cinco estrellas. El [prompt para Dots](DOTS.md) describe la colección y sus identificadores.
 
-En Mochila, toca los huecos de guantes y botas junto a la silueta para resaltar su fila. Los candados indican espacios futuros.
+En Mochila, toca los huecos de guantes y botas junto a la silueta para abrir el primer bolsillo con esa pieza. Los candados indican espacios futuros.
 
 ## Guantes de Dots v2
 

@@ -52,6 +52,8 @@ jobs:
           grep -q 'PASS duels and defense' /tmp/check.log
           grep -q 'PASS floating damage' /tmp/check.log
           grep -q "PASS patrol" /tmp/check.log
+          grep -q "PASS free strike" /tmp/check.log
+          grep -q "PASS Ultra sky" /tmp/check.log
           grep -q "PASS progression" /tmp/check.log
           grep -q "PASS automatic encounters" /tmp/check.log
           grep -q "PASS critical loot recovery" /tmp/check.log

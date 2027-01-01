@@ -9,6 +9,18 @@ func run():
  w.combat.roll_critical=func():return 99
  w.hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
  w.hud.size=Vector2(1280,640)
+ w.auto_mode=false
+ w.dist=120
+ w.update_sky(0.)
+ assert(w.cinematic and w.heavens.get_shader_parameter("solar").y>0.)
+ w.update_sky(90.)
+ assert(w.heavens.get_shader_parameter("solar").y<-.8 and w.cam.environment.ambient_light_energy<.5)
+ w.update_sky(270.)
+ assert(w.cycle==0.)
+ w.dist=112
+ w.update_sky(0.)
+ assert(not w.cinematic and w.cam.environment.sky.sky_material==w.daylight)
+ print("PASS Ultra sky")
  w.auto_mode=true
  w.dist=64
  for i in 3:w.benchmark(22)
@@ -736,9 +748,18 @@ func run():
  assert(not guard.active)
  w.hero.position=Vector3.ZERO
  guard.tick(.02)
+ w.combat.attack(true)
+ w.combat.prepare(.016)
+ assert(w.combat.kicking and w.combat.stage==0 and not guard.active)
+ w.hero.rotation.y=PI/2
  w.hero.position=w.floor_at(sentry.enemy.position+Vector3.RIGHT)
  w.feet_y=w.hero.position.y
  guard.tick(.02)
+ assert(w.combat.stage==0)
+ w.combat.animate(.23)
+ assert(w.combat.hp<sentry.health)
+ print("PASS free strike")
+ w.combat.cancel()
  assert(guard.field)
  w.combat.hp=12
  w.combat.attack()
@@ -916,7 +937,7 @@ func run():
   skill_touch.position=panel+w.hud.gear_slot(slot_index)*w.hud.bag_scale()
   w.hud._input(skill_touch)
   assert(w.hud.category==(3 if slot_index==5 else 2))
- skill_touch.position=panel+(w.hud.cell(gear_id)+Vector2(49,42))*w.hud.bag_scale()
+ skill_touch.position=panel+(w.hud.cell(gear_id))*w.hud.bag_scale()
  w.hud._input(skill_touch)
  skill_touch.position=panel+Vector2(-186,450)*w.hud.bag_scale()
  w.hud._input(skill_touch)
@@ -930,8 +951,13 @@ func run():
  w.hud._input(skill_touch)
  assert(not w.hud.open)
  assert(w.hud.pack_icon.get_height()==180)
+ assert(w.hud.owned().size()==2)
+ w.hud.bag_input(Vector2(151,173))
+ assert(w.hud.preview==-1)
+ for item_id in 20:growth.bag[item_id]=1
  for grid_id in 20:
-  w.hud.bag_input(w.hud.cell(grid_id)+Vector2(49,42))
+  w.hud.pocket=grid_id/6
+  w.hud.bag_input(w.hud.cell(grid_id))
   assert(w.hud.category*5+w.hud.preview==grid_id)
  w.hud.bag_input(Vector2(-186,300))
  print("PASS backpack")
@@ -949,7 +975,8 @@ func run():
   assert(absf(bounds.position.y+.0805)<.00001 and absf(bounds.position.z+.205)<.001 and absf(bounds.end.z-.11)<.001)
   assert(w.hud.boots_ui.art[grade].get_height()==208 and w.hud.boots_ui.art[grade+5].get_width()==64)
   w.hud.category=3
-  w.hud.bag_input(w.hud.cell(15+grade)+Vector2(49,42))
+  w.hud.pocket=(15+grade)/6
+  w.hud.bag_input(w.hud.cell(15+grade))
   assert(w.hud.preview==grade)
   w.hud.bag_input(Vector2(-186,350))
   assert(w.hud.preview==-1)
@@ -983,7 +1010,8 @@ func run():
  for i in 5:
   assert(w.hud.gloves.art[i].get_height()==208)
   assert(w.hud.gloves.art[5+i].get_width()==64)
-  w.hud.bag_input(w.hud.cell(10+i)+Vector2(49,42))
+  w.hud.pocket=(10+i)/6
+  w.hud.bag_input(w.hud.cell(10+i))
   assert(w.hud.preview==i)
   w.hud.bag_input(Vector2(-186,350))
   assert(w.hud.preview==-1)
@@ -995,7 +1023,8 @@ func run():
   var tex=w.hud.minerals.art[i]
   assert(tex.get_height()>=200 and tex.get_width()<=230)
   assert(w.hud.minerals.art[i+5].get_size()==Vector2(64,64))
-  w.hud.bag_input(w.hud.cell(i)+Vector2(49,42))
+  w.hud.pocket=i/6
+  w.hud.bag_input(w.hud.cell(i))
   assert(w.hud.preview==i and growth.worn==worn_before)
   w.hud.bag_input(Vector2(-186,350))
   assert(w.hud.preview==-1)

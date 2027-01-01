@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
 global uniform vec4 contact_center;
+global uniform vec4 solar_path;
 uniform float wind = 0.0;
 uniform float cutoff = 1000.0;
 uniform bool grain = false;
@@ -62,5 +63,19 @@ void fragment(){
  float contact=(1.0-smoothstep(.04,1.0,dot(footprint,footprint)))*(1.0-smoothstep(.10,.52,abs(offset.y)));
  c*=1.0-.54*contact*contact_center.w;
  float farfade=smoothstep(cutoff*.76,cutoff,d);
+ if(solar_path.w>.5){
+  vec3 sun=solar_path.xyz;
+  float day=smoothstep(-.19,.25,sun.y);
+  float dusk=1.-smoothstep(.0,.32,abs(sun.y));
+  float light_side=max(0.,dot(n,sun));
+  vec3 cool=vec3(.22,.29,.52)+vec3(.12,.19,.28)*max(0.,dot(n,-sun));
+  vec3 warm=vec3(.82,.83,.94)+light_side*vec3(.33,.27,.12);
+  c*=mix(cool,warm,day);
+  c+=dusk*vec3(.65,.23,.06)*light_side*(.26+c);
+  vec3 haze=mix(vec3(.135,.15,.29),vec3(.69,.76,.98),day);
+  haze=mix(haze,vec3(.91,.42,.33),.7*dusk);
+  ALBEDO=mix(c,haze,max(.76*smoothstep(7.,155.,d),farfade*.65));
+ }else{
  ALBEDO=mix(c,vec3(.69,.76,.98),max(0.62*smoothstep(9.,165.,d),farfade*.65));
+ }
 }
