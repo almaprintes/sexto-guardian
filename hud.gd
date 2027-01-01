@@ -140,6 +140,7 @@ func grip_button(p,caption):
  draw_circle(p,58,Color("145264"))
  draw_arc(p,61,0,TAU,80,Color("74fbe9"),6,true)
  centered(caption,p,21,Color.WHITE)
+var pack_icon=preload("res://morral.gd").icon()
 var bag_open=false
 var category=0
 
@@ -158,11 +159,11 @@ func gear_slot(i):
 func outfit():
  var g=w.growth
  var a=Vector2(-186,0)
- facet(a-Vector2(170,5),Vector2(340,500),Color("263965"),Color("0a122a"),gold,18)
+ facet(a-Vector2(170,5),Vector2(340,500),Color("503428"),Color("20161b"),gold,18)
  centered("Guardián   ·   Nv. %d"%g.level,a+Vector2(0,34),24,gold)
  var c=a+Vector2(0,232)
- draw_circle(c,121,Color("304876"))
- for r in [115,121]:draw_arc(c,r,0,TAU,64,Color("7696c3"),1,true)
+ draw_circle(c,121,Color("543931"))
+ for r in [115,121]:draw_arc(c,r,0,TAU,64,Color("ba915b"),1,true)
  for i in 12:loot_spark(c+Vector2.UP.rotated(i*TAU/12)*115,5,gold)
  var ink=Color("111934")
  var rim=Color("90aede")
@@ -198,7 +199,7 @@ func outfit():
   var active=i==2 or i==5
   var id=hands if i==2 else feet
   var tone=Color(g.TONES[id%5]) if active and id>=0 else mint if active else Color("8293b7")
-  facet(p-Vector2(32,32),Vector2(64,64),Color("263257"),ink,tone)
+  facet(p-Vector2(32,32),Vector2(64,64),Color("513423"),ink,tone)
   if active:
    if id>=0 and i==2:gear_icon(p,id%5)
    elif id>=0:gear_icon(p,id%5,true)
@@ -222,74 +223,72 @@ func gear_detail():
  var p=Vector2(-186,226)
  var tone=Color(w.growth.TONES[preview])
  facet(p-Vector2(170,231),Vector2(340,500),tone.darkened(.68),Color("0b1129"),tone,20)
- centered("Mineral" if category==0 else gloves.NAMES[preview],p-Vector2(0,181),27,Color.WHITE)
+ centered(w.growth.TYPES[category] if category<2 else gloves.NAMES[preview],p-Vector2(0,181),27,Color.WHITE)
  centered(w.growth.GRADES[preview],p-Vector2(0,143),20,tone)
  var tex=(minerals if category==0 else boots_ui if category==3 else gloves).art[preview]
  var dims=tex.get_size()
  if preview>=3:
   draw_texture_rect(gloves.art[12+preview-3],Rect2(p-Vector2(150,75),Vector2(300,150)),false)
- draw_texture_rect(tex,Rect2(p-dims*.5,dims),false)
+ if category==1:sigil(p,1,tone)
+ else:draw_texture_rect(tex,Rect2(p-dims*.5,dims),false)
  if preview>=3:
   draw_texture_rect(gloves.art[10+preview-3],Rect2(p+Vector2(18,-102),Vector2(74,74)),false)
- centered("Guardianes terrestres" if category==0 else ("+%d de daño por patada" if category==3 else "+%d de daño por puñetazo")%(preview+1),p+Vector2(0,143),20,tone)
+ centered("Guardianes aéreos" if category==1 else "Guardianes terrestres" if category==0 else ("+%d de daño por patada" if category==3 else "+%d de daño por puñetazo")%(preview+1),p+Vector2(0,143),20,tone)
  centered("En mochila × %d"%w.growth.bag.get(category*5+preview,0),p+Vector2(0,177),18,Color.WHITE)
  box(p+Vector2(-123,202),Vector2(246,50),gold)
- centered("Ver guardián",p+Vector2(0,227),20,dark)
+ centered(("Quitar" if category*5+preview in w.growth.worn else "Equipar") if category>=2 and w.growth.bag.get(category*5+preview,0)>0 else "Ver guardián",p+Vector2(0,227),20,dark)
 
 func draw_bag(a):
  var g=w.growth
- label("Mochila",a+Vector2(30,48),30,gold)
- centered("Puños +%d    Patadas +%d"%[g.bonus(false),g.bonus(true)],a+Vector2(340,37),19,mint)
+ draw_texture_rect(pack_icon,Rect2(18,3,61,67),false)
+ label("Mochila",a+Vector2(86,48),30,gold)
+ centered("Puños +%d    Patadas +%d"%[g.bonus(false),g.bonus(true)],a+Vector2(340,37),19,gold)
  box(a+Vector2(504,12),Vector2(110,49),gold)
  centered("Volver",a+Vector2(559,36),19,dark)
- for i in 4:
-  var tab=a+Vector2(24+149*i,73)
-  box(tab,Vector2(142,54),mint if i==category else Color("35446a"))
-  centered(g.TYPES[i],tab+Vector2(71,27),20,dark if i==category else Color.WHITE)
- for i in 5:
-  var row=a+Vector2(24,139+61*i)
-  var id=category*5+i
-  var qty=g.bag.get(id,0)
+ for y in [8,482]:draw_dashed_line(Vector2(17,y),Vector2(620,y),Color("ac7852"),1,5)
+ for id in 20:
+  var kind=id/5
+  var i=id%5
+  var pos=cell(id)
+  var c=pos+Vector2(49,42)
+  var n=g.bag.get(id,0)
   var tone=Color(g.TONES[i])
-  facet(row,Vector2(589,55),Color("1e2947").lerp(tone,.19 if qty else .06),Color("111934"),Color(tone,.82 if id in g.worn else .28))
-  if category>=2:gear_icon(row+Vector2(30,27),i,category==3)
-  elif category==0:draw_texture_rect(minerals.art[5+i],Rect2(row+Vector2(-2,-5),Vector2(64,64)),false)
-  else:sigil(row+Vector2(30,27),category,tone)
-  for j in i+1:loot_spark(row+Vector2(71+j*15,43),6,tone)
-  label(gloves.NAMES[i] if category>=2 else g.GRADES[i],row+Vector2(65,26),17,tone)
-  centered("× %d"%qty,row+Vector2(245,27),21,Color.WHITE)
-  if category>=2 and qty==0:centered("Ver",row+Vector2(510,27),18,tone)
-  if category>=2:
-   centered("+%d daño"%(i+1),row+Vector2(362,27),18,tone)
-   if qty>0:
-    var used=id in g.worn
-    box(row+Vector2(438,4),Vector2(145,47),tone if used else Color("475985"))
-    centered("Quitar" if used else "Equipar",row+Vector2(510,27),19,dark if used else Color.WHITE)
-  elif category==0:centered("Ver mineral",row+Vector2(502,27),18,tone)
-  else:centered("Material",row+Vector2(502,27),18,Color("abbcdc"))
- centered("Cristales %d / 10   ·   Crítico %d%%"%[g.chance()-10,g.chance()] if g.saved else "Sin guardar",a+Vector2(319,462),18,gold)
+  var selected=category==kind and preview==i
+  if i==0:centered(g.TYPES[kind],Vector2(56,c.y),18,gold if kind==category else Color("ddbd94"))
+  facet(pos,Vector2(99,86),Color("130e14"),Color("35231c").lerp(tone,.34 if selected else .13 if n else .02),gold if selected else Color("b18b5a") if n else Color("795439"),6)
+  if selected:draw_rect(Rect2(pos+Vector2(4,4),Vector2(91,78)),gold,1)
+  if kind==1:sigil(c,1,tone)
+  else:
+   var tex=(minerals if kind==0 else boots_ui if kind==3 else gloves).art[i]
+   var dims=tex.get_size()*minf(72./tex.get_width(),59./tex.get_height())
+   draw_texture_rect(tex,Rect2(c-dims*.5-Vector2(4,3),dims),false,Color.WHITE if n or selected else Color(.82,.77,.71,.76))
+  for j in i+1:loot_spark(c+Vector2((j-i*.5)*11,34),4,tone)
+  if n:label("×%d"%n,pos+Vector2(64,19),16,Color.WHITE)
+  if id in g.worn:loot_spark(pos+Vector2(13,14),9,gold)
+ centered("Cristales %d / 10   ·   Crítico %d%%"%[g.chance()-10,g.chance()] if g.saved else "Sin guardar",Vector2(319,457),18,gold)
+
+func cell(id):
+ return Vector2(106+103*(id%5),74+91*(id/5))
 
 func bag_input(q):
  if preview>=0 and q.x<0:
-  preview=-1
+  var id=category*5+preview
+  if category>=2 and w.growth.bag.get(id,0)>0 and Rect2(-309,428,246,50).has_point(q):
+   w.growth.equip(id)
+   w.sync_gear()
+  else:preview=-1
   return
  preview=-1
- if category!=1:
-  for i in 5:
-   if Rect2(24,139+61*i,589,55).has_point(q) and (category==0 or q.x<462 or not w.growth.bag.has(category*5+i)):
-    preview=i
-    return
  if q.distance_to(gear_slot(2))<43:category=2
  if q.distance_to(gear_slot(5))<43:category=3
  if Rect2(504,12,110,49).has_point(q):
   bag_open=false
   open=false
- for i in 4:
-  if Rect2(24+149*i,73,142,54).has_point(q):category=i
- for i in 5:
-  if Rect2(462,143+61*i,145,47).has_point(q):
-   w.growth.equip(category*5+i)
-   w.sync_gear()
+ for id in 20:
+  if Rect2(cell(id),Vector2(99,86)).has_point(q):
+   category=id/5
+   preview=id%5
+   return
 
 var skills_open=false
 var mint=Color("74fbe9")
@@ -468,7 +467,7 @@ func _draw():
   draw_set_transform(bag_origin(),0.,Vector2.ONE*bag_scale())
   if preview>=0:gear_detail()
   else:outfit()
-  celestial(Vector2.ZERO)
+  facet(Vector2.ZERO,Vector2(638,490),Color("513328"),Color("211619"),Color("c69e68"),15)
   draw_bag(Vector2.ZERO)
   draw_set_transform(Vector2.ZERO)
   return
@@ -723,8 +722,9 @@ func draw_duel():
  if not d.active:draw_rivals()
  if not d.active and w.lift>0.:return
  if not d.active:
-  box(bag_rect().position,bag_rect().size,dark)
-  centered("Mochila",bag_rect().get_center(),19,mint)
+  facet(bag_rect().position,bag_rect().size,Color("46304a"),Color("211624"),gold)
+  draw_texture_rect(pack_icon,Rect2(bag_rect().position+Vector2(-7,-3),Vector2(55,60)),false)
+  centered("Mochila",bag_rect().get_center()+Vector2(21,0),16,gold)
  box(r.position,r.size,dark)
  centered("Retirarse" if d.field else "Salir del duelo" if d.active else "Duelos",r.get_center(),20,gold)
  if not d.active:return

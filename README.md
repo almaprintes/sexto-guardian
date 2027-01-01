@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.5
+# El sexto guardián 0.18.6
+Mochila del búho. Toca una de las 20 casillas para inspeccionar el objeto. Usa Equipar o Quitar bajo la ilustración y toca la imagen para volver a la silueta.
 Pradera del Alba. Demo 3D de exploración individual en Godot 4.8 estable, GDScript y Compatibility. El personaje articulado es provisional. Entrenamiento de combate local, sin conexión multijugador.
 En la pradera el combate comienza al acercarte a un enemigo. Puedes retirarte con el botón o alejándote del puesto. Al retirarte o perder, sal a más de 5,2 m del puesto para reactivar el encuentro. Los duelos de entrenamiento siguen siendo voluntarios.
 La marcha y la carrera usan fases de apoyo y recuperación según la distancia. La cabeza compensa el giro del pecho, los mechones reaccionan a la aceleración y la bufanda cuelga de una cadena de diez tramos con gravedad y resistencia del aire.
@@ -82,7 +83,7 @@ El daño recibido aparece en rojo sobre el guardián y muestra la vida perdida t
 ## Mochila y botín
 
 Toca el cofre a menos de 6 m para guardar todo su contenido. Cada victoria deja mineral o pluma y un 35 % de probabilidad de guantes o botas. Los jefes garantizan equipo. En entrenamiento los cofres esperan al volver a la pradera. El botín sin recoger dura la sesión.
-Los cofres de guardianes terrestres muestran el mineral de Dots v1. Toca cualquier fila de Mineral en la mochila para ver su ilustración ampliada y cantidad, incluso antes de conseguirlo.
+Los cofres de guardianes terrestres muestran el mineral de Dots v1. Toca cualquier casilla de Mineral en la mochila para ver su ilustración ampliada y cantidad, incluso antes de conseguirlo.
 
 Común, inusual, raro, épico y legendario tienen probabilidades del 49 %, 30 %, 15 %, 5 % y 1 %. En jefes, raro 55 %, épico 33 % y legendario 12 %. Cada cofre comparte una rareza. En Mochila, junto a Duelos, equipa guantes o botas para sumar de 1 a 5 puntos por puñetazo o patada antes del crítico. El inventario y la selección se guardan en local. Los materiales se acumulan para uso futuro.
 
@@ -94,11 +95,11 @@ Al equipar una pieza en Mochila se sustituye el modelo de ambas manos o ambos pi
 
 Mochila, Guardián y Gráficos comparten el marco de las cinco estrellas. El [prompt para Dots](DOTS.md) describe la colección y sus identificadores.
 
-En Mochila, toca los huecos de guantes y botas junto a la silueta para abrir su categoría. Los candados indican espacios futuros.
+En Mochila, toca los huecos de guantes y botas junto a la silueta para resaltar su fila. Los candados indican espacios futuros.
 
 ## Guantes de Dots v2
 
-En Mochila → Guantes toca el icono o el nombre para inspeccionar cada familia. Las miniaturas y los efectos proceden del lote v2. Las vistas ampliadas se derivan de los originales de 512 px. El modelo articulado interpreta las vistas de referencia con geometría propia. Se mantienen los identificadores 10–14 y los bonus de +1 a +5.
+En Mochila → Guantes toca el icono para inspeccionar cada familia. Las miniaturas y los efectos proceden del lote v2. Las vistas ampliadas se derivan de los originales de 512 px. El modelo articulado interpreta las vistas de referencia con geometría propia. Se mantienen los identificadores 10–14 y los bonus de +1 a +5.
 
 Los guantes equipados utilizan cinco mallas propias. El atlas de Forja procede de las vistas de dorso, palma y lateral del paquete Dots v2. Las hojas, filos y plumas tienen volumen y se reflejan entre ambas manos.
 
