@@ -1379,6 +1379,7 @@ func _process(dt):
  if duel.active:
   torso.rotation.x+=.22*sin(PI*duel.hurt/.28)
   if duel.state=="lost":torso.rotation.x-=.72*smoothstep(0.,.4,2.-duel.timer)
+ if wardrobe.index==1:wardrobe.hugo.sync(self)
  if duel.active and not duel.field:
   for star in stars:star.visible=false
   if collected==FULL_PACT:update_ribbons(dt)

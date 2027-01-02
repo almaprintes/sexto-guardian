@@ -31,6 +31,28 @@ func run():
  assert(w.wardrobe.hugo.tails.size()==2 and is_equal_approx(w.leg_segment,.407))
  for limb in w.limbs:assert(absf(limb[2].position.x)<.19 and is_equal_approx(limb[4].position.y,-w.leg_segment))
  print("PASS Hugo proportions and tailoring")
+ var actor=w.wardrobe.hugo
+ var bones=actor.skeleton
+ assert(bones.get_bone_count()==13 and actor.drivers.size()==13)
+ var model=bones.get_node("Body")
+ assert(model.skin.get_bind_count()==13 and model.mesh.get_surface_count()==2)
+ var blended=0
+ for surface in 2:
+  var data=model.mesh.surface_get_arrays(surface)
+  var weights=data[Mesh.ARRAY_WEIGHTS]
+  assert(weights.size()==4*data[0].size())
+  for k in range(0,weights.size(),4):
+   assert(absf(weights[k]+weights[k+1]-1.)<.0001)
+   if weights[k+1]>.01 and weights[k]>.01:blended+=1
+ assert(blended>200)
+ var knee=w.limbs[0][1]
+ var saved_knee=knee.transform
+ knee.rotate_x(-.83)
+ actor.sync(w)
+ assert(bones.get_bone_pose(6).is_equal_approx(knee.transform))
+ knee.transform=saved_knee
+ actor.sync(w)
+ print("PASS Hugo skin ",blended," blended vertices")
  var rig=w.portrait_rig
  assert(not rig.nose.visible and rig.eyes[0].get_child(0).mesh is SphereMesh)
  assert(w.wardrobe.curls.get_child(0).material_override.get_shader_parameter("surface_kind")==2)
