@@ -80,7 +80,7 @@ func mat(wind=0.,grain=false):
  m.set_shader_parameter("grain",grain)
  return m
 func piece(k,p,s,c,r=Vector3.ZERO,kind=0):
- if kind==3:route_art.sources.append(p-Vector3.UP*s.y*.23)
+ if kind==3 and s.y>1.:route_art.sources.append(p-Vector3.UP*s.y*.23)
  var cell=Vector2i(floor(p.x/16),floor(p.z/16)) if kind>0 else Vector2i.ZERO
  var key=Vector4i(k,kind,cell.x,cell.y)
  if not groups.has(key):groups[key]=[]
@@ -103,6 +103,9 @@ func meadow_mesh():
 
 func batch():
  var meadow=meadow_mesh()
+ meadow_detail=meadow
+ meadow_material=mat(.66)
+ meadow_material.set_shader_parameter("local_grass",true)
  var crown=preload("res://follaje.gd").mesh()
  var leaves=preload("res://follaje.gd").atlas()
  var timber=CylinderMesh.new()
@@ -167,20 +170,108 @@ func ground():
    if not path_tiles.has(i):path_tiles[i]=[]
    path_tiles[i].append([tile,tile_basis.y,tile_basis.transposed()])
    piece(0,tile,Vector3(.68,.16,.51),["d1b995","bea888","e2c6a2","c7a982","ead3ae"].pick_random(),rot,1)
+const GROVES=[
+ ["a75a28","d58926","eab638","f6d565"],
+ ["635f26","848631","adb844","d4cf64"],
+ ["80302a","ac4326","ca642e","e99541"],
+ ["355331","527434","809644","acbb60"]]
 func tree(x,z,h):
  if z< -68 and absf(x-road(-77)-8.)<7.:x+=15.
  var p=floor_at(Vector3(x,0,z))
- blocks.append([p,.38*h])
- piece(1,p+Vector3(0,1.8,0)*h,Vector3(.73,4.2,.7)*h,"654045",Vector3(0,0,.07),1)
+ # Separate stream so the locations of rocks, enemies and paths remain stable.
+ var g=RandomNumberGenerator.new()
+ g.seed=hash(Vector2(x,z))
+ var family=g.randi_range(0,3)
+ var width=[1.,.62,1.22,.84][family]*g.randf_range(.91,1.08)
+ var tall=[1.,1.32,.81,1.12][family]*g.randf_range(.93,1.09)
+ var radius=[.36,.26,.49,.33][family]*h*g.randf_range(.85,1.15)
+ var heading=g.randf_range(0,TAU)
+ var tilt=g.randf_range(-.17,.17)
+ var axis=Basis.from_euler(Vector3(tilt,heading,0)).y
+ var trunk=axis*tall*h
+ blocks.append([p+Vector3(axis.x,0,axis.z)*.78,radius+.035])
+ piece(1,p+trunk*1.8,Vector3(radius*2,4.2*h*tall,radius*2),["674239","826452","553438","514039"][family],Vector3(tilt,heading,0),1)
+ var hue=g.randf_range(-.025,.025)
  for i in 5:
-  var b=i*TAU/5
+  var b=i*TAU/5+heading+g.randf_range(-.29,.29)
   var q=Vector3(sin(b),0,cos(b))
-  piece(1,p+(Vector3(0,2.7,0)+q*.63)*h,Vector3(.32,2.2,.32)*h,"73453b",Vector3(.78,b,0),1)
+  var limb=trunk*1.52+q*1.52*h*width
+  piece(1,p+trunk*2.03+limb*.5,Vector3(radius*.83,limb.length(),radius*.83),"73453b",Vector3(atan2(Vector2(limb.x,limb.z).length(),limb.y),atan2(limb.x,limb.z),0),1)
   for j in 3:
    var y=rnd(3.2,4.6)+j*.5
-   var tone=["ce621d","f39a14","ffca25","ffe55a"][clampi(int((y-3.1)*1.6),0,3)]
-   piece(2,p+(Vector3(0,y,0)+q*rnd(.65,2.3))*h,Vector3(rnd(2.,3.8),rnd(1.1,2.1),2.6)*h,tone,Vector3(0,b,0),3)
- piece(2,p+Vector3(0,5.6,0)*h,Vector3(3.6,1.8,3.8)*h,"ffdc37",Vector3.ZERO,3)
+   var tone=Color(GROVES[family][clampi(int((y-3.1)*1.6),0,3)])
+   tone.h=fposmod(tone.h+hue,1.)
+   var spread=width*(1.-.24*j if family==3 else 1.)
+   piece(2,p+trunk*y+q*rnd(.65,2.3)*spread*h,Vector3(rnd(2.,3.8)*spread,rnd(1.1,2.1)*tall,2.6*spread)*h,tone,Vector3(0,b,0),3)
+ piece(2,p+trunk*5.45,Vector3(3.6*width,2.*tall,3.8*width)*h,GROVES[family][3],Vector3(0,heading,0),3)
+ if g.randf()<.58:
+  var patch=p+Vector3(cos(heading),0,sin(heading))*2.2
+  for i in g.randi_range(3,6):
+   var base=floor_at(patch+Vector3(g.randf_range(-1.,1.),0,g.randf_range(-.65,.65)))
+   if absf(base.x-road(base.z))<3.6:continue
+   var size=g.randf_range(.48,1.15)
+   piece(2,base+Vector3.UP*.26*size,Vector3(1.34,.9,1.18)*size,["46632c","658038","819540"][i%3],Vector3(0,i,0),3)
+
+# A rolling grid of seeded plots. Refill only strips entering the outer margin.
+var plots={}
+var pending_plots=[]
+var meadow_material
+var meadow_detail
+func update_meadow():
+ var cell=Vector2i(floori(hero.position.x/5.),floori(hero.position.z/5.))
+ var spare=[]
+ for key in plots.keys():
+  if absi(key.x-cell.x)>2 or absi(key.y-cell.y)>2:
+   spare.append(plots[key])
+   plots.erase(key)
+ for x in range(cell.x-2,cell.x+3):
+  for z in range(cell.y-2,cell.y+3):
+   var key=Vector2i(x,z)
+   if plots.has(key):continue
+   var node
+   if spare.is_empty():
+    node=MultiMeshInstance3D.new()
+    node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    node.material_override=meadow_material
+    node.multimesh=MultiMesh.new()
+    node.multimesh.transform_format=MultiMesh.TRANSFORM_3D
+    node.multimesh.use_colors=true
+    node.multimesh.mesh=meadow_detail
+    node.multimesh.instance_count=400
+    add_child(node)
+   else:node=spare.pop_back()
+   plots[key]=node
+   node.visible=false
+   if hud==null or t==0.:fill_plot(key,node)
+   else:pending_plots.append([key,node])
+ for key in plots:
+  var plot=plots[key]
+  if plot.visible:plot_density(plot)
+
+func plot_density(node):
+ var amount=int(node.get_meta("tufts"))
+ node.multimesh.visible_instance_count=roundi(amount*clampf(dist/80.,.4,1.))
+
+func fill_plot(key,node):
+ var x=key.x
+ var z=key.y
+ var g=RandomNumberGenerator.new()
+ g.seed=hash(key)
+ var n=0
+ for k in 400:
+  var i=(k*137)%400
+  var px=x*5.+(i%20+g.randf())*.25
+  var pz=z*5.+(floorf(i/20.)+g.randf())*.25
+  if absf(px-road(pz))<g.randf_range(1.85,2.32):continue
+  var h=g.randf_range(.085,.245)*(.82+.18*sin(px*1.5+pz))
+  var basis=Basis(Vector3.UP,g.randf()*TAU).scaled_local(Vector3(.047,h,.047))
+  node.multimesh.set_instance_transform(n,Transform3D(basis,Vector3(px,height(px,pz)+h*.5-.024,pz)))
+  node.multimesh.set_instance_color(n,Color("738e34").lerp(Color("bec85e"),g.randf()))
+  n+=1
+ node.set_meta("tufts",n)
+ plot_density(node)
+ node.visible=true
+
 func castle(p,s):
  for i in 24:
   var a=i*TAU/24
@@ -1367,10 +1458,12 @@ func _ready():
  add_child(hud)
  update_tiles()
 func update_tiles():
+ update_meadow()
+ meadow_material.set_shader_parameter("cutoff",clampf(dist*.12,4.,8.))
  sun.shadow_enabled=dist>=56
  sun.directional_shadow_max_distance=22. if dist>=112 else 13.
  for row in tiles:
-  var d=dist*(.42 if row[2]==2 else 1.)
+  var d=minf(dist*.42,24.) if row[2]==2 else dist
   row[0].visible=row[1].distance_to(hero.position)<d+11
   row[0].material_override.set_shader_parameter("cutoff",d+11)
 func save():
@@ -1402,6 +1495,9 @@ func _process(dt):
   frames=0
   timer=0
  if hud.open:return
+ if not pending_plots.is_empty():
+  var job=pending_plots.pop_front()
+  if plots.get(job[0])==job[1]:fill_plot(job[0],job[1])
  t+=dt
  update_sky(dt)
  route_art.tick(self,minf(dt,.05))

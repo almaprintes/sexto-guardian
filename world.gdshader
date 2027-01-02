@@ -3,6 +3,7 @@ render_mode ambient_light_disabled,specular_disabled,cull_disabled;
 global uniform vec4 guardian_focus;
 global uniform vec4 contact_center;
 global uniform vec4 solar_path;
+uniform bool local_grass=false;
 uniform float wind = 0.0;
 uniform float cutoff = 1000.0;
 uniform sampler2D detail_map : repeat_enable, filter_linear_mipmap;
@@ -28,7 +29,13 @@ void vertex(){
  local_height=VERTEX.y+.5;
  wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
- float phase=TIME*2.1+wp.x*0.7+wp.z*0.54;
+ float phase=TIME*1.74-wp.x*.82-wp.z*.47;
+ if(local_grass){
+  float range_to_player=distance(MODEL_MATRIX[3].xyz,guardian_focus.xyz);
+  float fade=1.-smoothstep(cutoff*.62,cutoff,range_to_player);
+  VERTEX.y=local_height*fade-.5;
+  VERTEX.xz*=fade;
+ }
  VERTEX.x+=wind*(sin(phase)+0.4*sin(2.6*phase))*max(0.,VERTEX.y+0.5);
 }
 void fragment(){
@@ -69,7 +76,9 @@ void fragment(){
    c*=mix(vec3(.69,.84,1.04),vec3(1.24,1.09,.77),smoothstep(.20,.79,meadow));
    c*=1.+grain_base*.42+near_detail*(grain_fine*.24+.19*(stroke-.5));
    c+=vec3(.11,.105,.022)*smoothstep(.64,.81,stroke)*near_detail;
-   float blades=texture(detail_map,wp.xz*vec2(1.7,.45)+stroke*.035).b;
+   float wave=sin(TIME*1.74-wp.x*.82-wp.z*.47+grain_base*.65);
+   float blades=texture(detail_map,wp.xz*vec2(1.7,.45)+stroke*.035+vec2(.018*wave,0.)).b;
+   c*=1.+.046*wave*(.72+grain_base);
    c*=1.+near_detail*(.16*(blades-.5)+.09*micro.g);
   }else if(finish==2){
    float bark=texture(detail_map,coord*vec2(1.26,.66)+grain_fine*.023).g;
@@ -104,7 +113,7 @@ void fragment(){
  vec2 footprint=offset.xz/vec2(.51,.36);
  float contact=(1.0-smoothstep(.04,1.0,dot(footprint,footprint)))*(1.0-smoothstep(.10,.52,abs(offset.y)));
  c*=1.0-.54*contact*contact_center.w;
- float farfade=smoothstep(cutoff*.76,cutoff,d);
+ float farfade=local_grass?0.:smoothstep(cutoff*.76,cutoff,d);
  if(solar_path.w>.5){
   vec3 sun=solar_path.xyz;
   float day=smoothstep(-.19,.25,sun.y);

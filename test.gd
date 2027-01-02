@@ -132,6 +132,15 @@ func run():
   assert(canopy.multimesh.mesh.get_faces().size()==72)
   assert(canopy.extra_cull_margin>=.4)
  print("PASS wind foliage")
+ assert(w.plots.size()==25)
+ var initial_plots=w.plots.values()
+ var saved_plot_pos=w.hero.position
+ w.hero.position.x+=11.
+ w.update_meadow()
+ for plot in w.plots.values():assert(plot in initial_plots and plot.multimesh.visible_instance_count<=400)
+ w.hero.position=saved_plot_pos
+ w.update_meadow()
+ print("PASS reusable meadow plots")
  assert(w.route_art.lamps.size()==16 and w.route_art.inn.length()<84.)
  assert(w.route_art.pool.size()==14 and not w.route_art.sources.is_empty())
  var sample=w.route_art.pool[0]
