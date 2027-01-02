@@ -46,6 +46,11 @@ void fragment(){
   haze=mix(mix(vec3(.135,.15,.29),haze,day),vec3(.91,.42,.33),.7*sunset);
  }
  ALBEDO=mix(paint,haze,max(.68*smoothstep(9.,165.,d),smoothstep(.76*cutoff,cutoff,d)*.65));
+ float sunlit=solar_path.w>.5?smoothstep(-.2,.3,solar_path.y):1.;
+ float luminance=dot(ALBEDO,vec3(.2126,.7152,.0722));
+ vec3 muted=mix(ALBEDO,vec3(luminance),0.28);
+ ALBEDO=mix(muted,vec3(.45,.49,.59),.045+.085*sunlit);
+
 }
 void light(){
  DIFFUSE_LIGHT+=ALBEDO*mix(vec3(.62,.54,.67),vec3(1.),ATTENUATION);

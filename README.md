@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.25
+# El sexto guardián 0.18.26
+Retratos, controles e iluminación ambiental. Desenfoque progresivo desde 48 m de distancia de visión.
 Escalada de arcos · Apoyos en las dovelas, cadera adaptada a la pendiente y transición a pie.
 Hugo · Flexión centrada en los codos y balanceo de carrera ajustado.
 Hugo · Nueva geometría trazada desde las tres vistas, atlas de vestuario, guantes y botas propios.

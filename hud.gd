@@ -101,6 +101,43 @@ func centered(text,at,px,color):
  var width=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
  label(text,at+Vector2(-width*.5,px*.34),px,color)
 
+func medallion(p,r,tone,active=false):
+ draw_circle(p+Vector2(0,4),r+3,Color("06081b87"),true,-1,true)
+ draw_circle(p,r,Color("0a1229e8"),true,-1,true)
+ draw_circle(p,r-5,Color("142443").lerp(tone,.42 if active else .12),true,-1,true)
+ draw_arc(p,r-2,0,TAU,64,tone,5 if active else 2.5,true)
+ draw_arc(p,r-8,PI*1.1,PI*1.9,32,Color(1.,.96,.79,.43),2,true)
+ draw_arc(p,r-8,.15,PI-.15,32,Color(0,0,.1,.4),2,true)
+
+func glyph(p,points,tone):
+ var poly=PackedVector2Array()
+ for i in range(0,points.size(),2):poly.append(p+Vector2(points[i],points[i+1]))
+ draw_colored_polygon(poly,tone)
+ poly.append(poly[0])
+ draw_polyline(poly,tone,1.3,true)
+
+func mark(p,kind,tone):
+ var ink=Color("18213a")
+ match kind:
+  "Golpe":
+   glyph(p,[-19,-3,-12,-6,-10,0,4,-3,6,2,-3,7,0,12,10,5,16,2,14,12,8,17,-8,17,-17,9],tone)
+   for i in 4:
+    var k=p+Vector2(-13+8*i,-13+abs(i-1)*2)
+    draw_line(k,k+Vector2(2,8),tone,6,true)
+   draw_line(p+Vector2(-7,21),p+Vector2(9,21),tone,4,true)
+  "Patada":
+   glyph(p,[-18,15,-9,-9,3,-7,7,-16,18,-16,22,-11,11,-4,4,3,-2,4,-8,20],tone)
+   for i in 3:draw_arc(p+Vector2(-12,10),26+i*5,4.36,5.04,12,tone,2,true)
+  "Guardia":
+   glyph(p,[-17,-13,0,-18,17,-13,15,4,9,13,0,20,-9,13,-15,4],tone)
+   glyph(p,[-12,-10,0,-14,12,-10,10,3,6,10,0,15,-6,10,-10,3],ink)
+   glyph(p,[0,-11,9,-8,7,3,0,12],tone)
+  "Esquiva":
+   for x in [-12,6]:glyph(p+Vector2(x,0),[-9,-13,0,-13,13,0,0,13,-9,13,3,0],tone)
+  "Salto":
+   glyph(p,[-20,4,0,-17,20,4,8,1,0,12,-8,1],tone)
+   draw_arc(p,20,.82,2.32,14,tone,3,true)
+
 func draw_dash(at):
  var ready=w.dash_ready()
  var fill=1.-w.cooldown
@@ -117,7 +154,8 @@ func draw_dash(at):
    draw_circle(at+Vector2.from_angle(end)*60,6,Color.WHITE)
  if ready:
   if pulse>0.:draw_arc(at,69+(1.-pulse)*12,0,TAU,80,Color(1.,.91,.54,pulse),4,true)
-  centered("Esquiva",at,21,Color.WHITE)
+  mark(at-Vector2(0,9),"Esquiva",rim)
+  centered("Esquiva",at+Vector2(0,21),16,Color.WHITE)
  else:
   var caption=("%.1f s"%(ceilf(w.cooldown*10.)/10.)).replace(".",",") if w.cooldown>0. else "Aire"
   centered(caption,at-Vector2(0,10),26,Color.WHITE)
@@ -127,13 +165,12 @@ func draw_jump(at):
  var second=w.lift>0. and w.air_jump
  var enabled=second or (w.lift==0. and w.dash_time<=0.)
  var rim=Color("5af4ff") if second else gold
- draw_circle(at,65,Color("07152af5"))
- draw_circle(at,58,Color("175875") if second else dark)
- draw_arc(at,61,0,TAU,80,rim if enabled else Color("566481"),6,true)
- centered("Impulso" if second else "Salto",at-Vector2(0,6),21,Color.WHITE if enabled else Color("92a6bd"))
+ medallion(at,65,rim if enabled else Color("73849e"),second)
+ mark(at-Vector2(0,16),"Salto",rim if enabled else Color("92a6bd"))
+ centered("Impulso" if second else "Salto",at+Vector2(0,19),16,Color.WHITE if enabled else Color("92a6bd"))
  for i in 2:
   var lit=enabled and (not second or i==1)
-  draw_circle(at+Vector2(i*20-10,23),5,rim if lit else Color("566481"))
+  draw_circle(at+Vector2(i*18-9,38),4,rim if lit else Color("566481"))
 
 func grip_center():
  return action_center(0)-Vector2(12,150)
@@ -147,7 +184,7 @@ var bag_open=false
 var category=0
 
 func bag_rect():
- return Rect2(left_pad+222,153,106,54)
+ return Rect2(left_pad+190,132,153,54)
 
 func bag_scale():
  return minf(1.,minf((size.x-left_pad-right_pad-28.)/1010.,(size.y-bottom_pad-50.)/490.))
@@ -326,16 +363,37 @@ var skills_open=false
 var mint=Color("74fbe9")
 
 func level_rect():
- return Rect2(left_pad+44,23,275,69)
+ return Rect2(left_pad+40,20,308,104)
+
+const portraits=preload("res://guardianes.png")
 
 func draw_level():
  var g=w.growth
- var origin_at=level_rect().position
  var accent=mint if g.available()>0 else gold
- centered("Nv. %d"%g.level+(" +" if g.available()>0 else ""),origin_at+Vector2(216,46),19,accent)
- var line=origin_at+Vector2(20,61)
- draw_line(line,line+Vector2(235,0),Color("435477"),4)
- draw_line(line,line+Vector2(235.*g.xp/g.needed(),0),accent,4)
+ var p=level_rect().position
+ var center=p+Vector2(50,51)
+ var ink=Color("0c1530f5")
+ facet(p+Vector2(48,4),Vector2(258,96),Color("202e50ee"),ink,Color("d4ba82aa"),14)
+ draw_circle(center,54,Color("050b19be"),true,-1,true)
+ draw_circle(center,50,ink,true,-1,true)
+ var id=w.wardrobe.index
+ if id:
+  draw_texture_rect_region(portraits,Rect2(center-Vector2(46,46),Vector2(92,92)),Rect2(160*(id-1),0,160,160))
+ else:loot_spark(center,32,gold)
+ draw_arc(center,47,0,TAU,72,gold,2,true)
+ draw_arc(center,52,-PI/2,-PI/2+TAU*clampf(float(g.xp)/maxi(1,g.needed()),0.,1.),72,accent,4,true)
+ var name_text=w.wardrobe.names[id] if id else "Aetheria"
+ label(name_text if g.saved else "Sin guardar",p+Vector2(110,29),19,Color("fff1d2") if g.saved else Color("ff9980"))
+ centered("Nv. %d"%g.level+(" +" if g.available()>0 else ""),p+Vector2(262,22),18,accent)
+ var ratio=clampf(float(w.duel.life)/g.max_life(),0.,1.)
+ var bar=p+Vector2(108,36)
+ var tone=Color("249d84") if ratio>.3 else Color("c23b52")
+ facet(bar,Vector2(184,21),Color("542c43"),Color("361d39"),Color("ddc494"),6)
+ if ratio>.01:facet(bar+Vector2(2,2),Vector2(180*ratio,17),tone,tone.darkened(.48),Color(1,1,1,.18),4)
+ centered("%d / %d"%[w.duel.life,g.max_life()],bar+Vector2(92,10),15,Color.WHITE)
+ centered("Crít. %d%%"%g.chance(),p+Vector2(251,70),15,gold)
+ var pet=w.pet.NAMES[w.pet.form]+" · "+("%d / 250 m"%int(fmod(g.meters,250.)) if w.pet.form<10 else "Vínculo pleno")
+ centered(pet,p+Vector2(199,88),15,Color("ceedfa"))
 
 func draw_skills(a):
  var g=w.growth
@@ -444,29 +502,28 @@ func _draw():
     centered(w.growth.GRADES[item.grade],at+Vector2(18 if mineral else 0,-81),19,tint)
     loot_spark(at-Vector2(0,52),10+2*sin(w.t*4.),tint)
    else:loot_marker(at,true)
- box(level_rect().position,level_rect().size,dark)
  draw_level()
- var hp_at=Vector2(left_pad+44,96)
- var hp_ratio=float(w.duel.life)/w.growth.max_life()
- box(hp_at,Vector2(275,49),dark)
- draw_rect(Rect2(hp_at+Vector2(13,30),Vector2(249,10)),Color("562c45"))
- draw_rect(Rect2(hp_at+Vector2(13,30),Vector2(249*hp_ratio,10)),mint if hp_ratio>.3 else Color("ff5757"))
- label("Vida %d / %d"%[w.duel.life,w.growth.max_life()],hp_at+Vector2(13,22),17)
- label("Crít. %d%%"%w.growth.chance(),hp_at+Vector2(171,22),17,gold)
+ var hp_at=Vector2(left_pad+44,86)
  if w.loot_time>0.:
   box(hp_at+Vector2(0,116),Vector2(275,40),dark)
   centered(w.loot_text,hp_at+Vector2(137,136),16,gold)
- label("AETHERIA" if w.growth.saved else "Sin guardar",Vector2(65+left_pad,51),21,gold if w.growth.saved else Color("ff9980"))
- label(w.pet.NAMES[w.pet.form]+" · "+("%d / 250 m"%int(fmod(w.growth.meters,250.)) if w.pet.form<10 else "Vínculo pleno"),Vector2(65+left_pad,76),17)
  if not open:
   if not w.duel.active:draw_pact()
   if w.route<0:draw_duel()
- box(Vector2(size.x-right_pad-325,24),Vector2(280,64),dark)
- label("%d FPS"%w.fps,Vector2(size.x-right_pad-307,51),22)
- label(("Auto " if w.auto_mode else "")+str(w.dist)+" m",Vector2(size.x-right_pad-307,76),17,gold)
- label("Gráficos",Vector2(size.x-right_pad-182,65),25,gold)
+ var settings=Vector2(size.x-right_pad-99,56)
+ medallion(settings,34,gold)
+ draw_arc(settings,12,0,TAU,24,gold,4,true)
+ for i in 8:
+  var dir=Vector2.from_angle(i*PI/4.)
+  draw_line(settings+dir*13,settings+dir*19,gold,5,true)
+ facet(settings-Vector2(141,24),Vector2(103,48),Color("142446cb"),Color("10162cca"),Color("c4d2ec70"))
+ centered("%d FPS"%w.fps,settings-Vector2(90,9),16,Color.WHITE)
+ centered(("Auto " if w.auto_mode else "")+str(w.dist)+" m",settings-Vector2(90,-10),14,gold)
  var center=origin if w.joystick!=-1 else Vector2(left_pad+165,size.y-bottom_pad-135)
- draw_circle(center,86,Color("15254966"))
+ draw_circle(center,86,Color("11203861"))
+ for j in 4:
+  var arrow=Vector2.from_angle(j*PI*.5)
+  draw_line(center+arrow*73,center+arrow*84,Color("ffe2a1cf"),3,true)
  draw_arc(center,86,0,TAU,64,Color("fff0bdbb"),3,true)
  if w.route>=0:
   var cap=acos(w.CLIMB_EDGE)
@@ -474,7 +531,9 @@ func _draw():
    var angle=direction*PI*.5
    var active=direction*w.stick.y>=w.CLIMB_EDGE
    draw_arc(center,86,angle-cap,angle+cap,24,Color("69fff1") if active else gold,6 if active else 3,true)
- draw_circle(center+w.stick*(49 if w.route>=0 else 65),37,Color("ffefbca9"))
+ var thumb=center+w.stick*(49 if w.route>=0 else 65)
+ draw_circle(thumb,34,Color("ffefbc73"),true,-1,true)
+ draw_arc(thumb,34,0,TAU,44,Color("ffefbcc5"),2,true)
  if not open:
   if w.route>=0:
    grip_button(action_center(0),"Saltar")
@@ -629,7 +688,7 @@ func _input(e):
    w.update_tiles()
   return
  if not drag:
-  if p.y<106 and p.x>size.x-right_pad-330:
+  if p.y<106 and p.x>size.x-right_pad-249:
    reset()
    open=true
   elif level_rect().has_point(p) and not w.duel.active and w.route<0 and w.lift==0.:
@@ -696,7 +755,7 @@ func draw_pact():
  for i in 5:
   var shape=PackedVector2Array()
   for k in 10:
-   shape.append(Vector2(left_pad+224+i*18,53)+Vector2.UP.rotated(k*PI/5.)*(4. if k%2 else 8.5))
+   shape.append(Vector2(left_pad+159+i*17,90)+Vector2.UP.rotated(k*PI/5.)*(4. if k%2 else 8.5))
   draw_colored_polygon(shape,gold if w.collected & (1<<i) else Color("667499"))
  if w.route>=0:return
  var center=Vector2((size.x+left_pad-right_pad)*.5,111)
@@ -727,12 +786,12 @@ func attack_button(center,caption,kick):
  var c=w.combat
  var lit=c.kicking==kick and c.stage>=0
  var rim=Color("74fbe9") if kick else gold
- draw_circle(center,65,Color("113450ef") if kick else Color("471f39ef"))
- draw_arc(center,62,0,TAU,64,rim,8 if lit else 4,true)
- centered(caption,center-Vector2(0,8),22,Color.WHITE)
+ medallion(center,65,rim,lit)
+ mark(center-Vector2(0,16),caption,rim)
+ centered(caption,center+Vector2(0,18),16,Color.WHITE)
  for i in 3:
   var filled=c.kicking==kick and i<c.combo
-  draw_circle(center+Vector2((i-1)*21,21),7 if i==2 else 5,rim if filled else Color("807484"))
+  draw_circle(center+Vector2((i-1)*18,37),6 if i==2 else 4,rim if filled else Color("807484"))
 
 func impact_burst(c):
  if c.flash<=0. or w.cam.is_position_behind(c.impact_point):return
@@ -757,9 +816,10 @@ func draw_combat():
  attack_button(kick_center(),"Patada",true)
  impact_burst(c)
  var shield=block_center()
- draw_circle(shield,57,Color("176f89") if w.duel.defending else dark)
- draw_arc(shield,54,0,TAU,56,Color("68ffe4") if w.duel.defending else gold,5,true)
- centered("Guardia",shield,18,Color.WHITE)
+ var guard_tone=mint if w.duel.defending else gold
+ medallion(shield,57,guard_tone,w.duel.defending)
+ mark(shield-Vector2(0,10),"Guardia",guard_tone)
+ centered("Guardia",shield+Vector2(0,23),16,Color.WHITE)
  if not c.nearby() or w.available_grip()>=0:return
  draw_circle(lock,49,Color("145264") if c.locked else dark)
  draw_arc(lock,47,0,TAU,64,Color("74fbe9") if c.locked else gold,3,true)
@@ -792,10 +852,10 @@ func draw_rivals():
   centered(caption,at,17,gold if unit.boss else Color.WHITE)
 
 func flight_rect():
- return Rect2(left_pad+337,153,148,54)
+ return Rect2(left_pad+351,132,126,54)
 
 func duel_rect():
- return Rect2(left_pad+44,153,172,54)
+ return Rect2(left_pad+40,132,142,54)
 
 func block_center():
  return action_center(1)-Vector2(142,0)
@@ -811,7 +871,7 @@ func draw_duel():
  if not d.active:
   facet(bag_rect().position,bag_rect().size,Color("46304a"),Color("211624"),gold)
   draw_texture_rect(pack_icon,Rect2(bag_rect().position+Vector2(-7,-3),Vector2(55,60)),false)
-  centered("Mochila",bag_rect().get_center()+Vector2(21,0),16,gold)
+  centered("Mochila",bag_rect().get_center()+Vector2(22,0),19,gold)
  box(r.position,r.size,dark)
  centered("Retirarse" if d.field else "Salir del duelo" if d.active else "Duelos",r.get_center(),20,gold)
  if not d.active:return

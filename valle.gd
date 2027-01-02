@@ -1299,6 +1299,7 @@ func _ready():
  cam.environment=env
  cam.fov=57
  cam.far=350
+ setup_lens()
  add_child(cam)
  sun=DirectionalLight3D.new()
  sun.rotation_degrees=Vector3(-50,-37,0)
@@ -1437,6 +1438,7 @@ func _process(dt):
  local_rocks(cam.position)
  cam.position.y=maxf(cam.position.y,surface(cam.position)+.38)
  cam.look_at(focus)
+ update_lens()
  check_time+=dt
  if check_time>.2:
   check_time=0
@@ -2042,3 +2044,25 @@ func arch_face(progress,index,lateral,clearance):
  var tangent=Vector3(-normal.y,normal.x,0.)*side
  var along=clampf(4.29*tan((progress-index)*PI/16.),-.375,.375)
  return stone[0]+normal*(.54+clearance)+tangent*along+Vector3.BACK*(arch_lane-side*lateral)
+
+# Keep the focus plane on the player, even when scenery shortens the boom.
+var lens=MeshInstance3D.new()
+func setup_lens():
+ var screen=QuadMesh.new()
+ screen.size=Vector2(2,2)
+ lens.mesh=screen
+ lens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ lens.extra_cull_margin=500.
+ var mat=ShaderMaterial.new()
+ mat.shader=preload("res://distancia.gdshader")
+ mat.render_priority=-120
+ lens.material_override=mat
+ cam.add_child(lens)
+ lens.position.z=-1.
+ update_lens()
+
+func update_lens():
+ lens.visible=dist>=48
+ if lens.visible:
+  lens.material_override.set_shader_parameter("focus_m",reach)
+  lens.material_override.set_shader_parameter("radius",1.65 if dist>=112 else 1.15)

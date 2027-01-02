@@ -88,6 +88,20 @@ func run():
  w.update_tiles()
  assert(w.sun.shadow_enabled)
  print("PASS portrait and shadows")
+ assert(w.hud.portraits.get_size()==Vector2(800,160))
+ assert(not w.hud.level_rect().intersects(w.hud.duel_rect()))
+ assert(not w.hud.duel_rect().intersects(w.hud.bag_rect()))
+ var saved_reach=w.reach
+ for distance in [32,64,112,120]:
+  w.dist=distance
+  for zoom in [2.4,4.35,10.]:
+   w.reach=zoom
+   w.update_lens()
+   assert(w.lens.visible==(distance>=48))
+   if w.lens.visible:assert(is_equal_approx(w.lens.material_override.get_shader_parameter("focus_m"),zoom))
+ w.reach=saved_reach
+ w.update_lens()
+ print("PASS focus and portraits")
  w.auto_mode=false
  w.dist=120
  w.update_sky(0.)

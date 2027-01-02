@@ -119,6 +119,11 @@ void fragment(){
  }else{
  ALBEDO=mix(c,vec3(.69,.76,.98),max(0.62*smoothstep(9.,165.,d),farfade*.65));
  }
+ float sunlit=solar_path.w>.5?smoothstep(-.2,.3,solar_path.y):1.;
+ float luminance=dot(ALBEDO,vec3(.2126,.7152,.0722));
+ vec3 muted=mix(ALBEDO,vec3(luminance),0.23);
+ ALBEDO=mix(muted,vec3(.45,.49,.59),.045+.085*sunlit);
+
 }
 // Retain the painted palette and tint only occluded fragments.
 void light(){

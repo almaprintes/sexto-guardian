@@ -38,5 +38,6 @@ void sky(){
  vec2 uv=(ray+solar).xy/.053;
  float craters=.13*(1.-smoothstep(.12,.31,length(uv-vec2(.18,.37))))+.1*(1.-smoothstep(.18,.41,length(uv+vec2(.41,.19))));
  col=mix(col,vec3(.89,.94,1.)-vec3(craters+.14*pow(min(1.,m/.053),4.)),fade*(1.-smoothstep(.05,.053,m)));
- COLOR=col;
+ float value=dot(col,vec3(.2126,.7152,.0722));
+ COLOR=mix(mix(col,vec3(value),.16),vec3(.62,.69,.79),.07*day);
 }
