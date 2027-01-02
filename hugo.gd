@@ -81,12 +81,14 @@ var poses=[]
 
 func build(g):
  var w=g.w
- skeleton=MODEL.instantiate()
+ var source=[MODEL,MODEL,preload("res://Saray.scn"),preload("res://Mia.scn"),preload("res://Juanfran.scn"),preload("res://Uxia.scn")][g.index]
+ skeleton=source.instantiate()
  g.node(w.hero).add_child(skeleton)
- g.curls=g.node(g.face)
- var locks=skeleton.get_node("Hair")
- locks.material_override=locks.mesh.surface_get_material(0)
- locks.reparent(g.curls,false)
+ if g.index==1:
+  g.curls=g.node(g.face)
+  var locks=skeleton.get_node("Hair")
+  locks.material_override=locks.mesh.surface_get_material(0)
+  locks.reparent(g.curls,false)
  w.starter=[[],[]]
  for i in 2:
   var hem=g.node(g.chest)

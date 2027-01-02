@@ -80,7 +80,9 @@ func mat(wind=0.,grain=false):
  m.set_shader_parameter("grain",grain)
  return m
 func piece(k,p,s,c,r=Vector3.ZERO,kind=0):
- if kind==3 and s.y>1.:route_art.sources.append(p-Vector3.UP*s.y*.23)
+ if kind==3 and s.y>1.:
+  register_crown(p,s)
+  route_art.sources.append(p-Vector3.UP*s.y*.23)
  var cell=Vector2i(floor(p.x/16),floor(p.z/16)) if kind>0 else Vector2i.ZERO
  var key=Vector4i(k,kind,cell.x,cell.y)
  if not groups.has(key):groups[key]=[]
@@ -237,6 +239,17 @@ func finish_wood():
   add_child(wood)
   tiles.append([wood,Vector3(cell.x*16+8,0,cell.y*16+8),1])
  wood_cells.clear()
+
+var canopy_field=Image.create_empty(512,512,false,Image.FORMAT_RG8)
+func register_crown(center,span):
+ # World-space canopy occupancy and altitude. No bushes or artificial lights.
+ var uv=Vector2(center.x,center.z)*2.56+Vector2(256,256)
+ var size=Vector2(span.x,span.z)*1.24
+ for x in range(maxi(0,floori(uv.x-size.x)),mini(512,ceili(uv.x+size.x))):
+  for y in range(maxi(0,floori(uv.y-size.y)),mini(512,ceili(uv.y+size.y))):
+   var density=1.-smoothstep(.42,1.,((Vector2(x+.5,y+.5)-uv)/size).length())
+   if density>canopy_field.get_pixel(x,y).r:
+    canopy_field.set_pixel(x,y,Color(density,clampf((center.y+5.)/20.,0.,1.),0.))
 
 func tree(x,z,h):
  if z< -68 and absf(x-road(-77)-8.)<7.:x+=15.
@@ -551,6 +564,8 @@ func landscape():
   if absf(v.x)>17:tree(v.x,v.z,.8+(i%4)*.13)
  route_art.build(self)
  batch()
+ lens.material_override.set_shader_parameter("canopy",ImageTexture.create_from_image(canopy_field))
+ lens.material_override.set_shader_parameter("gaps",detail_map)
 func joint(parent,p):
  var n=Node3D.new()
  parent.add_child(n)
@@ -1470,7 +1485,7 @@ func locomotion(move:Vector3,dt:float):
   l[2].rotation=Vector3(0.,0.,side*(.11+.15*run+.065*sprint*side*swing_wave))
   l[2].rotation.x=-side*swing_wave*lerpf(.32,.85,run)-.14-.35*air*side-.20*landing+.46*kick*side
   l[5].rotation.x=.28+.88*run+.24*air-.22*side*swing_wave+.08*side*shift*sprint
-  if wardrobe.index==1:
+  if wardrobe.index>0:
    # Compensate for trunk lean and let the elbow open on the backswing.
    l[2].rotation.x+=sprint*(.115+.19*side*swing_wave)
    l[2].rotation.z-=side*.085*sprint
@@ -1607,7 +1622,7 @@ func _process(dt):
  if duel.active:
   torso.rotation.x+=.22*sin(PI*duel.hurt/.28)
   if duel.state=="lost":torso.rotation.x-=.72*smoothstep(0.,.4,2.-duel.timer)
- if wardrobe.index==1:wardrobe.hugo.sync(self)
+ if wardrobe.index>0:wardrobe.hugo.sync(self)
  if duel.active and not duel.field:
   for star in stars:star.visible=false
   if collected==FULL_PACT:update_ribbons(dt)
@@ -2282,6 +2297,7 @@ func setup_lens():
 
 func update_lens():
  var mat=lens.material_override
+ mat.set_shader_parameter("rays",dist>=56)
  mat.set_shader_parameter("focus_m",reach)
  mat.set_shader_parameter("range_m",clampf(dist*.31,9.,31.))
  mat.set_shader_parameter("radius",3.9 if dist>=112 else 3.1 if dist>=48 else 2.4)

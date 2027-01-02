@@ -46,7 +46,12 @@ func select(i):
  index=i
  for n in original:n.visible=i==0
  w.head.scale=Vector3(.83,.86,.84) if i==0 else Vector3(.69,.72,.69) if i!=4 else Vector3(.76,.77,.76)
- hugo.prepare(self,i==1)
+ hugo.prepare(self,i>0)
+ var nose=w.portrait_rig.nose
+ nose.visible=i!=1
+ nose.position.z=-.194 if i>0 else -.216
+ nose.scale=Vector3(.026,.036,.027) if i>0 else Vector3(.036,.054,.04)
+ mantle=null
  if i==1:
   hugo.build(self)
   return
@@ -55,52 +60,42 @@ func select(i):
  accent=[ink,"273994","523186","985ca8","461e30","76439b"][i]
  trim=[gold,"27cfff","a3bfff","65db97","ff7522","ce96ff"][i]
  hair=[ink,"251824","5c3025","311c22","88818a","623527"][i]
- var tunic=ink if i==5 else ivory
+ hugo.build(self)
+ var driver=fall
+ cape(i)
+ mantle=fall
+ fall=driver
+ hairstyle(i)
  var body=node(chest)
- T.garment(body,[[.59,.316,.232,ink],[.61,.315,.23,gold],[.65,.305,.224,main],[.846,.238,.176,tunic],[.88,.234,.182,accent],[.94,.238,.185,"52302a"],[.98,.224,.183,accent],[1.04,.21,.157,accent],[1.18,.248,.18,tunic],[1.28,.26,.17,tunic],[1.34,.116,.116,ivory]],true)
- stripe(body,0,.922,-.197,.115,.084,gold)
- stripe(body,0,.922,-.207,.085,.055,ink)
- stripe(body,-.024,1.16,-.191,.069,.49,"55342b",-.84)
- stripe(body,-.024,1.16,-.202,.081,.082,gold,-.84)
- stripe(body,-.024,1.16,-.214,.052,.054,ink,-.84)
- stripe(body,.105,.74,-.225,.083,.32,accent,-.14)
- for j in 3:stripe(body,.12+j*.019,.61+j*.021,-.24,.021,.021,trim)
- if i in [2,3,5]:
-  stripe(body,-.224,.827,-.173,.157,.206,"62382a",-.17)
-  stripe(body,-.224,.827,-.185,.127,.177,gold,-.17)
-  stripe(body,-.224,.827,-.195,.11,.157,"472339",-.17)
-  stripe(body,-.224,.827,-.208,.047,.047,gold,.785)
- T.garment(body,[[1.17,.304,.212,ink],[1.19,.309,.217,gold],[1.29,.306,.205,main],[1.36,.205,.17,main],[1.4,.155,.14,accent]],false)
- shape(body,Vector3(0,1.31,-.207),Vector3(.101,.104,.04),gold)
- shape(body,Vector3(0,1.31,-.23),Vector3(.066,.07,.021),trim)
- shape(body,Vector3(0,1.29,.15),Vector3(.436,.238,.223),main)
- if i in [1,4]:
-  var sheath=w.joint(body,Vector3(-.263,.917,.028))
-  sheath.rotation.x=-.48
+ var pin=Vector3(0,1.28,-.163)
+ shape(body,pin,Vector3(.081,.081,.027),gold)
+ shape(body,pin-Vector3(0,0,.016),Vector3(.055,.055,.018),trim)
+ if i in [2,3]:
+  stripe(body,-.185,.847,-.14,.122,.17,gold,-.15)
+  stripe(body,-.185,.847,-.152,.107,.153,"4b2b35",-.15)
+  stripe(body,-.185,.847,-.162,.041,.041,gold,.785)
+ if i==4:
+  var sheath=w.joint(body,Vector3(-.257,.938,.041))
+  sheath.rotation.x=-.45
   shape(sheath,Vector3(0,-.256,0),Vector3(.059,.498,.063),ink,0.,1)
   for y in [-.5,-.05,.01,.17]:shape(sheath,Vector3(0,y,0),Vector3(.145 if y==.01 else .069,.022,.077),gold,0.,1)
   shape(sheath,Vector3(0,.09,0),Vector3(.046,.16,.05),"57352f",0.,1)
   T.fuse(sheath,"Vaina")
  if i==5:
-  stripe(body,.259,.96,.167,.117,.37,"52302a",-.29)
+  stripe(body,.221,.951,.171,.098,.31,"58352b",-.29)
   for j in 3:
-   stripe(body,.26+j*.037,1.165,.17,.011,.233,gold,-.29)
-   shape(body,Vector3(.294+j*.037,1.268,.17),Vector3(.03,.095,.03),trim,-.29)
- if i==4:
-  stripe(body,0,.674,-.26,.158,.393,ivory)
-  stripe(body,0,.485,-.27,.161,.027,gold)
-  for j in 3:stripe(body,(j-1)*.039,.545+.036*(j%2),-.276,.036,.036,main)
- T.fuse(body,"Jubón")
+   stripe(body,.22+j*.026,1.145,.17,.011,.233,gold,-.29)
+   shape(body,Vector3(.254+j*.026,1.253,.17),Vector3(.03,.095,.03),trim,-.29)
+ T.fuse(body,"Insignia")
  for l in w.limbs:
   var arm=node(l[2])
   var tone="363043" if i==4 else main
-  T.garment(arm,[[-.32,.066,.069,"edaa78"],[-.183,.074,.08,"edaa78" if i==1 else tunic],[-.18,.116,.119,ink],[-.163,.118,.121,gold],[-.086,.126,.132,tone],[-.065,.125,.129,trim],[.014,.127,.123,tone],[.077,.074,.083,tone],[.085,.001,.001,gold]])
-  if i==4:
-   T.garment(arm,[[-.11,.144,.146,gold],[-.084,.15,.15,ink],[.03,.139,.14,"49394e"],[.092,.024,.024,gold]])
+  var fabric=ivory if i in [2,3] else ink
+  T.garment(arm,[[-.32,.048,.052,ink],[-.29,.061,.063,gold],[-.266,.071,.074,fabric],[-.218,.078,.079,fabric],[-.15,.095,.09,fabric],[-.138,.102,.107,gold],[-.12,.105,.104,trim],[-.101,.106,.106,tone],[.024,.103,.101,tone],[.07,.062,.06,tone]])
+  if i==4:T.garment(arm,[[-.089,.134,.127,gold],[-.07,.137,.129,ink],[.032,.121,.113,"49394e"],[.089,.023,.024,gold]])
   T.fuse(arm,"Hombrera")
- cape(i)
- hairstyle(i)
 
+var mantle
 func cape(i):
  fall=node(chest)
  var length=[0.,.39,1.07,.42,.92,.6][i]
@@ -147,41 +142,52 @@ func cape(i):
 func hairstyle(i):
  curls=node(face)
  var n=curls
- shape(n,Vector3(0,1.678,.014),Vector3(.449,.33,.443),"edaa78" if i==4 else hair)
- if i==1:
-  for j in 35:
-   var a=j*2.4
-   var r=sqrt((j+.5)/35.)
-   shape(n,Vector3(.207*r*sin(a),1.826-.128*r*r,.219*r*cos(a)),Vector3(.134,.127,.155),hair if j%3 else "493033",a)
- elif i==4:
-  for j in 21:
-   var a=(j-10)*.128
-   shape(n,Vector3(.18*sin(a),1.42+.043*absf(a),-.19*cos(a)),Vector3(.081,.18,.094),hair if j%3 else "534958",a*.42)
+ var highlight=["","","925133","603338","b5a8a2","bb7845"][i]
+ var scalp=shape(n,Vector3(0,1.72,.035),Vector3(.445,.35,.463),"e7a575" if i==4 else hair)
+ var oval=SphereMesh.new()
+ oval.radial_segments=24
+ oval.rings=14
+ scalp.mesh=oval
+ if i==4:
+  for j in 25:
+   var a=(j-12)*.107
+   var strand=T.garment(n,[[-.095,.004,.006,hair],[-.043,.038,.033,highlight],[.024,.039,.037,hair],[.084,.019,.016,"534958"]],false,7)
+   strand.position=Vector3(.181*sin(a),1.417+.056*absf(a),-.169*cos(a))
+   strand.rotation.z=a*.36
   for s in [-1,1]:
-   shape(n,Vector3(s*.056,1.475,-.217),Vector3(.137,.048,.045),"514654",-s*.34)
-   shape(n,Vector3(s*.205,1.61,.046),Vector3(.058,.171,.218),hair)
+   shape(n,Vector3(s*.056,1.479,-.211),Vector3(.137,.043,.039),"514654",-s*.24)
+   shape(n,Vector3(s*.199,1.619,.061),Vector3(.053,.184,.198),hair)
  else:
-  var length=.92 if i==5 else .63
-  for j in 13:
-   var x=(j-6)/6.
-   var width=.081 if i==3 else .224
-   shape(n,Vector3(x*width,1.65-length*.4,.233-.114*x*x+.06),Vector3(.109,length*(1.-.22*x*x),.169),hair if j%3 else "8b5130",.062*x)
+  var length=.98 if i==5 else .68
+  for j in 19:
+   var x=(j-9)/9.
+   var width=.071 if i==3 else .207
+   var rows=[]
+   for k in 13:
+    var t=k/12.
+    var radius=.004+.061*pow(sin(t*PI),.45)
+    var z=.23+.17*t-.107*x*x+.027*sin(t*11.+x*3.)*(.25 if i==5 else 1.)
+    rows.append([1.859-t*length*(1.-.24*x*x),radius,radius*1.21,highlight if (j%5==1 and k in [3,4,8,9]) else hair,z])
+   var strand=T.garment(n,rows,false,7)
+   strand.position.x=x*width
+   strand.rotation.y=.17*x
   for s in [-1,1]:
-   shape(n,Vector3(s*.199,1.646,-.082),Vector3(.085,.294,.141),hair,s*.23)
-   if i==3:shape(n,Vector3(s*.063,1.525,.37),Vector3(.111,.16,.07),accent,-s*.77)
+   var lock=T.garment(n,[[1.27,.006,.007,hair,-.081],[1.49,.044,.061,hair,-.115],[1.68,.052,.098,highlight,-.086],[1.79,.042,.063,hair,-.063],[1.84,.01,.01,hair]],false,10)
+   lock.position.x=s*.185
+   if i==3:
+    shape(n,Vector3(s*.064,1.592,.31),Vector3(.127,.182,.073),accent,-s*.77)
+    shape(n,Vector3(s*.055,1.69,.303),Vector3(.038,.124,.032),gold,-s*.64)
+   if i==5:shape(n,Vector3(s*.204,1.53,-.075),Vector3.ONE*.045,ivory)
  if i in [2,3]:
   for s in [-1,1]:
-   for k in 20:
-    var a=TAU*k/20.
-    shape(n,Vector3(.102*s+.091*cos(a),1.548+.073*sin(a),-.242+.031*s*cos(a)),Vector3(.034,.014,.013),ink if i==2 else "ac763d",a+PI*.5)
-  stripe(n,0,1.55,-.261,.045,.009,gold)
+   for k in 24:
+    var a=TAU*k/24.
+    shape(n,Vector3(.092*s+.081*cos(a),1.607+.061*sin(a),-.214+.024*s*cos(a)),Vector3(.027,.011,.012),ink if i==2 else "ac763d",a+PI*.5)
+  stripe(n,0,1.61,-.238,.034,.009,gold)
  T.fuse(n,"Cabello")
 
 func animate(time,speed):
- if index==1:
-  hugo.move(self,time,speed)
-  return
- if fall:
-  fall.rotation.x=-.1-speed*.42-.044*sin(time*3.)
-  fall.rotation.z=.034*sin(time*2.7)
- if curls:curls.rotation.x=.007*sin(time*3.1)
+ if index>0:hugo.move(self,time,speed)
+ if mantle:
+  mantle.rotation.x=-.1-speed*.42-.044*sin(time*3.)
+  mantle.rotation.z=.034*sin(time*2.7)
