@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.26
+# El sexto guardián 0.18.27
+Pinza en la vista de juego, enfoque adaptado a todas las distancias y paisaje de tonos más suaves.
 Retratos, controles e iluminación ambiental. Desenfoque progresivo desde 48 m de distancia de visión.
 Escalada de arcos · Apoyos en las dovelas, cadera adaptada a la pendiente y transición a pie.
 Hugo · Flexión centrada en los codos y balanceo de carrera ajustado.

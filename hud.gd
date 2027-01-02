@@ -3,6 +3,16 @@ var open=false
 var last_orbit=Vector2.ZERO
 var pinch_id=-1
 var pinch_point=Vector2.ZERO
+var joystick_can_pinch=false
+var pinch_span=0.
+var pinch_zoom=0.
+
+func begin_pinch(id,point):
+ pinch_point=point
+ pinch_id=id
+ pinch_span=maxf(20.,last_orbit.distance_to(point))
+ pinch_zoom=w.zoom_distance
+
 var touch_start=Vector2.ZERO
 var origin=Vector2.ZERO
 var slider=-1
@@ -603,6 +613,7 @@ func _draw():
  label("Guardar y volver",a+Vector2(345,436),23,dark)
 var altitude_id=-1
 func reset():
+ joystick_can_pinch=false
  pinch_id=-1
  altitude_id=-1
  w.pet.thrust=0.
@@ -627,6 +638,9 @@ func _input(e):
   if e.keycode==KEY_E:w.grip_requested=true
   if e.keycode==KEY_SPACE:w.jump_requested=true
   if e.keycode==KEY_SHIFT:w.dash_requested=true
+ if e is InputEventMagnifyGesture and not open and pinch_id<0 and e.factor>0.:
+  w.zoom_distance=clampf(w.zoom_distance/e.factor,1.65,10.)
+  return
  if not (e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion):return
  var p=e.position
  var id=e.index if e is InputEventScreenTouch or e is InputEventScreenDrag else 100
@@ -647,6 +661,7 @@ func _input(e):
    blocking_id=-1
    w.duel.block(false)
   if id==w.joystick:
+   joystick_can_pinch=false
    w.stick=Vector2.ZERO
    w.joystick=-1
   if id==w.orbit:w.orbit=-1
@@ -721,15 +736,22 @@ func _input(e):
    w.pet.thrust=1. if p.distance_to(action_center(0))<=68 else -1.
   elif p.distance_to(action_center(0))<=68:w.jump_requested=true
   elif p.distance_to(action_center(1))<=68:w.dash_requested=true
+  elif e is InputEventScreenTouch and pinch_id<0 and w.orbit>=0 and id!=w.orbit and (w.joystick>=0 or p.distance_to(Vector2(left_pad+165,size.y-bottom_pad-135))>92.):
+   begin_pinch(id,p)
+  elif e is InputEventScreenTouch and joystick_can_pinch and w.joystick>=0 and w.orbit<0 and id!=w.joystick and w.stick.length()<.14:
+   w.orbit=w.joystick
+   last_orbit=touch_start+w.stick*73.
+   w.joystick=-1
+   w.stick=Vector2.ZERO
+   joystick_can_pinch=false
+   begin_pinch(id,p)
   elif w.collect_at(p):return
-  elif e is InputEventScreenTouch and w.orbit>=0 and pinch_id<0 and (p.x>=size.x*.45 or (p.x>size.x*.26 and p.y<size.y*.6)):
-   pinch_id=id
-   pinch_point=p
   elif e is InputEventScreenTouch and w.orbit<0 and p.x>size.x*.26 and p.y<size.y*.6:
    w.orbit=id
    last_orbit=p
   elif p.x<size.x*.45 and w.joystick==-1:
    w.joystick=id
+   joystick_can_pinch=e is InputEventScreenTouch and p.distance_to(Vector2(left_pad+165,size.y-bottom_pad-135))>92.
    origin=p
    origin.x=clampf(p.x,left_pad+88,size.x*.45)
    origin.y=clampf(p.y,88,size.y-bottom_pad-88)
@@ -738,12 +760,17 @@ func _input(e):
    w.orbit=id
    last_orbit=p
  elif pinch_id>=0 and (id==pinch_id or id==w.orbit):
-  var before=maxf(36.,last_orbit.distance_to(pinch_point))
   if id==pinch_id:pinch_point=p
   else:last_orbit=p
-  var after=maxf(36.,last_orbit.distance_to(pinch_point))
-  w.zoom_distance=clampf(w.zoom_distance*before/after,1.65,10.)
- elif id==w.joystick:w.stick=((p-touch_start)/73).limit_length()
+  var span=maxf(20.,last_orbit.distance_to(pinch_point))
+  var desired=pinch_zoom*pinch_span/span
+  w.zoom_distance=clampf(desired,1.65,10.)
+  if desired!=w.zoom_distance:
+   pinch_zoom=w.zoom_distance
+   pinch_span=span
+ elif id==w.joystick:
+  w.stick=((p-touch_start)/73).limit_length()
+  if w.stick.length()>=.14:joystick_can_pinch=false
  elif id==w.orbit:
   # Track only the captured finger, even across the screen midpoint.
   var motion=p-last_orbit

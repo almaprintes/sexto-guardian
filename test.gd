@@ -92,12 +92,13 @@ func run():
  assert(not w.hud.level_rect().intersects(w.hud.duel_rect()))
  assert(not w.hud.duel_rect().intersects(w.hud.bag_rect()))
  var saved_reach=w.reach
- for distance in [32,64,112,120]:
+ for distance in [24,32,64,112,120]:
   w.dist=distance
   for zoom in [2.4,4.35,10.]:
    w.reach=zoom
    w.update_lens()
-   assert(w.lens.visible==(distance>=48))
+   assert(w.lens.visible)
+   assert(w.lens.material_override.get_shader_parameter("range_m")<distance)
    if w.lens.visible:assert(is_equal_approx(w.lens.material_override.get_shader_parameter("focus_m"),zoom))
  w.reach=saved_reach
  w.update_lens()
@@ -291,6 +292,32 @@ func run():
  assert(w.orbit==-1 and w.hud.pinch_id==-1)
  w.zoom_distance=4.35
  print("PASS pinch zoom")
+ for reverse in [false,true]:
+  w.hud.reset()
+  w.zoom_distance=4.35
+  var points=[Vector2(470,441),Vector2(786,436)]
+  if reverse:points.reverse()
+  e.pressed=true
+  for i in 2:
+   e.index=i
+   e.position=points[i]
+   w.hud._input(e)
+  assert(w.hud.pinch_id==1 and w.joystick==-1)
+  drag.index=0
+  drag.position=points[0]+Vector2(105 if reverse else -105,0)
+  w.hud._input(drag)
+  assert(w.zoom_distance<3.4 and w.yaw==saved_yaw)
+  drag.position=points[0]+Vector2(-105 if reverse else 105,0)
+  w.hud._input(drag)
+  assert(w.zoom_distance>6. and w.yaw==saved_yaw)
+  e.pressed=false
+  for i in 2:
+   e.index=i
+   w.hud._input(e)
+  assert(w.orbit==-1 and w.hud.pinch_id==-1 and w.stick==Vector2.ZERO)
+ w.zoom_distance=4.35
+ e.position=Vector2(730,250)
+ print("PASS cross-screen pinch")
  e.index=8
  e.pressed=true
  w.hud._input(e)

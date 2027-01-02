@@ -1432,8 +1432,9 @@ func _process(dt):
   if hit>0 and hit<target and absf(focus.x+back.x*hit-wall.x)<2.54 and focus.y+back.y*hit<wall.y+5.:
    target=maxf(.72,hit)
  var inward=target<reach
- var eased=lerpf(reach,target,1.-exp(-step*(22. if inward else 7.)))
- reach=move_toward(reach,eased,step*(10. if inward else 5.))
+ var zooming=hud.pinch_id>=0
+ var eased=lerpf(reach,target,1.-exp(-step*(28. if zooming else 22. if inward else 7.)))
+ reach=move_toward(reach,eased,step*(23. if zooming else 10. if inward else 5.))
  cam.position=focus+back*reach
  local_rocks(cam.position)
  cam.position.y=maxf(cam.position.y,surface(cam.position)+.38)
@@ -2062,7 +2063,7 @@ func setup_lens():
  update_lens()
 
 func update_lens():
- lens.visible=dist>=48
- if lens.visible:
-  lens.material_override.set_shader_parameter("focus_m",reach)
-  lens.material_override.set_shader_parameter("radius",1.65 if dist>=112 else 1.15)
+ var mat=lens.material_override
+ mat.set_shader_parameter("focus_m",reach)
+ mat.set_shader_parameter("range_m",clampf(dist*.31,9.,31.))
+ mat.set_shader_parameter("radius",3.9 if dist>=112 else 3.1 if dist>=48 else 2.4)
