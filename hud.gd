@@ -10,6 +10,7 @@ var pinch_zoom=0.
 var web_pinch_callback
 var web_pinching=false
 var zoom_badge=0.
+var press_times={}
 
 func web_pinch(args):
  var mode=int(args[0])
@@ -159,8 +160,10 @@ func glass_texture():
  return glass_disc
 
 func medallion(p,r,tone,active=false):
+ var feedback=clampf((press_times.get(p,-1.)-w.t)*7.,0.,1.)
  draw_arc(p+Vector2(0,3),r,0,TAU,80,Color("06081b65"),5,true)
  draw_texture_rect(glass_texture(),Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2.),false)
+ if feedback>0.:draw_arc(p,r-4,0,TAU,64,Color(1.,1.,1.,feedback*.88),4.,true)
  if active:draw_circle(p,r-3,Color(tone,.23),true,-1,true)
  draw_arc(p,r-2,0,TAU,80,Color(tone,.32 if active else .14),10,true)
  draw_arc(p,r-2,0,TAU,80,tone,3.8 if active else 2.,true)
@@ -665,6 +668,7 @@ func _draw():
  label("Guardar y volver",a+Vector2(345,436),23,dark)
 var altitude_id=-1
 func reset():
+ press_times.clear()
  web_pinching=false
  joystick_can_pinch=false
  pinch_id=-1
@@ -691,7 +695,7 @@ func _input(e):
   if e.keycode==KEY_E:w.grip_requested=true
   if e.keycode==KEY_SPACE:w.jump_requested=true
   if e.keycode==KEY_SHIFT:w.dash_requested=true
- if web_pinching and (e is InputEventMagnifyGesture or e is InputEventScreenDrag or (e is InputEventScreenTouch and e.pressed)):return
+ if web_pinching and e is InputEventMagnifyGesture:return
  if e is InputEventMagnifyGesture and not open and pinch_id<0 and e.factor>0.:
   w.zoom_distance=clampf(w.zoom_distance/e.factor,1.65,10.)
   return
@@ -757,6 +761,10 @@ func _input(e):
    w.update_tiles()
   return
  if not drag:
+  for center in [action_center(0),action_center(1),grip_center(),kick_center(),block_center(),lock_center()]:
+   if p.distance_to(center)<=68.:
+    press_times[center]=w.t+.145
+    break
   if p.y<106 and p.x>size.x-right_pad-249:
    reset()
    open=true
@@ -790,6 +798,7 @@ func _input(e):
    w.pet.thrust=1. if p.distance_to(action_center(0))<=68 else -1.
   elif p.distance_to(action_center(0))<=68:w.jump_requested=true
   elif p.distance_to(action_center(1))<=68:w.dash_requested=true
+  elif web_pinching:return
   elif e is InputEventScreenTouch and pinch_id<0 and w.orbit>=0 and id!=w.orbit and (w.joystick>=0 or p.distance_to(Vector2(left_pad+165,size.y-bottom_pad-135))>92.):
    begin_pinch(id,p)
   elif e is InputEventScreenTouch and joystick_can_pinch and w.joystick>=0 and w.orbit<0 and id!=w.joystick and w.stick.length()<.14:
@@ -813,6 +822,7 @@ func _input(e):
   elif p.x>=size.x*.45 and w.orbit==-1:
    w.orbit=id
    last_orbit=p
+ elif web_pinching and id!=w.joystick:return
  elif pinch_id>=0 and (id==pinch_id or id==w.orbit):
   if id==pinch_id:pinch_point=p
   else:last_orbit=p

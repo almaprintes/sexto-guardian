@@ -49,6 +49,7 @@ body = """
    pair=null;safari=0;last=0;
   }
   function sample(e){
+   if(safari)finish();
    const rect=canvas.getBoundingClientRect();
    const touches=Array.from(e.touches);
    const live=new Map(touches.map(t=>[t.identifier,t]));
@@ -63,7 +64,7 @@ body = """
     const scale=Math.max(1280/rect.width,640/rect.height);
     const dx=(1-right-x)*rect.width*scale,dy=(1-bottom-y)*rect.height*scale;
     const joystick=Math.hypot((x-left)*rect.width*scale-165,dy-135)<92;
-    const buttons=[[123,142,68],[280,105,68],[135,292,68],[280,250,65],[422,105,59]].some(([u,v,r])=>Math.hypot(dx-u,dy-v)<r);
+    const buttons=[[123,142,68],[280,105,68],[135,292,68],[280,250,65],[422,105,59],[310,382,60]].some(([u,v,r])=>Math.hypot(dx-u,dy-v)<r);
     start.set(t.identifier,!joystick&&!buttons);
    }
    if(e.type==='touchcancel'){finish();return}
@@ -87,14 +88,18 @@ body = """
   for(const name of ['gesturestart','gesturechange','gestureend']){
    canvas.addEventListener(name,e=>{
     keepInGame(e);
-    if(pair||start.size>=2)return;
-    if(name==='gestureend'){finish();return}
+    // Never let Safari's parallel GestureEvents latch a control touch.
+    if(name==='gestureend'){if(safari)finish();return}
+    if(pair||start.size)return;
     if(!safari)notify(1);
     else if(e.scale>0)notify(2,e.scale/safari);
     safari=e.scale||1;
    },{passive:false,capture:true});
   }
-  window.addEventListener('blur',()=>{finish();start.clear()});
+  const resetTouches=()=>{finish();start.clear()};
+  window.addEventListener('blur',resetTouches);
+  window.addEventListener('pagehide',resetTouches);
+  document.addEventListener('visibilitychange',resetTouches);
  }
  function fit(){
   const v=window.visualViewport;

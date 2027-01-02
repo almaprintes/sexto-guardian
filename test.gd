@@ -327,6 +327,31 @@ func run():
  assert(not w.hud.web_pinching)
  w.zoom_distance=4.35
  print("PASS browser zoom bridge")
+ w.hud.web_pinch([1,1.])
+ e.index=7
+ e.pressed=true
+ e.position=w.hud.action_center(0)
+ w.hud._input(e)
+ assert(w.jump_requested)
+ w.jump_requested=false
+ e.position=w.hud.action_center(1)
+ w.hud._input(e)
+ assert(w.dash_requested)
+ w.dash_requested=false
+ for kick in [false,true]:
+  e.position=w.hud.kick_center() if kick else w.hud.grip_center()
+  w.hud._input(e)
+  assert(w.combat.queued.back()==kick)
+  w.combat.queued.clear()
+ e.position=w.hud.block_center()
+ w.hud._input(e)
+ assert(w.duel.defending)
+ e.pressed=false
+ w.hud._input(e)
+ assert(not w.duel.defending)
+ w.hud.web_pinch([0,1.])
+ e.position=Vector2(730,250)
+ print("PASS action priority during browser pinch")
  e.index=8
  e.pressed=true
  w.hud._input(e)
