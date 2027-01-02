@@ -88,7 +88,7 @@ void fragment(){
    float ridge=texture(detail_map,furrow).r;
    float split=1.-smoothstep(.285,.42,ridge);
    float edge=smoothstep(.55,.79,ridge);
-   c=mix(COLOR.rgb,vec3(.69,.46,.29),.35)*(.85+.28*max(a,0.));
+   c=mix(COLOR.rgb,vec3(.69,.46,.29),.18)*(.85+.28*max(a,0.));
    c*=1.+near_detail*(.39*edge-.44*split+.52*warp);
    float bark=texture(detail_map,coord*vec2(1.26,.66)+grain_fine*.023).g;
    c*=1.+near_detail*(.29*(bark-.5)-.12*(1.-smoothstep(.02,.07,abs(bark-.34))));

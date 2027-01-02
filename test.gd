@@ -137,6 +137,35 @@ func run():
  assert(w.meadow_detail.surface_get_array_len(0)==27+3*w.EXTRA_BLADES)
  print("PASS dense meadow and filtered canopy shadows")
  print("PASS wind foliage")
+ var forest_probe=w
+ var saved_stream=w.rng.state
+ var old_sources=w.route_art.sources.size()
+ var old_blocks=w.blocks.size()
+ var forms={}
+ for i in 20:
+  forest_probe.tree(i*4.,-5.,1.)
+  var tips=[]
+  for key in forest_probe.groups:
+   if key.y==3:
+    for spray in forest_probe.groups[key]:tips.append(spray[0].origin)
+  var surface=forest_probe.wood_cells.values()[0][0].commit()
+  var verts=surface.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  forms[verts.size()]=true
+  var ends=0
+  for v in verts:
+   for anchor in tips:
+    if v.distance_to(anchor)<.005:
+     ends+=1
+     break
+  var branches=(verts.size()-54)/39
+  assert(branches>=3 and branches<=7 and ends==9+branches*11)
+  forest_probe.groups.clear()
+  forest_probe.wood_cells.clear()
+ assert(forms.size()>=4)
+ w.rng.state=saved_stream
+ w.blocks.resize(old_blocks)
+ w.route_art.sources.resize(old_sources)
+ print("PASS tapered trees, anchored tips and varied branching ",forms.size())
  assert(w.plots.size()==25)
  var initial_plots=w.plots.values()
  var saved_plot_pos=w.hero.position

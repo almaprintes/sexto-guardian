@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.32
+# El sexto guardián 0.18.33
+Árboles con fustes curvos, raíces ensanchadas, ramas cónicas y follaje anclado.
 Pradera densa, corteza estriada y claros de sol en las sombras del bosque.
 Bosque mixto, sotobosque y pradera con detalle local reutilizable.
 Prioridad táctil de las acciones y liberación segura del zoom en Safari.

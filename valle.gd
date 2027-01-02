@@ -114,15 +114,13 @@ func meadow_mesh(dense=false):
  return st.commit()
 
 func batch():
+ finish_wood()
  var meadow=meadow_mesh()
  meadow_detail=meadow_mesh(true)
  meadow_material=mat(.66)
  meadow_material.set_shader_parameter("local_grass",true)
  var crown=preload("res://follaje.gd").mesh()
  var leaves=preload("res://follaje.gd").atlas()
- var timber=CylinderMesh.new()
- timber.height=1.
- timber.radial_segments=10
  var shade=ShaderMaterial.new()
  shade.shader=preload("res://hojas.gdshader")
  shade.set_shader_parameter("leaves",leaves)
@@ -139,7 +137,6 @@ func batch():
   mm.mesh=bloom if key.y==2 and key.x==2 else meshes[key.x]
   if key.y==2 and key.x==4:mm.mesh=meadow
   if key.y==3:mm.mesh=crown
-  if key.y==1 and key.x==1:mm.mesh=timber
   mm.instance_count=items.size()
   for i in items.size():
    mm.set_instance_transform(i,items[i][0])
@@ -198,6 +195,49 @@ const GROVES=[
  ["635f26","848631","adb844","d4cf64"],
  ["80302a","ac4326","ca642e","e99541"],
  ["355331","527434","809644","acbb60"]]
+# One indexed surface per forest cell, including the forks and tapered tips.
+var wood_cells={}
+func wood_path(cell,path,radii,tone,sides,phase):
+ if not wood_cells.has(cell):
+  var surface=SurfaceTool.new()
+  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+  wood_cells[cell]=[surface,0]
+ var entry=wood_cells[cell]
+ var st=entry[0]
+ var frame=Vector3.RIGHT
+ var length=0.
+ for k in path.size():
+  if k>0:length+=path[k].distance_to(path[k-1])
+  var axis=(path[mini(k+1,path.size()-1)]-path[maxi(k-1,0)]).normalized()
+  if absf(frame.dot(axis))>.96:frame=Vector3.BACK
+  frame=frame.slide(axis).normalized()
+  var across=axis.cross(frame)
+  var start=entry[1]
+  for j in sides+1:
+   var u=float(j)/sides
+   var angle=u*TAU
+   var radial=frame*cos(angle)+across*sin(angle)
+   var rib=1.+(.16 if k==0 else .058)*cos(angle*3.+phase+k*.28)
+   st.set_uv(Vector2(u,length*.29+phase))
+   st.set_color(tone)
+   st.set_normal(radial)
+   st.add_vertex(path[k]+radial*radii[k]*rib)
+   if k>0 and j<sides:
+    var a=start+j
+    var b=a-sides-1
+    for index in [b,a,b+1,b+1,a,a+1]:st.add_index(index)
+  entry[1]+=sides+1
+
+func finish_wood():
+ for cell in wood_cells:
+  var wood=MeshInstance3D.new()
+  wood.mesh=wood_cells[cell][0].commit()
+  wood.material_override=mat(0.,true)
+  wood.material_override.set_shader_parameter("finish",2)
+  add_child(wood)
+  tiles.append([wood,Vector3(cell.x*16+8,0,cell.y*16+8),1])
+ wood_cells.clear()
+
 func tree(x,z,h):
  if z< -68 and absf(x-road(-77)-8.)<7.:x+=15.
  var p=floor_at(Vector3(x,0,z))
@@ -213,20 +253,42 @@ func tree(x,z,h):
  var axis=Basis.from_euler(Vector3(tilt,heading,0)).y
  var trunk=axis*tall*h
  blocks.append([p+Vector3(axis.x,0,axis.z)*.78,radius+.035])
- piece(1,p+trunk*1.8,Vector3(radius*2,4.2*h*tall,radius*2),["674239","826452","553438","514039"][family],Vector3(tilt,heading,0),1)
- var hue=g.randf_range(-.025,.025)
- for i in 5:
-  var b=i*TAU/5+heading+g.randf_range(-.29,.29)
+ var cell=Vector2i(floori(x/16.),floori(z/16.))
+ var lateral=Vector3(cos(heading),0,-sin(heading))
+ var bend=lateral*h*[.56,.19,.82,.12][family]*g.randf_range(-1.,1.)
+ var fork=p+trunk*[1.78,2.1,1.58,2.25][family]+bend*.24
+ var shoulder=p+trunk*3.12+bend
+ var crown=p+trunk*[5.1,5.55,4.52,5.96][family]+bend*.48
+ var bark=Color(["865139","b39674","613225","594738"][family]).darkened(g.randf_range(0.,.16))
+ var phase=g.randf()*TAU
+ wood_path(cell,[p-trunk*.34,p+trunk*.14,p+trunk*.82-bend*.07,fork,shoulder,crown],
+  [radius*1.72,radius*1.3,radius,radius*.82,radius*.54,.003],bark,8,phase)
+ var count=[4,3,5,6][family]+g.randi_range(0,1)
+ var hue=g.randf_range(-.032,.032)
+ # Preserve the shared terrain random stream (15 old sprays, four draws each).
+ for i in 60:rng.randf()
+ for i in count:
+  var f=float(i)/count
+  var b=heading+i*2.39996+g.randf_range(-.34,.34)
   var q=Vector3(sin(b),0,cos(b))
-  var limb=trunk*1.52+q*1.52*h*width
-  piece(1,p+trunk*2.03+limb*.5,Vector3(radius*.83,limb.length(),radius*.83),"73453b",Vector3(atan2(Vector2(limb.x,limb.z).length(),limb.y),atan2(limb.x,limb.z),0),1)
-  for j in 3:
-   var y=rnd(3.2,4.6)+j*.5
-   var tone=Color(GROVES[family][clampi(int((y-3.1)*1.6),0,3)])
-   tone.h=fposmod(tone.h+hue,1.)
-   var spread=width*(1.-.24*j if family==3 else 1.)
-   piece(2,p+trunk*y+q*rnd(.65,2.3)*spread*h,Vector3(rnd(2.,3.8)*spread,rnd(1.1,2.1)*tall,2.6*spread)*h,tone,Vector3(0,b,0),3)
- piece(2,p+trunk*5.45,Vector3(3.6*width,2.*tall,3.8*width)*h,GROVES[family][3],Vector3(0,heading,0),3)
+  var side=Vector3(q.z,0,-q.x)
+  var spread=width*h*g.randf_range(1.48,2.45)*[1.,.8,1.15,1.-f*.67][family]
+  var joint_at=fork.lerp(shoulder,f)
+  var reach=q*spread
+  var end_y=[3.68+f,3.8+f*1.55,3.22+f*.79,3.05+f*2.26][family]+g.randf_range(-.29,.29)
+  var tip=p+trunk*end_y+bend*.7+reach
+  var elbow=joint_at.lerp(tip,.53)+side*g.randf_range(-.28,.28)*h+trunk*[.08,-.24,.24,-.31][family]
+  var girth=radius*g.randf_range(.43,.64)*(1.-f*.39)
+  var knuckle=elbow.lerp(tip,.59)+q*.16*h
+  wood_path(cell,[joint_at,elbow,knuckle,tip],[girth,girth*.66,girth*.32,.002],bark,5,b)
+  var tone=Color(GROVES[family][clampi(int(f*3.),0,2)])
+  tone.h=fposmod(tone.h+hue,1.)
+  var scale_leaf=Vector3(width,tall,width)*h
+  piece(2,tip,Vector3(2.85,1.92,2.61)*scale_leaf*g.randf_range(.85,1.22),tone,Vector3(.1,b,0),3)
+  var twig=tip.lerp(elbow,.22)+side*h*width*g.randf_range(.58,1.18)+trunk*.49
+  wood_path(cell,[elbow,twig.lerp(elbow,.42)+trunk*.14,twig],[girth*.52,girth*.27,.002],bark,4,b)
+  piece(2,twig,Vector3(2.22,1.54,2.15)*scale_leaf,tone.lightened(.11),Vector3(-.14,b+.72,0),3)
+ piece(2,crown,Vector3(3.35*width,2.28*tall,3.18*width)*h,GROVES[family][3],Vector3(0,heading,0),3)
  if g.randf()<.58:
   var patch=p+Vector3(cos(heading),0,sin(heading))*2.2
   for i in g.randi_range(3,6):
