@@ -9,6 +9,29 @@ func run():
  w.combat.roll_critical=func():return 99
  w.hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
  w.hud.size=Vector2(1280,640)
+ # The photo mode must never change gameplay or leave a stale camera.
+ var photo=w.photo
+ photo.size=Vector2(1280,640)
+ var old_camera=w.cam.global_transform
+ var old_fov=w.cam.fov
+ var old_pos=w.hero.position
+ var old_t=w.t
+ var old_life=w.duel.life
+ photo.enter()
+ assert(photo.active and not w.hud.visible and photo.visible)
+ w._process(.1)
+ assert(w.t==old_t and w.hero.position==old_pos and w.duel.life==old_life)
+ photo.zoom(1.3)
+ assert(w.cam.fov<old_fov)
+ photo.angle+=.45
+ photo.frame_camera()
+ assert(not w.cam.global_transform.is_equal_approx(old_camera))
+ photo.actor_visible=false
+ w.hero.hide()
+ photo.leave()
+ assert(w.hud.visible and not photo.active and w.hero.visible)
+ assert(w.cam.global_transform.is_equal_approx(old_camera) and is_equal_approx(w.cam.fov,old_fov))
+ print("PASS photo mode")
  var merged=w.hero.find_child("RosaAstral",true,false)
  assert(merged.mesh.get_surface_count()==1 and merged.mesh.surface_get_array_len(0)>100)
  assert(w.hero.find_children("Borcegui","",true,false).size()==2)

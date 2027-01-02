@@ -14,6 +14,11 @@ var press_times={}
 
 func web_pinch(args):
  var mode=int(args[0])
+ if is_instance_valid(w.photo) and w.photo.active:
+  web_pinching=mode!=0
+  if mode==1:w.photo.drag_id=-1
+  if mode==2:w.photo.zoom(float(args[1]))
+  return
  if mode==0 or open or portrait():
   web_pinching=false
   return
@@ -51,7 +56,10 @@ func portrait():
  return size.x<=size.y
 func update_layout():
  numbers.clear()
- reset()
+ if is_instance_valid(w.photo) and w.photo.active:
+  w.photo.drag_id=-1
+  web_pinching=false
+ else:reset()
  refresh_insets=.9
  read_insets()
 func read_insets():
@@ -545,6 +553,9 @@ func loot_marker(at,gem):
  draw_colored_polygon(PackedVector2Array([Vector2(-7,21),Vector2(7,21),Vector2(0,30)]),edge)
  draw_set_transform(Vector2.ZERO)
 
+func photo_center():
+ return Vector2(size.x-right_pad-99,137)
+
 func _draw():
  if portrait():
   box(Vector2(32,40),Vector2(620,72),dark)
@@ -578,6 +589,12 @@ func _draw():
   var dir=Vector2.from_angle(i*PI/4.)
   draw_line(settings+dir*13,settings+dir*19,gold,5,true)
  facet(settings-Vector2(141,24),Vector2(103,48),Color("142446cb"),Color("10162cca"),Color("c4d2ec70"))
+ if not open:
+  var pc=photo_center()
+  medallion(pc,26,gold)
+  draw_rect(Rect2(pc-Vector2(13,9),Vector2(26,18)),gold,false,2.,true)
+  draw_rect(Rect2(pc-Vector2(6,13),Vector2(12,4)),gold,true)
+  draw_arc(pc,5,0,TAU,24,gold,2.,true)
  centered("%d FPS"%w.fps,settings-Vector2(90,9),16,Color.WHITE)
  centered(("Auto " if w.auto_mode else "")+str(w.dist)+" m",settings-Vector2(90,-10),14,gold)
  var center=origin if w.joystick!=-1 else Vector2(left_pad+165,size.y-bottom_pad-135)
@@ -681,8 +698,17 @@ func reset():
  w.stick=Vector2.ZERO
  slider=-1
 func _notification(what):
- if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():reset()
+ if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+  if is_instance_valid(w.photo) and w.photo.active:
+   w.photo.drag_id=-1
+   web_pinching=false
+  else:reset()
 func _input(e):
+ if is_instance_valid(w.photo) and w.photo.active:return
+ if not open and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_P:
+  w.photo.enter()
+  get_viewport().set_input_as_handled()
+  return
  if w.pet.flying and e is InputEventKey and e.keycode in [KEY_SPACE,KEY_SHIFT]:
   w.pet.thrust=(1. if e.keycode==KEY_SPACE else -1.) if e.pressed else 0.
   return
@@ -761,6 +787,10 @@ func _input(e):
    w.update_tiles()
   return
  if not drag:
+  if p.distance_to(photo_center())<=30.:
+   w.photo.enter()
+   get_viewport().set_input_as_handled()
+   return
   for center in [action_center(0),action_center(1),grip_center(),kick_center(),block_center(),lock_center()]:
    if p.distance_to(center)<=68.:
     press_times[center]=w.t+.145

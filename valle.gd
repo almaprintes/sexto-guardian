@@ -27,6 +27,7 @@ var stick=Vector2.ZERO
 var joystick=-1
 var orbit=-1
 var hud
+var photo
 var growth=preload("res://progresion.gd").new()
 var duel=preload("res://duelo.gd").new()
 var combat=preload("res://combate.gd").new()
@@ -1565,6 +1566,8 @@ func _ready():
    RenderingServer.frame_post_draw.connect(announce_first_frame,CONNECT_ONE_SHOT)
  hud=preload("res://hud.gd").new()
  add_child(hud)
+ photo=preload("res://foto.gd").new()
+ add_child(photo)
  update_tiles()
 func update_tiles():
  update_meadow()
@@ -1595,6 +1598,7 @@ func benchmark(rate):
   low=0
   update_tiles()
 func _process(dt):
+ if photo.active:return
  if hud.portrait():return
  frames+=1
  timer+=dt

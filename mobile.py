@@ -88,6 +88,33 @@ body = """
     safari=e.scale||1;
    },{passive:false,capture:true});
   }
+  window.guardianShowPhoto=(base64,filename)=>{
+   const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+   const file=new File([bytes],filename,{type:"image/png"});
+   const url=URL.createObjectURL(file);
+   const panel=document.createElement("div");
+   panel.setAttribute("role","dialog");
+   panel.setAttribute("aria-label","Foto de Aetheria");
+   panel.style.cssText="position:fixed;inset:0;z-index:1000;background:#080e20f8;color:#fff4d8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;box-sizing:border-box;font:600 14px system-ui";
+   const img=document.createElement("img");
+   img.src=url;img.alt="Captura de Aetheria";img.style.cssText="max-width:96%;max-height:calc(100% - 60px);min-height:0;object-fit:contain;touch-action:auto";
+   const bar=document.createElement("div");
+   bar.style.cssText="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap";
+   const btn=(label,action)=>{
+    const b=document.createElement("button");b.type="button";b.textContent=label;
+    b.style.cssText="padding:10px 18px;font:inherit;background:#18263f;color:#fff4d8;border:1px solid #d5b879;border-radius:12px;cursor:pointer";
+    b.addEventListener("click",action);bar.append(b);return b;
+   };
+   const msg=document.createElement("span");
+   const download=()=>{const a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();msg.textContent="PNG listo para guardar en Archivos"};
+   btn("Volver",()=>{panel.remove();URL.revokeObjectURL(url);canvas.focus()});
+   btn("Guardar PNG",download);
+   if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]})))btn("Compartir",async()=>{
+    try{await navigator.share({files:[file],title:"Aetheria · El sexto guardián"});msg.textContent=""}
+    catch(e){if(e.name!=="AbortError")msg.textContent="Usa Guardar PNG para compartir desde Archivos"}
+   });
+   panel.append(img,bar,msg);document.body.append(panel);
+  };
   const resetTouches=()=>{finish();start.clear()};
   window.addEventListener('blur',resetTouches);
   window.addEventListener('pagehide',resetTouches);

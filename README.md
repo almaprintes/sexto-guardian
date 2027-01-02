@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.36
+# El sexto guardián 0.18.37
+Modo foto: toca la cámara bajo el engranaje (P en ordenador). La imagen se captura sin HUD; encuadra, acerca, desplaza, activa o desactiva personaje, guía y firma. Guarda el PNG localmente o usa Compartir si el navegador lo permite. Salir recupera la cámara y la partida.
 Selección de los cinco guardianes antes de iniciar la partida. Se recuerda la última elección.
 Apertura horizontal inmediata con animación de Godot, icono de Aetheria y progreso de descarga.
 Luz volumétrica bajo el follaje y cuatro variantes articuladas con texturas de las vistas originales.
