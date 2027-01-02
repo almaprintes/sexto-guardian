@@ -36,6 +36,10 @@ func run():
  assert(bones.get_bone_count()==13 and actor.drivers.size()==13)
  var model=bones.get_node("Body")
  assert(model.skin.get_bind_count()==13 and model.mesh.get_surface_count()==2)
+ var paint=model.mesh.surface_get_material(0).get_shader_parameter("paint")
+ assert(paint.get_width()==800 and paint.get_height()==690)
+ for slot in w.starter:
+  for item in slot:assert(item.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV].size()>0)
  var blended=0
  for surface in 2:
   var data=model.mesh.surface_get_arrays(surface)

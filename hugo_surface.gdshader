@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
 uniform int surface_kind=0;
 varying vec3 local_p;
 void vertex(){local_p=VERTEX;}
@@ -8,7 +9,7 @@ void fragment(){
  float facing=abs(dot(n,VIEW));
  float grazing=1.0-smoothstep(0.02,0.22,facing);
  float rim=pow(1.0-facing,3.0)*max(0.0,n.y-0.42*n.x);
- vec3 tint=COLOR.rgb;
+ vec3 tint=texture(paint,UV).rgb;
  ROUGHNESS=0.84;
  SPECULAR=0.18;
  EMISSION=vec3(0.0);

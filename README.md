@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.22
+# El sexto guardián 0.18.23
+Hugo · Nueva geometría trazada desde las tres vistas, atlas de vestuario, guantes y botas propios.
 Hugo · Malla con 13 huesos y pesos de deformación en hugo.scn. El equipo conserva sus anclajes.
 Hugo · Rostro continuo, luz diferenciada por material, rizos y pliegues suavizados.
 Hugo · Piernas articuladas más largas, hombros más estrechos, rostro y rizos revisados. Faldones independientes y faja con inercia.

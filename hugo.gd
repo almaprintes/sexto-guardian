@@ -1,6 +1,6 @@
 extends RefCounted
 var hidden=[]
-var saved=[]
+var default_gear=[]
 var neck
 var boot_laces=[]
 var tails=[]
@@ -20,10 +20,14 @@ func prepare(g,on):
     for obj in bone.get_children():
      if obj is MeshInstance3D and not obj in w.starter[0] and not obj in w.starter[1]:hidden.append(obj)
   for n in g.face.get_children():
+   if n is MeshInstance3D and is_equal_approx(absf(n.position.x),.222):hidden.append(n)
    if n is MeshInstance3D and n.material_override is ShaderMaterial:hidden.append(n)
-  for slot in w.starter:
-   for n in slot:saved.append([n,n.scale])
+  default_gear=w.starter.duplicate(true)
+ w.starter=default_gear.duplicate(true)
+ for slot in 2:
+  for n in w.starter[slot]:n.visible=not on and w.fitted[slot]<0
  for n in hidden:n.visible=not on
+ neck.visible=not on
  neck.scale=Vector3(.121,.148,.135) if on else Vector3(.187,.147,.178)
  boot_laces.clear()
  tails.clear()
@@ -54,14 +58,20 @@ func prepare(g,on):
  oval.rings=12
  for pair in rounded:pair[0].mesh=oval if on else pair[1]
  for b in rig.brows:
-  b.scale=Vector3(.119,.017,.013) if on else Vector3(.136,.022,.021)
-  b.position.z=-.199 if on else -.206
+  b.scale=Vector3(.104,.014,.013) if on else Vector3(.136,.022,.021)
+  b.position.z=-.177 if on else -.206
  w.portrait_rig.soft=on
  w.portrait_rig.nose.visible=not on
- for eye in w.portrait_rig.eyes:eye.position.z=-.19 if on else -.204
- for pair in saved:pair[0].scale=pair[1]*(Vector3(.695,.96,.695) if on and pair[0] in w.starter[0] else Vector3(.8,1.,.92) if on else Vector3.ONE)
+ for eye in w.portrait_rig.eyes:
+  eye.position.z=-.17 if on else -.204
+  eye.position.y=1.603 if on else 1.548
+ for pair in rounded:
+  if pair[0].get_parent()==g.face and absf(pair[0].position.x)>.19:pair[0].visible=not on
+ for lip in rig.mouth:
+  lip.position.z=-.18 if on else -.211
+  lip.position.y=1.485 if on else 1.457
  for l in w.limbs:l[2].position.x=l[3]*(.182 if on else .275)
- for eye in w.portrait_rig.eyes:eye.scale.x=.85 if on else 1.
+ for eye in w.portrait_rig.eyes:eye.scale.x=.76 if on else 1.
  if on:w.head.scale=Vector3(.513,.529,.534)
 
 const MODEL=preload("res://hugo.scn")
@@ -74,15 +84,22 @@ func build(g):
  skeleton=MODEL.instantiate()
  g.node(w.hero).add_child(skeleton)
  g.curls=g.node(g.face)
- skeleton.get_node("Hair").reparent(g.curls,false)
+ var locks=skeleton.get_node("Hair")
+ locks.material_override=locks.mesh.surface_get_material(0)
+ locks.reparent(g.curls,false)
+ w.starter=[[],[]]
  for i in 2:
   var hem=g.node(g.chest)
   hem.position.y=.956
   tails.append(hem)
-  var lace=skeleton.get_node("LaceL" if i==0 else "LaceR")
-  lace.reparent(g.node(w.limbs[i][1]),false)
-  lace.visible=w.fitted[1]<0
-  boot_laces.append(lace)
+  for key in ["Hand","Cuff","Thumb","Lace","Foot","Sole"]:
+   var piece=skeleton.get_node(key+("L" if i==0 else "R"))
+   var slot=0 if key in ["Hand","Cuff","Thumb"] else 1
+   var joint=5 if slot==0 else 1 if key=="Lace" else 4
+   piece.reparent(g.node(w.limbs[i][joint]),false)
+   piece.visible=w.fitted[slot]<0
+   w.starter[slot].append(piece)
+   if key=="Lace":boot_laces.append(piece)
  g.fall=g.node(g.chest)
  g.fall.position.y=.98
  drivers=[w.torso,w.head,tails[0],tails[1],w.joint(g.fall,Vector3.ZERO)]
@@ -111,8 +128,8 @@ func move(g,t,speed):
   var stride=g.w.limbs[i][0].rotation.x-g.w.torso.rotation.x
   tails[i].rotation.x=-swing*.21+clampf(stride*.76,-.88,.84)
   var flare=clampf(absf(stride)*.8,0.,1.)
-  tails[i].position=Vector3((2*i-1)*.025*flare,.956,.047*flare+.009*speed)
-  tails[i].rotation.z=(2*i-1)*(.012+.095*speed)+.012*sin(t*3.+i)
+  tails[i].position=Vector3((2*i-1)*.012*flare,.956,.027*flare+.009*speed)
+  tails[i].rotation.z=(2*i-1)*(.012+.044*speed)+.012*sin(t*3.+i)
  g.fall.rotation.x=clampf(g.w.limbs[0][0].rotation.x*.38,0.,.49)-swing*.19
  g.fall.rotation.z=.035*sin(t*2.3)-.19*swing
  g.curls.position.y=.003*sin(t*2.6)+.012*speed*sin(t*15.)
