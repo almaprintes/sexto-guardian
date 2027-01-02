@@ -1560,7 +1560,9 @@ func _ready():
   auto_mode=cfg.get_value("video","auto",true)
   dist=clampi(cfg.get_value("video","metros",64),24,120)
  if OS.has_feature("web"):
-  RenderingServer.frame_post_draw.connect(announce_first_frame,CONNECT_ONE_SHOT)
+  if JavaScriptBridge.eval("typeof window.parent.guardianReady === 'function'",true):
+   process_mode=Node.PROCESS_MODE_DISABLED
+   RenderingServer.frame_post_draw.connect(announce_first_frame,CONNECT_ONE_SHOT)
  hud=preload("res://hud.gd").new()
  add_child(hud)
  update_tiles()
@@ -2304,5 +2306,24 @@ func update_lens():
  mat.set_shader_parameter("range_m",clampf(dist*.31,9.,31.))
  mat.set_shader_parameter("radius",3.9 if dist>=112 else 3.1 if dist>=48 else 2.4)
 
+var start_callback
 func announce_first_frame():
- JavaScriptBridge.eval("window.parent.guardianReady?.()",true)
+ start_callback=JavaScriptBridge.create_callback(request_guardian)
+ var browser=JavaScriptBridge.get_interface("window")
+ browser.startGuardian=start_callback
+ JavaScriptBridge.eval("window.parent.guardianReady(%d)"%wardrobe.index,true)
+
+func request_guardian(args):
+ if args.size()==1:enter_guardian.call_deferred(int(args[0]))
+
+func enter_guardian(id):
+ if process_mode!=Node.PROCESS_MODE_DISABLED or id<1 or id>5:return
+ if wardrobe.index!=id:wardrobe.select(id)
+ wardrobe.hugo.sync(self)
+ save()
+ process_mode=Node.PROCESS_MODE_INHERIT
+ if OS.has_feature("web"):
+  RenderingServer.frame_post_draw.connect(entered_guardian,CONNECT_ONE_SHOT)
+
+func entered_guardian():
+ JavaScriptBridge.eval("window.parent.guardianEntered?.()",true)

@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.35
+# El sexto guardián 0.18.36
+Selección de los cinco guardianes antes de iniciar la partida. Se recuerda la última elección.
 Apertura horizontal inmediata con animación de Godot, icono de Aetheria y progreso de descarga.
 Luz volumétrica bajo el follaje y cuatro variantes articuladas con texturas de las vistas originales.
 Árboles con fustes curvos, raíces ensanchadas, ramas cónicas y follaje anclado.

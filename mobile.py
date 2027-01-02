@@ -123,8 +123,11 @@ assert html.count('statusProgress.value = current;')==1 and 'function displayFai
 html=html.replace('statusProgress.value = current;', 'parent.guardianProgress?.(current,total); statusProgress.value = current;')
 html=html.replace('function displayFailureNotice(err) {','function displayFailureNotice(err) { parent.guardianFailure?.();')
 html=html.replace('<script src="'+page.stem+'.js"', '<script onerror="parent.guardianRetry?.()" src="'+page.stem+'.js"')
-html=html.replace('statusOverlay.remove();','statusOverlay.remove(); setTimeout(()=>parent.guardianReady?.(),15000);')
+html=html.replace('statusOverlay.remove();','statusOverlay.remove(); setTimeout(()=>{if(!window.startGuardian)parent.guardianRetry?.()},15000);')
 page.with_suffix('.play.html').write_text(html.replace('</head>',head+'</head>').replace('</body>',body+'</body>'))
+for slot in range(1,6):
+    portrait=Path(__file__).parent/'.portada'/f'retrato{slot}.webp'
+    page.with_name(f'{page.stem}-{slot}.webp').write_bytes(portrait.read_bytes())
 page.write_text(Path(__file__).with_name('apertura.html').read_text().replace('@BUILD@',page.stem))
 manifest = dict(name='El sexto guardián',short_name='Aetheria',id='./',start_url='./',scope='./',
                 display='standalone',orientation='landscape',theme_color='#101831',background_color='#101831',
