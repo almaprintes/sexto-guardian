@@ -20,6 +20,7 @@ func run():
  print("PASS body and scaling")
  for style in [1,2,3,4,5,0,1]:
   w.wardrobe.select(style)
+  assert(w.portrait_rig.nose.visible==(style!=1))
   assert(w.wardrobe.original[0].visible==(style==0))
   if style:assert(w.wardrobe.fall.get_child_count()==1 and w.wardrobe.curls.get_child_count()==1)
  print("PASS five guardians")
@@ -31,6 +32,8 @@ func run():
  for limb in w.limbs:assert(absf(limb[2].position.x)<.19 and is_equal_approx(limb[4].position.y,-w.leg_segment))
  print("PASS Hugo proportions and tailoring")
  var rig=w.portrait_rig
+ assert(not rig.nose.visible and rig.eyes[0].get_child(0).mesh is SphereMesh)
+ assert(w.wardrobe.curls.get_child(0).material_override.get_shader_parameter("surface_kind")==2)
  assert(rig.eyes.size()==2 and w.head.scale.x<.9)
  rig.pose(3.1,.1,0.,0.,0.)
  assert(rig.eyes[0].scale.y<.1)

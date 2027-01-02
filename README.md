@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.20
+# El sexto guardián 0.18.21
+Hugo · Rostro continuo, luz diferenciada por material, rizos y pliegues suavizados.
 Hugo · Piernas articuladas más largas, hombros más estrechos, rostro y rizos revisados. Faldones independientes y faja con inercia.
 Hugo · Versión tridimensional con rizos trazados por mechones, chaqueta con capucha, bandolera, faja, pantalones plegados y sable. Conserva los anclajes del equipo y las expresiones.
 En Gráficos, toca Personaje para alternar entre el guardián original y los cinco aspectos familiares. La elección se guarda con los ajustes.

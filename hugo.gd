@@ -12,6 +12,8 @@ var saved=[]
 var neck
 var boot_laces=[]
 var tails=[]
+var rounded=[]
+var neck_original
 var swing=0.
 var rate=0.
 var last_time=0.
@@ -41,7 +43,28 @@ func prepare(g,on):
   l[1].position.y=-w.leg_segment
   l[4].position.y=-w.leg_segment
   l[0].position.y=.08+2.*w.leg_segment
+ var rig=w.portrait_rig
+ if rounded.is_empty():
+  neck_original=neck.mesh
+  for part in g.face.get_children():
+   if part is MeshInstance3D and is_equal_approx(absf(part.position.x),.208):rounded.append([part,part.mesh])
+  for eye in rig.eyes:
+   for part in eye.get_children():rounded.append([part,part.mesh])
+  for part in rig.mouth+rig.brows:rounded.append([part,part.mesh])
+ neck.mesh=neck_original.duplicate() if on else neck_original
+ if on:neck.mesh.radial_segments=32
+ var oval=SphereMesh.new()
+ oval.radius=.5
+ oval.height=1.
+ oval.radial_segments=24
+ oval.rings=12
+ for pair in rounded:pair[0].mesh=oval if on else pair[1]
+ for b in rig.brows:
+  b.scale=Vector3(.119,.017,.013) if on else Vector3(.136,.022,.021)
+  b.position.z=-.199 if on else -.206
  w.portrait_rig.soft=on
+ w.portrait_rig.nose.visible=not on
+ for eye in w.portrait_rig.eyes:eye.position.z=-.19 if on else -.204
  for pair in saved:pair[0].scale=pair[1]*(Vector3(.695,.96,.695) if on and pair[0] in w.starter[0] else Vector3(.8,1.,.92) if on else Vector3.ONE)
  for l in w.limbs:l[2].position.x=l[3]*(.182 if on else .275)
  for eye in w.portrait_rig.eyes:eye.scale.x=.85 if on else 1.
@@ -58,7 +81,8 @@ func finish(parent,title):
  mesh.name=title
  mesh.mesh=st.commit()
  var mat=ShaderMaterial.new()
- mat.shader=preload("res://tinta.gdshader")
+ mat.shader=preload("res://hugo_surface.gdshader")
+ mat.set_shader_parameter("surface_kind",1 if title in ["Mandíbula","Antebrazo"] else 2 if title=="Rizos" else 0)
  mesh.material_override=mat
  parent.add_child(mesh)
  return mesh
@@ -76,15 +100,30 @@ func quad(a,b,c,d,col):
 # Rings with independent diagonal pleats. The final field shifts the centre in depth.
 func profile(rows,fold=.0,count=20):
  var prev=[]
+ var sections=[]
+ for i in rows.size():
+  if i and fold>.035:
+   var a=rows[maxi(0,i-2)]
+   var b=rows[i-1]
+   var c=rows[i]
+   var d=rows[mini(i+1,rows.size()-1)]
+   for t in [.333,.667]:
+    var mid=[lerpf(b[0],c[0],t),0.,0.,c[3]]
+    for axis in [1,2]:mid[axis]=maxf(.001,cubic_interpolate(b[axis],c[axis],a[axis],d[axis],t))
+    sections.append(mid)
+  sections.append(rows[i])
+ rows=sections
+ if fold>.035:count=32
  for j in rows.size():
   var row=rows[j]
   var ring=[]
   for k in count:
    var a=TAU*k/count
-   var ripple=sin(5.*a+j*.84)*.55+.45*cos(a*8.-j*.59)
+   var phase=j/3. if fold>.035 else float(j)
+   var ripple=sin(5.*a+phase*.84)*.55+.45*cos(a*8.-phase*.59)
    var amp=fold if j>0 and j<rows.size()-1 else 0.
    var f=1.+amp*ripple
-   ring.append(Vector3(sin(a)*row[1]*f,row[0]+amp*.12*sin(2.*a+j*1.7),cos(a)*row[2]*f+(row[4] if row.size()>4 else 0.)))
+   ring.append(Vector3(sin(a)*row[1]*f,row[0]+amp*.12*sin(2.*a+phase*1.7),cos(a)*row[2]*f+(row[4] if row.size()>4 else 0.)))
   if j:
    for k in count:
     var m=(k+1)%count
@@ -116,16 +155,56 @@ func line(a,b,r,c):tube([a,b],r,c,5)
 func patch(x,y,z,dx,dy,c):
  quad(Vector3(x-dx,y-dy,z),Vector3(x+dx,y-dy,z),Vector3(x+dx,y+dy,z),Vector3(x-dx,y+dy,z),Color(c))
 
+func bump(x,y,dx,dy):
+ return exp(-x*x/(dx*dx)-y*y/(dy*dy))
+
+# Cross sections from chin to crown: width, anterior depth and posterior depth.
+func sculpt(g):
+ var rows=[Vector4(1.351,.014,.134,.103),Vector4(1.364,.069,.17,.07),Vector4(1.398,.131,.188,-.033),Vector4(1.449,.173,.198,-.124),Vector4(1.506,.197,.202,-.182),Vector4(1.553,.205,.211,-.206),Vector4(1.607,.21,.217,-.221),Vector4(1.698,.204,.201,-.22),Vector4(1.774,.145,.143,-.163),Vector4(1.81,.004,.004,-.004)]
+ var prev=[]
+ var old_colors=[]
+ for j in 55:
+  var i=mini(j/6,rows.size()-2)
+  var p=rows[i].cubic_interpolate(rows[i+1],rows[maxi(i-1,0)],rows[mini(i+2,rows.size()-1)],j/6.-i)
+  var ring=[]
+  var colors=[]
+  for k in 72:
+   var a=PI*(k-36)/36.
+   var x=p.y*sin(a)
+   var y=p.x
+   var z=-(p.z+p.w)*.5-(p.z-p.w)*.5*cos(a)
+   var u=absf(x)
+   var c=Color(skin)
+   if cos(a)>0.:
+    var cheek=bump(u-.115,y-1.507,.057,.032)
+    var socket=bump(u-.087,y-1.547,.06,.021)
+    var lip=bump(x,y-1.454,.046,.013)
+    var bridge=bump(x,y-1.535,.023,.058)
+    var tip=bump(x,y-1.501,.027,.018)
+    var wing=bump(u-.022,y-1.495,.014,.01)
+    z-=.023*bridge+.034*tip+.014*wing+.015*cheek+.012*lip+.012*bump(x,y-1.407,.053,.024)+.011*bump(u-.084,y-1.591,.068,.018)-.008*socket
+    c=c.lerp(Color("da795e"),.42*cheek+.23*tip).lerp(Color("ac5849"),.44*socket+.54*lip+.65*bump(u-.017,y-1.489,.009,.005))
+    c=c.lerp(Color("ac654a"),.29*smoothstep(1.604,1.672,y)+.24*(1.-cos(a)))
+   ring.append(Vector3(x,y,z))
+   colors.append(c)
+  if j:
+   for k in 72:
+    var m=(k+1)%72
+    for v in [k,m+72,k+72,m+72,k,m]:
+     st.set_color(colors[v-72] if v>=72 else old_colors[v])
+     st.add_vertex(ring[v-72] if v>=72 else prev[v])
+  prev=ring
+  old_colors=colors
+ for s in [-1,1]:
+  tube([Vector3(s*.013,1.491,-.236),Vector3(s*.02,1.492,-.233),Vector3(s*.026,1.493,-.227)],.0026,"8c4837",6,true)
+  tube([Vector3(s*.002,1.447,-.211),Vector3(s*.018,1.448,-.209),Vector3(s*.036,1.453,-.201)],.0027,"ffb18b",6,true)
+ line(Vector3(-.018,1.421,-.207),Vector3(-.014,1.421,-.207),.004,"593435")
+ finish(g.node(g.face),"Mandíbula")
+
 func build(g):
  var w=g.w
  begin()
- profile([[1.352,.041,.052,skin,-.09],[1.381,.099,.124,skin,-.07],[1.414,.151,.164,skin,-.042],[1.477,.185,.199,skin,-.018],[1.53,.207,.206,skin,-.006],[1.589,.212,.211,skin],[1.667,.206,.208,skin],[1.76,.152,.156,skin],[1.8,.002,.003,skin]],0.,36)
- for s in [-1,1]:
-  tube([Vector3(s*.032,1.554,-.231),Vector3(s*.084,1.573,-.237),Vector3(s*.139,1.567,-.207),Vector3(s*.164,1.58,-.19)],.008,"321e23",5,true)
-  line(Vector3(s*.04,1.535,-.225),Vector3(s*.126,1.53,-.216),.003,"b86850")
- tri(Vector3(.021,1.496,-.239),Vector3(-.019,1.495,-.239),Vector3(0,1.549,-.221),Color("c97b59"))
- line(Vector3(-.017,1.421,-.215),Vector3(-.012,1.421,-.215),.005,"4c2827")
- finish(g.node(g.face),"Mandíbula")
+ sculpt(g)
  g.curls=g.node(g.face)
  begin()
  profile([[1.42,.106,.08,"22151b",.107],[1.49,.182,.123,"1e131c",.092],[1.574,.211,.178,"271820",.066],[1.67,.224,.24,"24151e",.008],[1.754,.219,.225,"251419"],[1.818,.153,.177,"1d121a"],[1.86,.003,.003,"271820"]],.018)
@@ -141,16 +220,16 @@ func build(g):
   var pts=[]
   var light=[]
   var span=rng.randf_range(.034,.074)
-  var winding=rng.randf_range(4.3,6.6)
+  var winding=rng.randf_range(3.6,5.9)
   var tilt=rng.randf_range(-.48,.48)
   for k in 13:
    var f=k/12.
    var b=f*winding-.95+tilt
-   var point=origin+across*(cos(b)*span+.058*(f-.5))+Vector3.UP*(sin(b)*span-.019*f)+outside*(.048*f)
+   var point=origin+across*(cos(b)*span+.058*(f-.5))+Vector3.UP*(sin(b)*span-.019*f)+outside*(.048*f+.011*sin(b*1.6))
    pts.append(point)
    if k>=2 and k<=8:light.append(point+(.024-.016*f*f)*(outside*.77+Vector3.UP*.66))
   tube(pts,.021 if j%3 else .029,["241620","321d22","1c131c","41262a"][j%4],7,true)
-  if j%3:tube(light,.004,"b47851" if j%5==1 else "623832",4,true)
+  if j%3:tube(light,.0028,"9f6245" if j%5==1 else "623832",4,true)
  for j in 8:
   var x=(j-3.5)*.047
   var path=[]
@@ -179,16 +258,16 @@ func jacket(g):
   var coat=st
   begin()
   var last=[]
-  for j in 5:
-   var f=[0.,.71,.89,.95,1.][j]
+  for j in 8:
+   var f=[0.,.18,.36,.55,.71,.89,.95,1.][j]
    var row=[]
    for k in 15:
     var a=.04+k*.176
     var hem=.574+.171*exp(-k*.86)+.09*sin(a)+.022*cos(4.*a)
     var x=s*(sin(a)*(.167+.091*f)+.035*f*exp(-k*.7))
-    var z=cos(a)*(.151+.07*f)+.013*sin(a*6.)*f
+    var z=cos(a)*(.151+.07*f)+.017*sin(a*6.+f)*f+.009*sin(PI*f)*cos(3.*a)
     row.append(Vector3(x,lerpf(.956,hem,f)-.956,z))
-    if k and j:quad(last[k-1],row[k-1],row[k],last[k],Color([cloth,cloth,ice if k in [3,5,10,11] else cloth,gold,dark][j]))
+    if k and j:quad(last[k-1],row[k-1],row[k],last[k],Color([cloth,cloth,cloth,cloth,cloth,ice if k in [3,5,10,11] else cloth,gold,dark][j]))
    last=row
   var panel=finish(g.node(g.chest),"Faldón")
   panel.position.y=.956
@@ -212,8 +291,8 @@ func jacket(g):
  for j in 18:
   var a=TAU*j/18.
   if j%9==2:continue
-  patch(.071*cos(a),1.117+.071*sin(a),.179,.009,.009,gold)
- for s in [-1,1]:line(Vector3(0,1.114,.188),Vector3(s*.074,1.114+s*.092,.189),.016,gold)
+  patch(.071*cos(a),1.117+.071*sin(a),.144+.009*sin(a)-.01*pow(cos(a),2.),.009,.009,gold)
+ for s in [-1,1]:line(Vector3(0,1.114,.146),Vector3(s*.074,1.114+s*.092,.136+s*.009),.009,gold)
  finish(root,"Chaqueta").scale.x=.878
  g.fall=g.node(g.chest)
  begin()
@@ -221,7 +300,7 @@ func jacket(g):
   var a=Vector3(-.086,.0,-.165)
   var b=Vector3(-.138+.084*k,-.416+.09*k,-.203)
   var e=Vector3(.048,.019,0)
-  var m=a.lerp(b,.6)-Vector3.BACK*.024
+  var m=a.lerp(b,.6)-Vector3.BACK*.008
   quad(a-e,a+e,m+e,m-e,Color(blue if k==0 else "1a275e"))
   quad(m-e,m+e,b+e,b-e,Color(blue if k==0 else "1a275e"))
   line(m-e,b-e,.004,dark)
