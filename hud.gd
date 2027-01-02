@@ -7,6 +7,28 @@ var joystick_can_pinch=false
 var pinch_span=0.
 var pinch_zoom=0.
 
+var web_pinch_callback
+var web_pinching=false
+var zoom_badge=0.
+
+func web_pinch(args):
+ var mode=int(args[0])
+ if mode==0 or open or portrait():
+  web_pinching=false
+  return
+ if mode==1:
+  if w.joystick>=0 and w.stick.length()>.14:return
+  web_pinching=true
+  pinch_id=-1
+  w.orbit=-1
+  if joystick_can_pinch:
+   w.joystick=-1
+   w.stick=Vector2.ZERO
+   joystick_can_pinch=false
+ elif web_pinching and mode==2 and args[1]>0.:
+  w.zoom_distance=clampf(w.zoom_distance/float(args[1]),1.65,10.)
+  zoom_badge=.85
+
 func begin_pinch(id,point):
  pinch_point=point
  pinch_id=id
@@ -41,12 +63,17 @@ func read_insets():
     right_pad=parts[1]*size.x
     bottom_pad=parts[2]*size.y
 func _ready():
+ if OS.has_feature("web"):
+  web_pinch_callback=JavaScriptBridge.create_callback(web_pinch)
+  var browser=JavaScriptBridge.get_interface("window")
+  browser.guardianPinch=web_pinch_callback
  damage_font.base_font=ThemeDB.fallback_font
  damage_font.variation_embolden=.7
  set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  resized.connect(update_layout)
  update_layout()
 func _process(_dt):
+ zoom_badge=maxf(0.,zoom_badge-_dt)
  if refresh_insets>0:
   refresh_insets-=_dt
   read_insets()
@@ -564,6 +591,10 @@ func _draw():
  if not open:
   draw_damage()
   draw_incoming()
+  if zoom_badge>0.:
+   var badge=Vector2(m.x,size.y-bottom_pad-114)
+   facet(badge-Vector2(50,18),Vector2(100,36),Color("182749ed"),Color("081126ed"),gold)
+   centered(("%.1f×"%(4.35/w.zoom_distance)).replace(".",","),badge,18,Color.WHITE)
  if not open:return
  draw_rect(Rect2(Vector2.ZERO,size),Color("06091cbb"))
  var a=m-Vector2(319,245)
@@ -613,6 +644,7 @@ func _draw():
  label("Guardar y volver",a+Vector2(345,436),23,dark)
 var altitude_id=-1
 func reset():
+ web_pinching=false
  joystick_can_pinch=false
  pinch_id=-1
  altitude_id=-1
@@ -638,6 +670,7 @@ func _input(e):
   if e.keycode==KEY_E:w.grip_requested=true
   if e.keycode==KEY_SPACE:w.jump_requested=true
   if e.keycode==KEY_SHIFT:w.dash_requested=true
+ if web_pinching and (e is InputEventMagnifyGesture or e is InputEventScreenDrag or (e is InputEventScreenTouch and e.pressed)):return
  if e is InputEventMagnifyGesture and not open and pinch_id<0 and e.factor>0.:
   w.zoom_distance=clampf(w.zoom_distance/e.factor,1.65,10.)
   return
@@ -763,6 +796,7 @@ func _input(e):
   if id==pinch_id:pinch_point=p
   else:last_orbit=p
   var span=maxf(20.,last_orbit.distance_to(pinch_point))
+  zoom_badge=.85
   var desired=pinch_zoom*pinch_span/span
   w.zoom_distance=clampf(desired,1.65,10.)
   if desired!=w.zoom_distance:

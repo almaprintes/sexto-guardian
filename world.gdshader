@@ -60,7 +60,8 @@ void fragment(){
   vec2 stone=abs(n.y)>.65?wp.xz:vec2(wp.x+wp.z,wp.y);
   vec2 coord=finish==2?vec2(wp.x+wp.z,wp.y*.12)*1.8:finish==3?stone*.62:plane*.25;
   float grain_base=texture(detail_map,coord).r-.5;
-  float grain_fine=texture(detail_map,coord*3.71+vec2(.13,.41)).r-.5;
+  vec3 micro=texture(detail_map,coord*3.71+vec2(.13,.41)).rgb-.5;
+  float grain_fine=micro.r;
   float near_detail=1.-smoothstep(8.,40.,d);
   if(finish==1){
    float meadow=texture(detail_map,wp.xz*.052).r;
@@ -68,11 +69,17 @@ void fragment(){
    c*=mix(vec3(.69,.84,1.04),vec3(1.24,1.09,.77),smoothstep(.20,.79,meadow));
    c*=1.+grain_base*.42+near_detail*(grain_fine*.24+.19*(stroke-.5));
    c+=vec3(.11,.105,.022)*smoothstep(.64,.81,stroke)*near_detail;
+   float blades=texture(detail_map,wp.xz*vec2(1.7,.45)+stroke*.035).b;
+   c*=1.+near_detail*(.16*(blades-.5)+.09*micro.g);
   }else if(finish==2){
+   float bark=texture(detail_map,coord*vec2(1.26,.66)+grain_fine*.023).g;
+   c*=1.+near_detail*(.29*(bark-.5)-.12*(1.-smoothstep(.02,.07,abs(bark-.34))));
    c*=1.+.51*grain_base+.23*grain_fine;
    c*=1.-.24*(1.-smoothstep(.01,.08,abs(grain_base+.16)))*near_detail;
   }else if(finish==3){
-   float vein=abs(grain_base+.08*grain_fine+.12);
+   float vein=abs(grain_base+.08*grain_fine+.045*micro.g+.12);
+   float pits=smoothstep(.18,.36,micro.g);
+   c*=1.+near_detail*(.18*micro.b-.16*pits+.02);
    c*=1.+.36*grain_base+.24*grain_fine;
    c*=1.-.24*(1.-smoothstep(.004,.032,vein))*near_detail;
    if(COLOR.r>COLOR.g && COLOR.g>COLOR.b && n.y>.8){

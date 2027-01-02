@@ -318,6 +318,15 @@ func run():
  w.zoom_distance=4.35
  e.position=Vector2(730,250)
  print("PASS cross-screen pinch")
+ w.hud.web_pinch([1,1.])
+ w.hud.web_pinch([2,1.5])
+ assert(is_equal_approx(w.zoom_distance,2.9) and w.hud.zoom_badge>0.)
+ w.hud.web_pinch([2,.5])
+ assert(is_equal_approx(w.zoom_distance,5.8))
+ w.hud.web_pinch([0,1.])
+ assert(not w.hud.web_pinching)
+ w.zoom_distance=4.35
+ print("PASS browser zoom bridge")
  e.index=8
  e.pressed=true
  w.hud._input(e)

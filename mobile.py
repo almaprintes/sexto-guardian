@@ -38,12 +38,63 @@ body = """
  const canvas=document.getElementById('canvas');
  if(canvas){
   const keepInGame=e=>{if(e.cancelable)e.preventDefault()};
-  for(const name of ['gesturestart','gesturechange','gestureend']){
-   canvas.addEventListener(name,keepInGame,{passive:false});
+  // Track touch identifiers, not their order in Safari's live TouchList.
+  const start=new Map();
+  let pair=null, last=0, safari=0;
+  function notify(mode,ratio=1){
+   if(typeof window.guardianPinch==='function')window.guardianPinch(mode,ratio);
   }
-  canvas.addEventListener('touchmove',e=>{
-   if(e.touches.length>1)keepInGame(e);
-  },{passive:false});
+  function finish(){
+   if(pair||safari)notify(0);
+   pair=null;safari=0;last=0;
+  }
+  function sample(e){
+   const rect=canvas.getBoundingClientRect();
+   const touches=Array.from(e.touches);
+   const live=new Map(touches.map(t=>[t.identifier,t]));
+   for(const id of start.keys())if(!live.has(id))start.delete(id);
+   if(pair&&!pair.every(id=>live.has(id)))finish();
+   for(const t of touches){
+    if(start.has(t.identifier))continue;
+    const x=(t.clientX-rect.left)/rect.width,y=(t.clientY-rect.top)/rect.height;
+    const left=window.guardianInsets?.[0]||0;
+    const right=window.guardianInsets?.[1]||0;
+    const bottom=window.guardianInsets?.[2]||0;
+    const scale=Math.max(1280/rect.width,640/rect.height);
+    const dx=(1-right-x)*rect.width*scale,dy=(1-bottom-y)*rect.height*scale;
+    const joystick=Math.hypot((x-left)*rect.width*scale-165,dy-135)<92;
+    const buttons=[[123,142,68],[280,105,68],[135,292,68],[280,250,65],[422,105,59]].some(([u,v,r])=>Math.hypot(dx-u,dy-v)<r);
+    start.set(t.identifier,!joystick&&!buttons);
+   }
+   if(e.type==='touchcancel'){finish();return}
+   if(!pair){
+    const ids=Array.from(start.keys()).filter(id=>start.get(id));
+    if(ids.length<2)return;
+    pair=ids.slice(0,2);safari=0;last=0;
+   }
+   const [a,b]=pair.map(id=>live.get(id));
+   const span=Math.max(12,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
+   keepInGame(e);
+   if(!last)notify(1);
+   else if(e.type==='touchmove')notify(2,span/last);
+   last=span;
+  }
+  for(const name of ['touchstart','touchmove','touchend','touchcancel']){
+   window.addEventListener(name,e=>{
+    if(e.target===canvas||pair||start.size)sample(e);
+   },{passive:false,capture:true});
+  }
+  for(const name of ['gesturestart','gesturechange','gestureend']){
+   canvas.addEventListener(name,e=>{
+    keepInGame(e);
+    if(pair||start.size>=2)return;
+    if(name==='gestureend'){finish();return}
+    if(!safari)notify(1);
+    else if(e.scale>0)notify(2,e.scale/safari);
+    safari=e.scale||1;
+   },{passive:false,capture:true});
+  }
+  window.addEventListener('blur',()=>{finish();start.clear()});
  }
  function fit(){
   const v=window.visualViewport;

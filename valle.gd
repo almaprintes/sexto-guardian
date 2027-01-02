@@ -60,6 +60,16 @@ func make_detail():
  noise.frequency=.034
  noise.fractal_octaves=5
  var tile=noise.get_seamless_image(256,256,false,false,.2)
+ # Separate fine grain and elongated fibres from the cloud/terrain channel.
+ noise.seed=725
+ noise.frequency=.156
+ noise.fractal_octaves=3
+ var grains=noise.get_seamless_image(256,256,false,false,.2)
+ var rgb=Image.create_empty(256,256,false,Image.FORMAT_RGB8)
+ for y in 256:
+  for x in 256:
+   rgb.set_pixel(x,y,Color(tile.get_pixel(x,y).r,grains.get_pixel(x,y).r,grains.get_pixel(y,(x+y)%256).r))
+ tile=rgb
  tile.generate_mipmaps()
  detail_map=ImageTexture.create_from_image(tile)
 func mat(wind=0.,grain=false):
@@ -1432,7 +1442,7 @@ func _process(dt):
   if hit>0 and hit<target and absf(focus.x+back.x*hit-wall.x)<2.54 and focus.y+back.y*hit<wall.y+5.:
    target=maxf(.72,hit)
  var inward=target<reach
- var zooming=hud.pinch_id>=0
+ var zooming=hud.pinch_id>=0 or hud.web_pinching
  var eased=lerpf(reach,target,1.-exp(-step*(28. if zooming else 22. if inward else 7.)))
  reach=move_toward(reach,eased,step*(23. if zooming else 10. if inward else 5.))
  cam.position=focus+back*reach
