@@ -49,6 +49,20 @@ func run():
    assert(absf(weights[k]+weights[k+1]-1.)<.0001)
    if weights[k+1]>.01 and weights[k]>.01:blended+=1
  assert(blended>200)
+ var arms=model.mesh.surface_get_arrays(1)
+ for forearm in [8,12]:
+  var center=0
+  for k in arms[0].size():
+   if arms[Mesh.ARRAY_BONES][4*k]!=forearm-1:continue
+   var local=model.skin.get_bind_pose(forearm)*arms[0][k]
+   var influence=arms[Mesh.ARRAY_WEIGHTS][4*k]
+   if absf(local.y)<.001:
+    assert(absf(influence-.5)<.01)
+    center+=1
+   if local.y>.07:assert(influence>.99)
+   if local.y<-.07:assert(influence<.01)
+  assert(center>=28)
+ print("PASS Hugo elbows")
  var knee=w.limbs[0][1]
  var saved_knee=knee.transform
  knee.rotate_x(-.83)

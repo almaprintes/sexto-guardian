@@ -1253,6 +1253,11 @@ func locomotion(move:Vector3,dt:float):
   l[2].rotation=Vector3(0.,0.,side*(.11+.15*run+.065*sprint*side*swing_wave))
   l[2].rotation.x=-side*swing_wave*lerpf(.32,.85,run)-.14-.35*air*side-.20*landing+.46*kick*side
   l[5].rotation.x=.28+.88*run+.24*air-.22*side*swing_wave+.08*side*shift*sprint
+  if wardrobe.index==1:
+   # Compensate for trunk lean and let the elbow open on the backswing.
+   l[2].rotation.x+=sprint*(.115+.19*side*swing_wave)
+   l[2].rotation.z-=side*.085*sprint
+   l[5].rotation.x+=sprint*(.205+.09*side*swing_wave-.035*side*shift)
   l[2].rotation.x+=side*(.14*rest+.074*lean)-.034*breath
   l[2].rotation.z+=side*(.051*rest+.024*breath)-.042*lean
   l[5].rotation.x+=.12*rest+.085*side*lean+.03*breath
