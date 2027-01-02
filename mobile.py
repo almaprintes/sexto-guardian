@@ -18,20 +18,12 @@ html,body { position:fixed; inset:0; overflow:hidden; overscroll-behavior:none; 
 #canvas { touch-action:none; position:fixed; top:0; left:0; width:var(--gw,100%) !important; height:var(--gh,100%) !important; }
 #safe { position:fixed; visibility:hidden; pointer-events:none;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-#turn { display:none; }
-@media (orientation:portrait) {
- #canvas { visibility:hidden; pointer-events:none; }
- #turn { position:fixed; inset:0; z-index:100; display:grid; place-content:center;
-  text-align:center; font:500 18px/1.6 system-ui; color:#fff;
-  background:radial-gradient(ellipse at top,#34466a,#101831 77%); }
- #turn strong { letter-spacing:.22em; color:#ffd477; font-size:14px; }
- #turn span { font-size:58px; color:#ffd477; }
-}
+#status,#canvas { background:#070e21; }
 </style>
 """
 body = """
 <div id="safe"></div>
-<div id="turn" role="status"><strong>AETHERIA</strong><span>↻</span>Gira el móvil para jugar en horizontal</div>
+
 <script>
 (() => {
  const safe=document.getElementById('safe');
@@ -109,8 +101,11 @@ body = """
    c.style.setProperty('--gw',w+'px');
    c.style.setProperty('--gh',h+'px');
   }
-  const css=getComputedStyle(safe);
+  const outer=parent.document.getElementById('safe');
+  const css=outer?parent.getComputedStyle(outer):getComputedStyle(safe);
   window.guardianInsets=[parseFloat(css.paddingLeft)/w,parseFloat(css.paddingRight)/w,parseFloat(css.paddingBottom)/h];
+  if(outer && parent.matchMedia('(orientation:portrait)').matches)
+   window.guardianInsets=[parseFloat(css.paddingTop)/w,parseFloat(css.paddingBottom)/w,parseFloat(css.paddingLeft)/h];
   window.scrollTo(0,0);
  }
  function refresh(){requestAnimationFrame(fit);setTimeout(fit,300);setTimeout(fit,750)}
@@ -124,7 +119,13 @@ body = """
 </script>
 """
 assert '</head>' in html and '</body>' in html
-page.write_text(html.replace('</head>',head+'</head>').replace('</body>',body+'</body>'))
+assert html.count('statusProgress.value = current;')==1 and 'function displayFailureNotice(err)' in html
+html=html.replace('statusProgress.value = current;', 'parent.guardianProgress?.(current,total); statusProgress.value = current;')
+html=html.replace('function displayFailureNotice(err) {','function displayFailureNotice(err) { parent.guardianFailure?.();')
+html=html.replace('<script src="'+page.stem+'.js"', '<script onerror="parent.guardianRetry?.()" src="'+page.stem+'.js"')
+html=html.replace('statusOverlay.remove();','statusOverlay.remove(); setTimeout(()=>parent.guardianReady?.(),15000);')
+page.with_suffix('.play.html').write_text(html.replace('</head>',head+'</head>').replace('</body>',body+'</body>'))
+page.write_text(Path(__file__).with_name('apertura.html').read_text().replace('@BUILD@',page.stem))
 manifest = dict(name='El sexto guardián',short_name='Aetheria',id='./',start_url='./',scope='./',
                 display='standalone',orientation='landscape',theme_color='#101831',background_color='#101831',
                 icons=[dict(src=page.stem+'.icon.png',sizes='any',type='image/png')])

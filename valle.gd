@@ -1559,6 +1559,8 @@ func _ready():
   wardrobe.select(clampi(cfg.get_value("video","aspecto",1),0,5))
   auto_mode=cfg.get_value("video","auto",true)
   dist=clampi(cfg.get_value("video","metros",64),24,120)
+ if OS.has_feature("web"):
+  RenderingServer.frame_post_draw.connect(announce_first_frame,CONNECT_ONE_SHOT)
  hud=preload("res://hud.gd").new()
  add_child(hud)
  update_tiles()
@@ -2301,3 +2303,6 @@ func update_lens():
  mat.set_shader_parameter("focus_m",reach)
  mat.set_shader_parameter("range_m",clampf(dist*.31,9.,31.))
  mat.set_shader_parameter("radius",3.9 if dist>=112 else 3.1 if dist>=48 else 2.4)
+
+func announce_first_frame():
+ JavaScriptBridge.eval("window.parent.guardianReady?.()",true)

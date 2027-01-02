@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070e21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Aetheria · El sexto guardián</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="@BUILD@.icon.png">
+<link rel="apple-touch-icon" href="@BUILD@.apple-touch-icon.png">
+<link rel="preload" as="image" href="@BUILD@.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;overflow:hidden;background:#070e21;color:#fff;touch-action:none;overscroll-behavior:none;font-family:system-ui,sans-serif}
+#safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{position:fixed;top:0;left:0;width:100vw;height:100vh;width:100dvw;height:100dvh;transform-origin:top left;--unit:1vmin;--unit:1dvmin}
+@media (orientation:portrait){
+ main{width:100vh;height:100vw;width:100dvh;height:100dvw;transform:rotate(90deg) translateY(-100%)}
+}
+iframe,#opening,section{position:absolute;inset:0;width:100%;height:100%;border:0}
+#opening{z-index:2;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#1f3a5b 0%,#101d39 37%,#060b1b 80%);transition:opacity .42s}
+#opening:before{content:"";position:absolute;inset:-12%;background:radial-gradient(circle,#fff 0 .6px,transparent 1px) 15px 20px/117px 79px,radial-gradient(circle,#ffc975 0 .7px,transparent 1.2px) 35px 7px/89px 133px;opacity:.38;animation:drift 18s linear infinite}
+section{display:flex;align-items:center;justify-content:center;flex-direction:column}
+#engine{animation:reveal 1.94s both}
+#engine svg{width:calc(30 * var(--unit));height:auto;filter:drop-shadow(0 0 22px #59ccff52)}
+#engine b{font-size:calc(7 * var(--unit));font-weight:850;letter-spacing:.075em}
+#engine small{font-size:calc(2.5 * var(--unit));letter-spacing:.48em;padding-left:.48em;color:#a8dbff}
+#engine:before{content:"";position:absolute;top:54%;width:70%;height:1px;background:linear-gradient(90deg,transparent,#64caff,transparent);animation:shine 1.7s both}
+#game{opacity:0;transition:opacity .4s}
+#game.show{opacity:1}
+#game img{width:calc(52 * var(--unit));max-width:440px;aspect-ratio:1;border-radius:22%;box-shadow:0 0 0 1px #ffdb8d9c,0 12px 35px #02061a96,0 0 55px #80abff36}
+#game b{margin:calc(4 * var(--unit)) 0;font:600 calc(5 * var(--unit)) Georgia,serif;letter-spacing:.24em;padding-left:.24em;color:#ffe4a1}
+#track{position:relative;width:min(56%,520px);height:6px;border-radius:9px;background:#030b1a;box-shadow:0 0 0 1px #e2c47a6b}
+#fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:inherit;background:linear-gradient(90deg,#857139,#ffcb70,#fff5c3);transition:width .25s;box-shadow:0 0 12px #ffc55e77}
+#fill:after{content:"";position:absolute;right:-4px;top:-1px;width:8px;height:8px;background:#fff2b6;transform:rotate(45deg);box-shadow:0 0 10px #fff}
+#caption{margin-top:calc(3 * var(--unit));color:#d7e5fc;letter-spacing:.09em;font-size:clamp(11px,calc(3 * var(--unit)),18px)}
+@keyframes reveal{0%{opacity:0;transform:scale(.75)}30%,77%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.055)}}
+@keyframes shine{0%,100%{opacity:0;transform:scaleX(0)}45%{opacity:.75;transform:scaleX(1)}}
+@keyframes drift{to{transform:translate(5%,-6%)}}
+@media(prefers-reduced-motion:reduce){#opening:before,#engine:before{animation:none}#engine{animation:none}}
+</style>
+</head>
+<body>
+<div id="safe"></div>
+<main>
+<div id="opening">
+<section id="engine">
+<!-- Godot logo, Godot Engine contributors, CC BY 4.0, https://godotengine.org/press/ -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><g fill="#fff"><path d="M105 673v33q407 354 814 0v-33z"/><path fill="#478cbf" d="m105 673 152 14q12 1 15 14l4 67 132 10 8-61q2-11 15-15h162q13 4 15 15l8 61 132-10 4-67q3-13 15-14l152-14V427q30-39 56-81-35-59-83-108-43 20-82 47-40-37-88-64 7-51 8-102-59-28-123-42-26 43-46 89-49-7-98 0-20-46-46-89-64 14-123 42 1 51 8 102-48 27-88 64-39-27-82-47-48 49-83 108 26 42 56 81zm0 33v39c0 276 813 276 814 0v-39l-134 12-5 69q-2 10-14 13l-162 11q-12 0-16-11l-10-65H446l-10 65q-4 11-16 11l-162-11q-12-3-14-13l-5-69z"/><path d="M483 600c0 34 58 34 58 0v-86c0-34-58-34-58 0z"/><circle cx="725" cy="526" r="90"/><circle cx="299" cy="526" r="90"/></g><g fill="#414042"><circle cx="307" cy="532" r="60"/><circle cx="717" cy="532" r="60"/></g></svg>
+<b>GODOT</b><small>ENGINE</small>
+</section>
+<section id="game">
+<img src="@BUILD@.png" alt="">
+<b>AETHERIA</b>
+<div id="track" role="progressbar" aria-label="Carga del juego"><div id="fill"></div></div>
+<div id="caption" role="status">Preparando el viaje…</div>
+</section>
+</div>
+<script>
+const byId=id=>document.getElementById(id);
+const splash=byId('opening');
+let ready=false,shown=false,ended=false,percent=0;
+function closeOpening(){
+ if(!ready||!shown||ended)return;
+ ended=true;
+ byId('fill').style.width='100%';
+ byId('caption').textContent='100 %';
+ setTimeout(()=>{splash.style.opacity='0';setTimeout(()=>{
+  splash.remove();byId('play').contentWindow.focus();
+ },440)},280);
+}
+window.guardianProgress=(current,total)=>{
+ if(ended||!(total>0))return;
+ percent=Math.max(percent,Math.min(100,Math.floor(100*current/total)));
+ byId('track').setAttribute('aria-valuenow',percent);
+ byId('fill').style.width=percent+'%';
+ byId('caption').textContent=percent===100?'Entrando en Aetheria…':percent+' %';
+};
+window.guardianReady=()=>{ready=true;closeOpening()};
+window.guardianFailure=()=>{ended=true;splash.remove()};
+window.guardianRetry=()=>{
+ if(ended)return;
+ ended=true;
+ byId('engine')?.remove();
+ byId('game').classList.add('show');
+ byId('caption').textContent='No se pudo iniciar. Toca para reintentar.';
+ splash.onclick=()=>location.reload();
+};
+setTimeout(()=>{if(!ready && !ended && !percent)window.guardianRetry()},90000);
+setTimeout(()=>{
+ if(ended)return;
+ byId('engine').remove();byId('game').classList.add('show');
+ setTimeout(()=>{shown=true;closeOpening()},1250);
+},1900);
+try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}
+</script>
+<iframe id="play" title="El sexto guardián" style="z-index:0" allow="autoplay; fullscreen" src="@BUILD@.play.html"></iframe>
+</main>
+</body>
+</html>
