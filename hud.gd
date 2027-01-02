@@ -138,13 +138,36 @@ func centered(text,at,px,color):
  var width=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
  label(text,at+Vector2(-width*.5,px*.34),px,color)
 
+var glass_disc:Texture2D
+func glass_texture():
+ if glass_disc:return glass_disc
+ var img=Image.create_empty(192,192,false,Image.FORMAT_RGBA8)
+ for y in 192:
+  for x in 192:
+   var uv=(Vector2(x,y)-Vector2(95.5,95.5))/95.5
+   var r=uv.length()
+   if r>1.:continue
+   var arc=uv.y+.38-.26*uv.x+.38*uv.x*uv.x
+   var sheen=(1.-smoothstep(-.05,.03,arc))*(.09+.25*maxf(0.,-uv.y))
+   var glow=exp(-14.*uv.distance_squared_to(Vector2(.25,.91)))
+   var base=Color("081631").lerp(Color("386286"),.35*(1.-uv.y))
+   base=base.lerp(Color("c5eeff"),sheen).lerp(Color("72dffa"),.34*glow)
+   base.a=(.62+.19*smoothstep(.55,.98,r))*(1.-smoothstep(.98,1.,r))
+   img.set_pixel(x,y,base)
+ img.generate_mipmaps()
+ glass_disc=ImageTexture.create_from_image(img)
+ return glass_disc
+
 func medallion(p,r,tone,active=false):
- draw_circle(p+Vector2(0,4),r+3,Color("06081b87"),true,-1,true)
- draw_circle(p,r,Color("0a1229e8"),true,-1,true)
- draw_circle(p,r-5,Color("142443").lerp(tone,.42 if active else .12),true,-1,true)
- draw_arc(p,r-2,0,TAU,64,tone,5 if active else 2.5,true)
- draw_arc(p,r-8,PI*1.1,PI*1.9,32,Color(1.,.96,.79,.43),2,true)
- draw_arc(p,r-8,.15,PI-.15,32,Color(0,0,.1,.4),2,true)
+ draw_arc(p+Vector2(0,3),r,0,TAU,80,Color("06081b65"),5,true)
+ draw_texture_rect(glass_texture(),Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2.),false)
+ if active:draw_circle(p,r-3,Color(tone,.23),true,-1,true)
+ draw_arc(p,r-2,0,TAU,80,Color(tone,.32 if active else .14),10,true)
+ draw_arc(p,r-2,0,TAU,80,tone,3.8 if active else 2.,true)
+ draw_arc(p,r-6,0,TAU,80,Color(tone,.43),1.,true)
+ draw_arc(p,r-7,3.69,4.76,32,Color("ffffffae"),2.2,true)
+ draw_arc(p,r-2,3.98,4.45,18,Color.WHITE,2.1,true)
+ draw_arc(p,r-7,.63,1.63,28,Color(tone,.74),1.6,true)
 
 func glyph(p,points,tone):
  var poly=PackedVector2Array()
@@ -180,10 +203,10 @@ func draw_dash(at):
  var fill=1.-w.cooldown
  var pulse=w.dash_flash/.24 if ready else 0.
  var rim=Color("ffcc55") if ready else Color("50eaff")
- draw_circle(at,69,Color("07152af5"))
- draw_circle(at,53,Color("254668").lerp(Color("b87824"),pulse) if ready else Color("102038"))
- draw_arc(at,60,0,TAU,96,Color("465977"),12,true)
- if ready or w.cooldown>0.:
+ medallion(at,65,rim,pulse>.01)
+ if not ready:
+  draw_arc(at,59,0,TAU,96,Color("0a1427b8"),10,true)
+ if not ready and w.cooldown>0.:
   var end=TAU*fill-PI/2
   if fill>0.:
    draw_arc(at,60,-PI/2,end,96,rim.lerp(Color.WHITE,pulse),12,true)
@@ -212,9 +235,7 @@ func draw_jump(at):
 func grip_center():
  return action_center(0)-Vector2(12,150)
 func grip_button(p,caption):
- draw_circle(p,65,Color("07152af5"))
- draw_circle(p,58,Color("145264"))
- draw_arc(p,61,0,TAU,80,Color("74fbe9"),6,true)
+ medallion(p,65,Color("74fbe9"))
  centered(caption,p,21,Color.WHITE)
 var pack_icon=preload("res://morral.gd").icon()
 var bag_open=false
@@ -882,8 +903,7 @@ func draw_combat():
  mark(shield-Vector2(0,10),"Guardia",guard_tone)
  centered("Guardia",shield+Vector2(0,23),16,Color.WHITE)
  if not c.nearby() or w.available_grip()>=0:return
- draw_circle(lock,49,Color("145264") if c.locked else dark)
- draw_arc(lock,47,0,TAU,64,Color("74fbe9") if c.locked else gold,3,true)
+ medallion(lock,49,mint if c.locked else gold,c.locked)
  centered("Liberar" if c.locked else "Fijar",lock,19,Color.WHITE)
  if w.duel.active:return
  var p=c.target.position+Vector3.UP*2.42

@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.28
+# El sexto guardián 0.18.29
+Compañeros ocultos con vínculo y viaje activos. Hierba curva de punta fina. Botones de acción de cristal translúcido.
 Pinza web con lectura directa y marcador de aumento. Detalle fino de pradera, piedra y corteza.
 Pinza en la vista de juego, enfoque adaptado a todas las distancias y paisaje de tonos más suaves.
 Retratos, controles e iluminación ambiental. Desenfoque progresivo desde 48 m de distancia de visión.

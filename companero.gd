@@ -1,4 +1,5 @@
 extends Node3D
+var show_companion=false
 const NAMES=["Pollito","Gatito","Perrito","Gallina","Halcón","Águila","Asno","Pony","Caballo","Elefante","Dragón"]
 const SPEED=[1.,1.04,1.08,1.12,1.16,1.20,1.24,1.28,1.34,1.38,1.48]
 const SIZE=[.48,.61,.65,.76,.76,.95,1.06,1.16,1.39,1.48,1.38]
@@ -106,7 +107,7 @@ func follow(dt,travel):
    w.loot_text="¡"+NAMES[next]+"!"
    w.loot_time=3.
   build(next)
- visible=not w.duel.active and w.route<0
+ visible=show_companion and not w.duel.active and w.route<0
  if not visible:return
  var target=w.hero.position+w.hero.basis*Vector3(.82+.26*SIZE[form],0,.69)
  var air=flying or form in [4,5,10]

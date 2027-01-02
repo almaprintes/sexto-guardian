@@ -85,7 +85,24 @@ func piece(k,p,s,c,r=Vector3.ZERO,kind=0):
  var key=Vector4i(k,kind,cell.x,cell.y)
  if not groups.has(key):groups[key]=[]
  groups[key].append([Transform3D(Basis.from_euler(r).scaled_local(s),p),Color(c)])
+func meadow_mesh():
+ # Three tapered leaves sharing a buried root. Keep the existing wind pivot.
+ var st=SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for j in 3:
+  var direction=Vector3(cos(j*2.4),0,sin(j*2.4))
+  var side=direction.cross(Vector3.UP)*.25
+  var root=Vector3.DOWN*.5+direction*.13
+  var bend=Vector3.UP*[.04,-.10,-.18][j]+direction*.31
+  var tip=Vector3.UP*[.5,.32,.21][j]+direction*[.61,1.04,1.29][j]
+  var normal=(Vector3.UP+direction*.14).normalized()
+  for point in [root-side,root+side,bend-side*.64,bend-side*.64,root+side,bend+side*.64,bend-side*.64,bend+side*.64,tip]:
+   st.set_normal(normal)
+   st.add_vertex(point)
+ return st.commit()
+
 func batch():
+ var meadow=meadow_mesh()
  var crown=preload("res://follaje.gd").mesh()
  var leaves=preload("res://follaje.gd").atlas()
  var timber=CylinderMesh.new()
@@ -100,6 +117,7 @@ func batch():
   mm.transform_format=MultiMesh.TRANSFORM_3D
   mm.use_colors=true
   mm.mesh=bloom if key.y==2 and key.x==2 else meshes[key.x]
+  if key.y==2 and key.x==4:mm.mesh=meadow
   if key.y==3:mm.mesh=crown
   if key.y==1 and key.x==1:mm.mesh=timber
   mm.instance_count=items.size()
@@ -314,7 +332,11 @@ func landscape():
    continue
   var h=rnd(.18,.5)
   for j in 3:
-   piece(4,p+Vector3((j-1)*.12,h*.4,0),Vector3(.14,h,.08),["638b20","bad935","d7e74b","97cd35"].pick_random(),Vector3(.2,x,.5-j*.5),2)
+   var angle=x*3.7+z*2.3+j*2.4
+   var offset=Vector3(cos(angle),0,sin(angle))*(.095 if j!=1 else 0.)
+   var length=h*(1. if j==1 else .63+.19*sin(angle))
+   var root=floor_at(p+offset)
+   piece(4,root+Vector3.UP*(length*.5-.026),Vector3(.066,length,.066),["77913d","a1b950","b9c762","8ea741"].pick_random(),Vector3(0,angle,0),2)
   if i%5==1:
    piece(2,p+Vector3(0,h,0),Vector3(.19,.13,.19),["fbf8dc","8297ff","ffd042","7163ed"].pick_random(),Vector3.ZERO,2)
  for z in [-17,22,-49]:

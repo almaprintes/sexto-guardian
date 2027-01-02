@@ -1308,6 +1308,7 @@ func run():
   growth.meters=250.*form
   w.pet.follow(.01,0.)
   assert(w.pet.form==form and w.pet.actor.get_child_count()>6)
+  assert(not w.pet.is_visible_in_tree())
   w.pet.toggle()
   assert(w.pet.flying==(form>=4))
   w.pet.flying=false
