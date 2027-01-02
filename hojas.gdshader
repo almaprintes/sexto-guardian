@@ -3,6 +3,8 @@ render_mode cull_disabled,ambient_light_disabled,specular_disabled;
 global uniform vec4 guardian_focus;
 global uniform vec4 solar_path;
 uniform sampler2D leaves : repeat_disable, filter_linear_mipmap;
+uniform bool shadow_mask=false;
+uniform sampler2D gaps : repeat_enable, filter_linear_mipmap;
 uniform float cutoff=120.;
 varying float flutter;
 varying float altitude;
@@ -21,10 +23,19 @@ void vertex(){
  VERTEX+=transpose(MODEL_NORMAL_MATRIX)*sway;
 }
 void fragment(){
+ // Project common gaps through overlapping sprays along the light direction.
+ if(shadow_mask){
+  vec3 ray=solar_path.w>.5?solar_path.xyz:vec3(-.3869,.766,.5134);
+  vec3 u=normalize(cross(ray,vec3(1.,0.,0.)));
+  vec2 plane=vec2(dot(world_pos,u),dot(world_pos,cross(ray,u)));
+  vec2 drift=.024*vec2(sin(TIME*1.13+plane.y),cos(TIME*.87+plane.x));
+  float hole=texture(gaps,(plane+drift)*.32).r;
+  if(hole>.61 || texture(leaves,UV).a<.58)discard;
+ }
  vec3 sight=guardian_focus.xyz-CAMERA_POSITION_WORLD;
  vec3 offset_cam=world_pos-CAMERA_POSITION_WORLD;
  float t_cam=dot(offset_cam,sight)/max(.001,dot(sight,sight));
- if(guardian_focus.w>.5 && t_cam>0. && t_cam<.996 && true){
+ if(!shadow_mask && guardian_focus.w>.5 && t_cam>0. && t_cam<.996){
   float radial=length(offset_cam-sight*t_cam);
   float mask=smoothstep(.45,1.22,radial/max(.36,t_cam));
   if(mask<1. && mask<fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711,.005837))))+.001)discard;

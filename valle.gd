@@ -85,7 +85,8 @@ func piece(k,p,s,c,r=Vector3.ZERO,kind=0):
  var key=Vector4i(k,kind,cell.x,cell.y)
  if not groups.has(key):groups[key]=[]
  groups[key].append([Transform3D(Basis.from_euler(r).scaled_local(s),p),Color(c)])
-func meadow_mesh():
+const EXTRA_BLADES=12
+func meadow_mesh(dense=false):
  # Three tapered leaves sharing a buried root. Keep the existing wind pivot.
  var st=SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -99,18 +100,34 @@ func meadow_mesh():
   for point in [root-side,root+side,bend-side*.64,bend-side*.64,root+side,bend+side*.64,bend-side*.64,bend+side*.64,tip]:
    st.set_normal(normal)
    st.add_vertex(point)
+ if dense:
+  # Scatter light single-triangle blades between the three curved centre leaves.
+  for j in EXTRA_BLADES:
+   var angle=j*2.39996
+   var axis=Vector3(cos(angle),0,sin(angle))
+   var root=Vector3.DOWN*.5+axis*sqrt(float(j+1)/EXTRA_BLADES)*3.05
+   var side=axis.cross(Vector3.UP)*(.16+.075*cos(angle*4.))
+   var tip=root+Vector3.UP*(.88+.29*sin(angle*3.))+axis*(.75+.37*cos(angle))
+   for vertex in [root-side,root+side,tip]:
+    st.set_normal((Vector3.UP+axis*.22).normalized())
+    st.add_vertex(vertex)
  return st.commit()
 
 func batch():
  var meadow=meadow_mesh()
- meadow_detail=meadow
+ meadow_detail=meadow_mesh(true)
  meadow_material=mat(.66)
  meadow_material.set_shader_parameter("local_grass",true)
  var crown=preload("res://follaje.gd").mesh()
  var leaves=preload("res://follaje.gd").atlas()
  var timber=CylinderMesh.new()
  timber.height=1.
- timber.radial_segments=6
+ timber.radial_segments=10
+ var shade=ShaderMaterial.new()
+ shade.shader=preload("res://hojas.gdshader")
+ shade.set_shader_parameter("leaves",leaves)
+ shade.set_shader_parameter("shadow_mask",true)
+ shade.set_shader_parameter("gaps",detail_map)
  var bloom=SphereMesh.new()
  bloom.radial_segments=5
  bloom.rings=1
@@ -135,7 +152,13 @@ func batch():
    node.material_override.shader=preload("res://hojas.gdshader")
    node.material_override.set_shader_parameter("leaves",leaves)
    node.extra_cull_margin=.45
-   node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+   node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   var caster=MultiMeshInstance3D.new()
+   caster.multimesh=mm
+   caster.extra_cull_margin=.45
+   caster.material_override=shade
+   caster.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+   node.add_child(caster)
   if key.y==1:node.material_override.set_shader_parameter("finish",2 if key.x==1 else 3)
   if key.y==4:node.material_override.set_shader_parameter("cliff",true)
   add_child(node)
@@ -250,7 +273,10 @@ func update_meadow():
 
 func plot_density(node):
  var amount=int(node.get_meta("tufts"))
- node.multimesh.visible_instance_count=roundi(amount*clampf(dist/80.,.4,1.))
+ var radius=clampf(dist*.12,4.,8.)
+ var closest=Vector2(clampf(hero.position.x,node.get_meta("px"),node.get_meta("px")+5.),clampf(hero.position.z,node.get_meta("pz"),node.get_meta("pz")+5.))
+ var delta=closest-Vector2(hero.position.x,hero.position.z)
+ node.multimesh.visible_instance_count=roundi(amount*clampf(dist/80.,.4,1.)) if delta.length()<radius+2. else 0
 
 func fill_plot(key,node):
  var x=key.x
@@ -263,11 +289,13 @@ func fill_plot(key,node):
   var px=x*5.+(i%20+g.randf())*.25
   var pz=z*5.+(floorf(i/20.)+g.randf())*.25
   if absf(px-road(pz))<g.randf_range(1.85,2.32):continue
-  var h=g.randf_range(.085,.245)*(.82+.18*sin(px*1.5+pz))
+  var h=g.randf_range(.145,.29)*(.87+.13*sin(px*1.5+pz))
   var basis=Basis(Vector3.UP,g.randf()*TAU).scaled_local(Vector3(.047,h,.047))
   node.multimesh.set_instance_transform(n,Transform3D(basis,Vector3(px,height(px,pz)+h*.5-.024,pz)))
   node.multimesh.set_instance_color(n,Color("738e34").lerp(Color("bec85e"),g.randf()))
   n+=1
+ node.set_meta("px",x*5.)
+ node.set_meta("pz",z*5.)
  node.set_meta("tufts",n)
  plot_density(node)
  node.visible=true

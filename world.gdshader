@@ -65,7 +65,7 @@ void fragment(){
  }else if(grain){
   vec2 plane=wp.xz+wp.y*vec2(.37,.69);
   vec2 stone=abs(n.y)>.65?wp.xz:vec2(wp.x+wp.z,wp.y);
-  vec2 coord=finish==2?vec2(wp.x+wp.z,wp.y*.12)*1.8:finish==3?stone*.62:plane*.25;
+  vec2 coord=finish==2?UV*vec2(2.,.57):finish==3?stone*.62:plane*.25;
   float grain_base=texture(detail_map,coord).r-.5;
   vec3 micro=texture(detail_map,coord*3.71+vec2(.13,.41)).rgb-.5;
   float grain_fine=micro.r;
@@ -81,6 +81,15 @@ void fragment(){
    c*=1.+.046*wave*(.72+grain_base);
    c*=1.+near_detail*(.16*(blades-.5)+.09*micro.g);
   }else if(finish==2){
+   // Cylindrical grain follows the lean of each branch.
+   vec2 wood=vec2(UV.x*2.,UV.y*.37);
+   float warp=texture(detail_map,wood).r-.5;
+   vec2 furrow=vec2(wood.x+warp*.095,wood.y*.47);
+   float ridge=texture(detail_map,furrow).r;
+   float split=1.-smoothstep(.285,.42,ridge);
+   float edge=smoothstep(.55,.79,ridge);
+   c=mix(COLOR.rgb,vec3(.69,.46,.29),.35)*(.85+.28*max(a,0.));
+   c*=1.+near_detail*(.39*edge-.44*split+.52*warp);
    float bark=texture(detail_map,coord*vec2(1.26,.66)+grain_fine*.023).g;
    c*=1.+near_detail*(.29*(bark-.5)-.12*(1.-smoothstep(.02,.07,abs(bark-.34))));
    c*=1.+.51*grain_base+.23*grain_fine;
@@ -139,10 +148,22 @@ void fragment(){
  float luminance=dot(ALBEDO,vec3(.2126,.7152,.0722));
  vec3 muted=mix(ALBEDO,vec3(luminance),0.46);
  ALBEDO=mix(muted,vec3(.45,.49,.59),.05+.13*sunlit);
+ if(finish==2){
+  ALBEDO=mix(ALBEDO,c,.38*sunlit*(1.-smoothstep(12.,38.,d)));
+  EMISSION=ALBEDO*vec3(.23,.245,.28)*(.32+.68*sunlit);
+ }
 
 }
 // Retain the painted palette and tint only occluded fragments.
 void light(){
  float strength=solar_path.w>.5?smoothstep(.02,.18,abs(solar_path.y)):1.;
- DIFFUSE_LIGHT+=ALBEDO*mix(vec3(1.),vec3(.50,.55,.72),strength*(1.-ATTENUATION));
+ float daylight=solar_path.w>.5?smoothstep(.01,.28,solar_path.y):1.;
+ if(finish==2){
+  float facing=max(0.,dot(NORMAL,LIGHT));
+  DIFFUSE_LIGHT+=vec3(.47,.45,.43)+ATTENUATION*(.22+.56*facing)*vec3(1.,.89,.70)*daylight;
+ }else{
+  vec3 shade=vec3(.50,.55,.72);
+  if(finish==1 || wind>.2)shade=mix(shade,vec3(.62,.69,.79),daylight);
+  DIFFUSE_LIGHT+=ALBEDO*mix(vec3(1.),shade,strength*(1.-ATTENUATION));
+ }
 }
