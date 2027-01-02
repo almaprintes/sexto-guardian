@@ -800,6 +800,10 @@ func grab(i):
  mantle=false
 
 func release_grip(push):
+ if route==routes.size()+1:
+  torso.position=Vector3.UP*.82
+  torso.rotation=Vector3.ZERO
+  for l in limbs:l[0].position=Vector3(.124*l[3],.08+2.*leg_segment,0.)
  leaping=false
  route=-1
  mantle=false
@@ -1933,7 +1937,6 @@ func arch_entry():
  return -1
 
 func climb_arch(axis,dt):
- var c=columns[arch_index]
  var side=-1. if arch_index%2==0 else 1.
  if jump_requested:vault_until=minf(8.,arch_step+2.)
  jump_requested=false
@@ -1947,28 +1950,61 @@ func climb_arch(axis,dt):
  if arch_step>=vault_until:vault_until=0.
  arch_lane=clampf(arch_lane+axis.x*side*dt,-.49,.49)
  var a=arch_step*PI/16.
- var center=c+Vector3(-side*3.75,5.65,arch_lane)
- var p=center+Vector3(side*4.66*cos(a),4.66*sin(a)-.16,0.)
- var stand=smoothstep(5.,8.,arch_step)
- p.y-=.21*stand
- p=grab_start.lerp(p,smoothstep(0.,.65,arch_step))
  var angle=side*PI*.5
- hero.rotation.y=lerp_angle(grab_yaw,angle,smoothstep(0.,.65,arch_step))
+ var mount=smoothstep(0.,.45,arch_step)
+ hero.rotation.y=lerp_angle(grab_yaw,angle,mount)
+ var up=smoothstep(4.65,7.25,arch_step)
+ var yaw_frame=Basis(Vector3.UP,angle)
+ var slope=yaw_frame*Basis(Vector3.RIGHT,-a)
+ # The pelvis follows the continuous envelope, not the gaps between blocks.
+ var base=columns[arch_index]+Vector3(-side*3.75,5.65,arch_lane)+slope.z*4.29
+ var p=grab_start.lerp(base+slope.z*.24*(1.-up),mount)
  hero.position=p
  feet_y=p.y
  support_y=surface(p)
  lift=maxf(0.,feet_y-support_y)
- var frame=Basis(Vector3.UP,angle)
- torso.rotation.x=-(.19+.83*a)*(1.-stand)
+ var height_hip=.08+2.*leg_segment
+ var pivot=base+slope.y*.64+slope.z*.44
+ pivot=pivot.lerp(base+Vector3.UP*height_hip,up)
+ var pitch=-(a+.24)*(1.-up)
+ torso.rotation=Vector3(pitch,0,0)
+ head.rotation=Vector3(.32*(1.-up),0,0)
+ var arch_targets=[]
+ for j in 2:
+  var s=limbs[j][3]
+  # Offset each pair by half a stride. The opposite pair stays planted.
+  var hand=arch_stride(arch_step,j)
+  var foot=arch_stride(arch_step,1-j)
+  var palm=arch_contact(hand.x+1.69,s*.226,.048+.089*hand.y)
+  var roll=up*PI*.5
+  var ankle=arch_contact(foot.x,s*.152,.196*cos(roll)+BOOT_HEIGHT*sin(roll)+.086*foot.y)
+  ankle+=slope.y*(.08*(1.-up))
+  ankle=ankle.lerp(base+yaw_frame.x*s*.124+Vector3.UP*(BOOT_HEIGHT+.08*foot.y),smoothstep(6.6,8.,arch_step))
+  arch_targets.append(palm)
+  arch_targets.append(ankle)
+ # Fit both shoulders and hips without moving the planted contacts.
+ var chest_offset=torso.basis.y*(.82-height_hip)
+ var offset=[]
+ for j in 2:
+  offset.append(yaw_frame*(chest_offset+torso.basis*(limbs[j][2].position+wardrobe.chest.position)))
+  offset.append(yaw_frame.x*limbs[j][3]*.124)
+ for iteration in 8:
+  for k in 4:
+   var delta:Vector3=arch_targets[k]-offset[k]-pivot
+   var limit=.582 if k%2==0 else leg_segment*2.-.002
+   var correction=delta-delta.limit_length(limit)
+   pivot+=correction*(1.-up if k%2==0 else 1.)
+ var local=hero.to_local(pivot)
+ torso.position=local+chest_offset
  for j in 2:
   var l=limbs[j]
   var s=l[3]
-  var phase=arch_step*PI+j*PI
-  var palm=p+frame*(Vector3(0,.82,0)+Vector3(.22*s,.61+.15*sin(phase),-.39+.07*cos(phase)).rotated(Vector3.RIGHT,torso.rotation.x))
-  var toe=p+frame*Vector3(.15*s,.12-.11*sin(phase),-.22-.085*cos(phase))
-  solve_pair(l[2],l[5],palm,frame*Vector3(s,-1.,.72),false)
-  solve_pair(l[0],l[1],toe,frame*Vector3(s,-.2,-.8),true)
-  l[4].global_basis=frame
+  l[0].position=local+Vector3.RIGHT*.124*s
+  solve_pair(l[2],l[5],arch_targets[2*j],slope*Vector3(s*.7,-1.,.85),false)
+  solve_pair(l[0],l[1],arch_targets[2*j+1],slope*Vector3(s*.95,-.16,-.71),true)
+  l[4].global_basis=slope*Basis(Vector3.RIGHT,roll_for_arch(a,up))
+  l[2].quaternion=l[2].quaternion.slerp(Quaternion.from_euler(Vector3(-.14,0.,s*.13)),up)
+  l[5].rotation.x=lerpf(l[5].rotation.x,.34,up)
  secondary(dt,(p-old)/dt,0.)
  if arch_step>=8.:
   release_grip(false)
@@ -1978,3 +2014,31 @@ func climb_arch(axis,dt):
   hero.position.y=feet_y
   support_y=feet_y
   lift=0.
+
+func roll_for_arch(a,up):
+ return lerpf(up*PI*.5,a,smoothstep(6.6,8.,arch_step))
+
+func arch_stride(progress,j):
+ var u=progress*1.5+j*.5
+ var f=fposmod(u,1.)
+ var t=clampf((f-.25)*2.,0.,1.)
+ var advance=(floor(u)+smoothstep(0.,1.,t)-j*.5)/1.5
+ return Vector2(clampf(advance,0.,8.),sin(PI*t)*smoothstep(0.,.35,progress)*smoothstep(0.,.35,8.-progress))
+
+func arch_contact(progress,lateral,clearance):
+ # Bridge the joint only during the free swing. Planted steps are outside this interval.
+ var u=fposmod(progress,1.)
+ var k=floori(progress)
+ if u>.40 and u<.60:
+  var left=arch_face(k+.40,k,lateral,clearance)
+  var right=arch_face(k+.60,k+1,lateral,clearance)
+  return left.lerp(right,(u-.40)*5.)
+ return arch_face(progress,roundi(progress),lateral,clearance)
+
+func arch_face(progress,index,lateral,clearance):
+ var side=-1. if arch_index%2==0 else 1.
+ var stone=stones[17*int(arch_index/2)+(index if side>0. else 16-index)]
+ var normal=Vector3(stone[1][0].x,stone[1][0].y,0.)
+ var tangent=Vector3(-normal.y,normal.x,0.)*side
+ var along=clampf(4.29*tan((progress-index)*PI/16.),-.375,.375)
+ return stone[0]+normal*(.54+clearance)+tangent*along+Vector3.BACK*(arch_lane-side*lateral)

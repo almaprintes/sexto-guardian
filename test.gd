@@ -178,7 +178,20 @@ func run():
   w.departure=0.
   w.grab(w.available_grip())
   for n in 400:
+   var previous=w.hero.position
    w.climb(Vector2.UP,.016)
+   if w.arch_step>.65 and w.arch_step<4.65:
+    assert(w.hero.position.distance_to(previous)<.04)
+    for j in 2:
+     var stride=w.arch_stride(w.arch_step,j)
+     if stride.y>.001:continue
+     var hand=w.limbs[j][5].to_global(Vector3(0,-.295,0))
+     var block=roundi(stride.x+1.69)
+     var stone=w.stones[int(idx/2)*17+(block if idx%2 else 16-block)]
+     var d=hand-stone[0]
+     var normal=Vector3(stone[1][0].x,stone[1][0].y,0.)
+     assert(absf(d.dot(normal)-.588)<.006 and absf(d.z)<.80)
+     assert(absf(d.dot(Vector3(-normal.y,normal.x,0)))<.376)
    if w.arch_step>1. and w.arch_step<7.:assert(w.hero.basis.z.dot(outward)>.99)
    if w.route<0:break
   for n in 30:w.locomotion(Vector3.ZERO,.016)

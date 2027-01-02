@@ -1,4 +1,5 @@
-# El sexto guardián 0.18.24
+# El sexto guardián 0.18.25
+Escalada de arcos · Apoyos en las dovelas, cadera adaptada a la pendiente y transición a pie.
 Hugo · Flexión centrada en los codos y balanceo de carrera ajustado.
 Hugo · Nueva geometría trazada desde las tres vistas, atlas de vestuario, guantes y botas propios.
 Hugo · Malla con 13 huesos y pesos de deformación en hugo.scn. El equipo conserva sus anclajes.
